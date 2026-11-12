@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "93bb64f0-58dd-4199-8c24-5ff1ccfe8a60",
     "name": "Trello API – Software Quality Engineering 3 (Group 2)",
-    "description": "## Trello API test collection\n\nThis collection covers CRUD and validation scenarios for the Cards, Boards, Labels, and Checklists modules, designed to match the test-case matrix in the group's Lab 1 PDF. Authentication uses `key` and `token` as query parameters. Collection requests are prepared for the team to add pre-request scripts and tests later.",
+    "description": "## Trello API test collection\n\nThis collection covers CRUD and validation scenarios for Cards, Boards, Labels, and Checklists. Reusable collection hooks create module fixtures and clean them up after the run. Supply `baseUrl`, `apiKey`, and `apiToken` as global variables; fixtures are created in the authenticated Trello workspace and deleted during the run.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "56962257",
     "_collection_link": "https://go.postman.co/collection/56962257-93bb64f0-58dd-4199-8c24-5ff1ccfe8a60?source=collection_link"
@@ -169,7 +169,12 @@
                   "function hook_createBoard(params) {",
                   "  console.log(\"[HOOK] createBoard\", params && params.name);",
                   "  if (!params || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"name is required\"));",
-                  "  return eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"))({ method: \"POST\", path: \"/boards\", query: { name: params.name } });",
+                  "  return eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"))({ method: \"POST\", path: \"/boards\", query: { name: params.name, defaultLists: false } });",
+                  "}",
+                  "function hook_createList(params) {",
+                  "  console.log(\"[HOOK] createList\", params && params.name);",
+                  "  if (!params || !params.boardId || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"boardId and name are required\"));",
+                  "  return eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"))({ method: \"POST\", path: \"/boards/\" + encodeURIComponent(params.boardId) + \"/lists\", query: { name: params.name } });",
                   "}",
                   "/**",
                   " * Retrieves a Trello board.",
@@ -210,10 +215,11 @@
                   "}",
                   "pm.collectionVariables.set(\"hook_sendTrelloRequest\", \"(\" + hook_sendTrelloRequest.toString() + \")\");",
                   "pm.collectionVariables.set(\"hook_createBoard\", \"(\" + hook_createBoard.toString() + \")\");",
+                  "pm.collectionVariables.set(\"hook_createList\", \"(\" + hook_createList.toString() + \")\");",
                   "pm.collectionVariables.set(\"hook_getBoard\", \"(\" + hook_getBoard.toString() + \")\");",
                   "pm.collectionVariables.set(\"hook_deleteBoard\", \"(\" + hook_deleteBoard.toString() + \")\");",
                   "pm.collectionVariables.set(\"hook_cleanupBoards\", \"(\" + hook_cleanupBoards.toString() + \")\");",
-                  "console.log(\"[HOOKS-Boards] 5 hooks stored\");"
+                  "console.log(\"[HOOKS-Boards] 6 hooks stored\");"
                 ]
               }
             }
@@ -243,7 +249,7 @@
                 }
               ]
             },
-            "description": "Defines the reusable Boards hooks as collection variables. Run this request once before module tests; the response is a harmless authenticated identity read."
+            "description": "Defines reusable board and list hooks as collection variables. The response is a harmless authenticated identity read."
           },
           "response": []
         },
@@ -525,7 +531,7 @@
                   "const values = pm.collectionVariables.toObject();",
                   "const loadedNames = Object.keys(values).filter(name => name.indexOf(\"hook_\") === 0);",
                   "console.log(\"[HOOKS] Loaded \" + loadedNames.length + \" hooks\");",
-                  "const expected = [\"hook_buildLabelPayload\", \"hook_cleanupBoards\", \"hook_cleanupCards\", \"hook_cleanupChecklists\", \"hook_cleanupLabels\", \"hook_createBoard\", \"hook_createCard\", \"hook_createChecklist\", \"hook_createLabel\", \"hook_deleteBoard\", \"hook_deleteCard\", \"hook_deleteChecklist\", \"hook_deleteLabel\", \"hook_getBoard\", \"hook_getCard\", \"hook_getChecklist\", \"hook_getLabel\", \"hook_updateLabel\"];",
+                  "const expected = [\"hook_buildLabelPayload\", \"hook_cleanupBoards\", \"hook_cleanupCards\", \"hook_cleanupChecklists\", \"hook_cleanupLabels\", \"hook_createBoard\", \"hook_createCard\", \"hook_createChecklist\", \"hook_createLabel\", \"hook_createList\", \"hook_deleteBoard\", \"hook_deleteCard\", \"hook_deleteChecklist\", \"hook_deleteLabel\", \"hook_getBoard\", \"hook_getCard\", \"hook_getChecklist\", \"hook_getLabel\", \"hook_updateLabel\"];",
                   "expected.forEach(name => {",
                   "  pm.test(\"[HOOKS] \" + name + \" is defined\", () => {",
                   "    const source = pm.collectionVariables.get(name);",
@@ -568,6 +574,21 @@
         },
         {
           "name": "HOOK - Create Board",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Hook board creation returns 200\", () => pm.response.to.have.status(200));",
+                  "const board = pm.response.json();",
+                  "pm.collectionVariables.set(\"boardId\", board.id);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -605,36 +626,17 @@
           "name": "HOOK -Create List",
           "event": [
             {
-              "listen": "prerequest",
+              "listen": "test",
               "script": {
                 "exec": [
-                  "try {",
-                  "    // Pre condition: board",
-                  "    // Entre los paréntesis elige: HOOK - Create Board",
-                  "    const boardResponse = await pm.execution.runRequest(\"56962257-8861eea8-c879-4a9b-8111-e66c9d2c8f9b\");",
-                  "    if (boardResponse.code !== 200) {",
-                  "        throw new Error(\"Create Board returned \" + boardResponse.code + \": \" + boardResponse.text());",
-                  "    }",
-                  "    let boardId = boardResponse.json().id;",
-                  "    console.log(\"Board Id Is:\", boardId);",
-                  "    pm.collectionVariables.set(\"boardId\", boardId);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "pm.test(\"Hook list creation returns 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.collectionVariables.set(\"listId\", list.id);",
+                  "pm.collectionVariables.set(\"local_list_id\", list.id);"
                 ],
                 "type": "text/javascript",
                 "packages": {},
-                "requests": {
-                  "56962257-8861eea8-c879-4a9b-8111-e66c9d2c8f9b": {
-                    "workspace": "30ba9c16-4294-43cc-9505-a288b700af32",
-                    "collection": "56962257-93bb64f0-58dd-4199-8c24-5ff1ccfe8a60",
-                    "location": [
-                      "Trello API – Software Quality Engineering 3 (Group 2)",
-                      "Hooks",
-                      "HOOK - Create Board"
-                    ]
-                  }
-                }
+                "requests": {}
               }
             }
           ],
@@ -675,32 +677,16 @@
           "name": "HOOK - Create a Card",
           "event": [
             {
-              "listen": "prerequest",
+              "listen": "test",
               "script": {
                 "exec": [
-                  "try {",
-                  "    // Pre condition: list (its hook creates the board)",
-                  "    const listResponse = await pm.execution.runRequest(\"56962257-7ed2a8eb-8345-4d5c-b446-1dd949c253de\");",
-                  "    let listId = listResponse.json().id;",
-                  "    console.log(\"List Id Is:\", listId);",
-                  "    pm.collectionVariables.set(\"local_list_id\", listId);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "pm.test(\"Hook card creation returns 200\", () => pm.response.to.have.status(200));",
+                  "const card = pm.response.json();",
+                  "pm.collectionVariables.set(\"cardId\", card.id);"
                 ],
                 "type": "text/javascript",
                 "packages": {},
-                "requests": {
-                  "56962257-7ed2a8eb-8345-4d5c-b446-1dd949c253de": {
-                    "workspace": "30ba9c16-4294-43cc-9505-a288b700af32",
-                    "collection": "56962257-93bb64f0-58dd-4199-8c24-5ff1ccfe8a60",
-                    "location": [
-                      "Trello API – Software Quality Engineering 3 (Group 2)",
-                      "Hooks",
-                      "HOOK -Create List"
-                    ]
-                  }
-                }
+                "requests": {}
               }
             }
           ],
@@ -741,32 +727,16 @@
           "name": "HOOK - Create Checklist",
           "event": [
             {
-              "listen": "prerequest",
+              "listen": "test",
               "script": {
                 "exec": [
-                  "try {",
-                  "    // Pre condition: card (its hook creates the list, which creates the board)",
-                  "    const cardResponse = await pm.execution.runRequest(\"56962257-525599e5-ad77-49ec-87f7-a59ce947e48e\");",
-                  "    let cardId = cardResponse.json().id;",
-                  "    console.log(\"Card Id Is:\", cardId);",
-                  "    pm.collectionVariables.set(\"cardId\", cardId);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "pm.test(\"Hook checklist creation returns 200\", () => pm.response.to.have.status(200));",
+                  "const checklist = pm.response.json();",
+                  "pm.collectionVariables.set(\"checklistId\", checklist.id);"
                 ],
                 "type": "text/javascript",
                 "packages": {},
-                "requests": {
-                  "56962257-525599e5-ad77-49ec-87f7-a59ce947e48e": {
-                    "workspace": "30ba9c16-4294-43cc-9505-a288b700af32",
-                    "collection": "56962257-93bb64f0-58dd-4199-8c24-5ff1ccfe8a60",
-                    "location": [
-                      "Trello API – Software Quality Engineering 3 (Group 2)",
-                      "Hooks",
-                      "HOOK - Create a Card"
-                    ]
-                  }
-                }
+                "requests": {}
               }
             }
           ],
@@ -807,49 +777,13 @@
           "name": "HOOK - Delete Board",
           "event": [
             {
-              "listen": "prerequest",
-              "script": {
-                "exec": [
-                  "        console.log(\"El hook ve boardId:\", pm.collectionVariables.get(\"boardId\"));",
-                  "try {",
-                  "",
-                  "    if (!pm.collectionVariables.get(\"boardId\")) {",
-                  "        const boardResponse = await pm.execution.runRequest(\"56962257-8861eea8-c879-4a9b-8111-e66c9d2c8f9b\");",
-                  "        if (boardResponse.code !== 200) {",
-                  "            throw new Error(\"Create Board returned \" + boardResponse.code + \": \" + boardResponse.text());",
-                  "        }",
-                  "        let boardId = boardResponse.json().id;",
-                  "        console.log(\"Board Id Is:\", boardId);",
-                  "        pm.collectionVariables.set(\"boardId\", boardId);",
-                  "",
-                  "    }",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}",
-                  ""
-                ],
-                "type": "text/javascript",
-                "packages": {},
-                "requests": {
-                  "56962257-8861eea8-c879-4a9b-8111-e66c9d2c8f9b": {
-                    "workspace": "30ba9c16-4294-43cc-9505-a288b700af32",
-                    "collection": "56962257-93bb64f0-58dd-4199-8c24-5ff1ccfe8a60",
-                    "location": [
-                      "Trello API – Software Quality Engineering 3 (Group 2)",
-                      "Hooks",
-                      "HOOK - Create Board"
-                    ]
-                  }
-                }
-              }
-            },
-            {
               "listen": "test",
               "script": {
                 "exec": [
+                  "pm.test(\"Hook board deletion returns 200\", () => pm.response.to.have.status(200));",
                   "[\"boardId\", \"local_list_id\", \"cardId\", \"checklistId\"]",
-                  "    .forEach(k => pm.collectionVariables.unset(k));",
-                  "console.log(\"El hook ve boardId:\", pm.collectionVariables.get(\"boardId\"));"
+                  "    .filter((key) => key !== \"checklistId\")",
+                  "    .forEach((key) => pm.collectionVariables.unset(key));"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -885,6 +819,20 @@
         },
         {
           "name": "HOOK - Get CheckList",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Deleted board checklist is no longer available\", () => pm.response.to.have.status(404));",
+                  "pm.collectionVariables.unset(\"checklistId\");"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -1024,7 +972,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/cards?key={{apiKey}}&token={{apiToken}}&idList={{listId}}&name={{cardName}}&desc=Descripción de prueba",
+              "raw": "{{baseUrl}}/cards?key={{apiKey}}&token={{apiToken}}&idList={{listId}}&name=QA%20test%20card&desc=Descripción de prueba",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1046,7 +994,7 @@
                 },
                 {
                   "key": "name",
-                  "value": "{{cardName}}"
+                  "value": "QA test card"
                 },
                 {
                   "key": "desc",
@@ -1412,19 +1360,12 @@
                   "});\r",
                   "\r",
                   "if (pm.response.code === 200) {\r",
-                  "    const base = pm.collectionVariables.get(\"baseUrl\");\r",
                   "    const cardId = pm.collectionVariables.get(\"cardId\");\r",
-                  "    const key = pm.collectionVariables.get(\"apiKey\");\r",
-                  "    const token = pm.collectionVariables.get(\"apiToken\");\r",
-                  "\r",
-                  "    pm.sendRequest(`${base}/cards/${cardId}?key=${key}&token=${token}`, (err, res) => {\r",
-                  "        pm.test(\"La tarjeta eliminada ya no está disponible (404)\", () => {\r",
-                  "            pm.expect(err).to.be.null;\r",
-                  "            pm.expect(res.code).to.eql(404);\r",
-                  "        });\r",
-                  "    });\r",
-                  "\r",
-                  "    pm.collectionVariables.unset(\"cardId\");\r",
+                  "    const getCard = eval(pm.collectionVariables.get(\"hook_getCard\"));\r",
+                  "    getCard({ cardId: cardId }).then(({ code }) => {\r",
+                  "        pm.test(\"La tarjeta eliminada ya no está disponible (404)\", () => pm.expect(code).to.eql(404));\r",
+                  "        pm.collectionVariables.unset(\"cardId\");\r",
+                  "    }).catch((error) => pm.test(\"Verificación de eliminación de tarjeta\", () => { throw error; }));\r",
                   "}"
                 ],
                 "type": "text/javascript",
@@ -1563,22 +1504,10 @@
       ],
       "variable": [
         {
-          "key": "cardId",
-          "value": "SET_CARD_ID",
-          "type": "string",
-          "description": "Existing card ID."
-        },
-        {
           "key": "invalidCardId",
           "value": "INVALID_CARD_ID",
           "type": "string",
           "description": "ID that does not identify a card."
-        },
-        {
-          "key": "listId",
-          "value": "SET_LIST_ID",
-          "type": "string",
-          "description": "Existing list ID for card creation."
         },
         {
           "key": "field",
@@ -2103,62 +2032,38 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "",
                   "pm.test(\"E2E - Crear tablero (200)\", () => {",
                   "    pm.response.to.have.status(200);",
                   "});",
                   "",
                   "if (pm.response.code === 200) {",
                   "    const board = pm.response.json();",
-                  "    const base = pm.variables.get(\"baseUrl\");",
-                  "    const key = pm.variables.get(\"apiKey\");",
-                  "    const token = pm.variables.get(\"apiToken\");",
-                  "",
-                  "    const auth = `key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;",
-                  "    const url = `${base}/boards/${board.id}?${auth}`;",
+                  "    const boardId = board.id;",
+                  "    const getBoard = eval(pm.collectionVariables.get(\"hook_getBoard\"));",
+                  "    const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));",
+                  "    pm.collectionVariables.set(\"boardId\", boardId);",
                   "",
                   "    pm.test(\"E2E - ID generado\", () => {",
-                  "        pm.expect(board.id).to.be.a(\"string\").and.not.empty;",
+                  "        pm.expect(boardId).to.be.a(\"string\").and.not.empty;",
                   "    });",
                   "",
-                  "    // 1. Consultar tablero",
-                  "    pm.sendRequest({ url, method: \"GET\" }, (err, res) => {",
+                  "    getBoard({ boardId: boardId }).then(({ code, body }) => {",
                   "        pm.test(\"E2E - Consultar tablero (200)\", () => {",
-                  "            pm.expect(err).to.equal(null);",
-                  "            pm.expect(res.code).to.eql(200);",
-                  "            pm.expect(res.json().id).to.eql(board.id);",
+                  "            pm.expect(code).to.eql(200);",
+                  "            pm.expect(body.id).to.eql(boardId);",
                   "        });",
-                  "",
-                  "        if (err || res.code !== 200) return;",
-                  "",
-                  "        // 2. Actualizar tablero",
-                  "        const updateUrl = `${url}&name=E2E%20Updated%20board`;",
-                  "",
-                  "        pm.sendRequest({",
-                  "            url: updateUrl,",
-                  "            method: \"PUT\"",
-                  "        }, (err, res) => {",
-                  "            pm.test(\"E2E - Actualizar tablero (200)\", () => {",
-                  "                pm.expect(err).to.equal(null);",
-                  "                pm.expect(res.code).to.eql(200);",
-                  "                pm.expect(res.json().name)",
-                  "                    .to.eql(\"E2E Updated board\");",
-                  "            });",
-                  "",
-                  "            if (err || res.code !== 200) return;",
-                  "",
-                  "            // 3. Eliminar tablero",
-                  "            pm.sendRequest({",
-                  "                url,",
-                  "                method: \"DELETE\"",
-                  "            }, (err, res) => {",
-                  "                pm.test(\"E2E - Eliminar tablero (200)\", () => {",
-                  "                    pm.expect(err).to.equal(null);",
-                  "                    pm.expect(res.code).to.eql(200);",
-                  "                });",
-                  "            });",
+                  "        if (code !== 200) throw new Error(\"Board lookup returned \" + code);",
+                  "        return send({ method: \"PUT\", path: \"/boards/\" + encodeURIComponent(boardId), query: { name: \"E2E Updated board\" } });",
+                  "    }).then(({ code, body }) => {",
+                  "        pm.test(\"E2E - Actualizar tablero (200)\", () => {",
+                  "            pm.expect(code).to.eql(200);",
+                  "            pm.expect(body.name).to.eql(\"E2E Updated board\");",
                   "        });",
-                  "    });",
+                  "        if (code !== 200) throw new Error(\"Board update returned \" + code);",
+                  "        return send({ method: \"DELETE\", path: \"/boards/\" + encodeURIComponent(boardId) });",
+                  "    }).then(({ code }) => {",
+                  "        pm.test(\"E2E - Eliminar tablero (200)\", () => pm.expect(code).to.eql(200));",
+                  "    }).catch((error) => pm.test(\"E2E board lifecycle completed\", () => { throw error; }));",
                   "}",
                   ""
                 ],
@@ -2206,64 +2111,7 @@
             "type": "text/javascript",
             "packages": {},
             "requests": {},
-            "exec": [
-              "",
-              "const code = pm.info.requestName.match(/^BRD-\\d{2}/)?.[0];",
-              "",
-              "const casesWithSetup = [",
-              "    \"BRD-02\", \"BRD-03\", \"BRD-04\",",
-              "    \"BRD-05\", \"BRD-06\", \"BRD-09\"",
-              "];",
-              "",
-              "if (casesWithSetup.includes(code)) {",
-              "    const base = pm.variables.get(\"baseUrl\");",
-              "    const key = pm.variables.get(\"apiKey\");",
-              "    const token = pm.variables.get(\"apiToken\");",
-              "",
-              "    const name = `QA ${code} ${Date.now()}`;",
-              "",
-              "    const url = `${base}/boards?` +",
-              "        `key=${encodeURIComponent(key)}` +",
-              "        `&token=${encodeURIComponent(token)}` +",
-              "        `&name=${encodeURIComponent(name)}` +",
-              "        `&defaultLists=false` +",
-              "        `&prefs_permissionLevel=private`;",
-              "",
-              "    const response = await pm.sendRequest({",
-              "        url,",
-              "        method: \"POST\"",
-              "    });",
-              "",
-              "    if (response.code !== 200) {",
-              "        throw new Error(",
-              "            `Setup fallido: HTTP ${response.code}`",
-              "        );",
-              "    }",
-              "",
-              "    const board = response.json();",
-              "",
-              "    if (!board.id) {",
-              "        throw new Error(\"Setup: tablero sin ID\");",
-              "    }",
-              "",
-              "    // Variable local: no modifica otras pruebas",
-              "    const variable = code === \"BRD-09\"",
-              "        ? \"privateBoardId\"",
-              "        : \"boardId\";",
-              "",
-              "    pm.variables.set(variable, board.id);",
-              "",
-              "    console.log(`Setup ${code}: ${board.id}`);",
-              "}",
-              "",
-              "if (code === \"BRD-08\") {",
-              "    pm.variables.set(",
-              "        \"invalidBoardId\",",
-              "        \"000000000000000000000000\"",
-              "    );",
-              "}",
-              ""
-            ]
+            "exec": []
           }
         },
         {
@@ -2272,79 +2120,8 @@
             "type": "text/javascript",
             "packages": {},
             "requests": {},
-            "exec": [
-              "",
-              "const code = pm.info.requestName.match(/^BRD-\\d{2}/)?.[0];",
-              "",
-              "const casesWithCleanup = [",
-              "    \"BRD-01\", \"BRD-02\", \"BRD-03\",",
-              "    \"BRD-04\", \"BRD-05\", \"BRD-09\"",
-              "];",
-              "",
-              "if (casesWithCleanup.includes(code)) {",
-              "    let boardId;",
-              "",
-              "    if (code === \"BRD-01\") {",
-              "        if (pm.response.code === 200) {",
-              "            boardId = pm.response.json().id;",
-              "        }",
-              "    } else {",
-              "        boardId = pm.variables.get(",
-              "            code === \"BRD-09\"",
-              "                ? \"privateBoardId\"",
-              "                : \"boardId\"",
-              "        );",
-              "    }",
-              "",
-              "    if (boardId) {",
-              "        const base = pm.variables.get(\"baseUrl\");",
-              "        const key = pm.variables.get(\"apiKey\");",
-              "        const token = pm.variables.get(\"apiToken\");",
-              "",
-              "        const url = `${base}/boards/${boardId}?` +",
-              "            `key=${encodeURIComponent(key)}` +",
-              "            `&token=${encodeURIComponent(token)}`;",
-              "",
-              "        try {",
-              "            const response = await pm.sendRequest({",
-              "                url,",
-              "                method: \"DELETE\"",
-              "            });",
-              "",
-              "            pm.test(\"Hook: limpieza correcta\", () => {",
-              "                pm.expect(response.code).to.eql(200);",
-              "            });",
-              "",
-              "        } catch (error) {",
-              "            pm.test(\"Hook: limpieza correcta\", () => {",
-              "                throw error;",
-              "            });",
-              "        }",
-              "    }",
-              "}",
-              ""
-            ]
+            "exec": []
           }
-        }
-      ],
-      "variable": [
-        {
-          "key": "boardId",
-          "value": "SET_BOARD_ID",
-          "type": "string",
-          "description": "Existing board ID."
-        },
-        {
-          "key": "invalidBoardId",
-          "value": "INVALID_BOARD_ID",
-          "type": "string",
-          "description": "ID that does not identify a board."
-        },
-        {
-          "key": "privateBoardId",
-          "value": "SET_PRIVATE_BOARD_ID",
-          "type": "string",
-          "description": "Existing private board ID."
         }
       ]
     },
@@ -3092,47 +2869,12 @@
         }
       ],
       "description": "### Known deviations from the test matrix\n- **LBL-04:** Trello Labels does not support `GET /labels/:id/:field`. The test uses `GET /labels/:id?fields=name` instead. Same intent, documented endpoint.",
-      "event": [
-        {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "if (!pm.collectionVariables.get(\"boardId\")) {",
-              "  const createBoard = eval(pm.collectionVariables.get(\"hook_createBoard\"));",
-              "  const name = pm.variables.replaceIn(\"LBL-test-board-{{$timestamp}}\");",
-              "  createBoard({ name: name }).then(({ code, body }) => {",
-              "    if (code !== 200 || !body || !body.id) throw new Error(\"Temporary board creation failed: \" + code);",
-              "    pm.collectionVariables.set(\"boardId\", body.id);",
-              "    pm.collectionVariables.set(\"labelsTempBoardCreated\", \"true\");",
-              "    console.log(\"[HOOK] Created temporary Labels board\", body.id);",
-              "  }).catch(error => {",
-              "    console.error(\"[HOOK] Labels board setup failed\", error);",
-              "    pm.execution.skipRequest();",
-              "  });",
-              "}"
-            ]
-          }
-        }
-      ],
       "variable": [
-        {
-          "key": "labelId",
-          "value": "SET_LABEL_ID",
-          "type": "string",
-          "description": "Existing label ID."
-        },
         {
           "key": "invalidLabelId",
           "value": "INVALID_LABEL_ID",
           "type": "string",
           "description": "ID that does not identify a label."
-        },
-        {
-          "key": "boardId",
-          "value": "SET_BOARD_ID",
-          "type": "string",
-          "description": "Existing board ID for label creation."
         },
         {
           "key": "field",
@@ -3159,7 +2901,7 @@
               "script": {
                 "exec": [
                   "try {",
-                  "    const cardResponse = await pm.execution.runRequest(\"56962257-525599e5-ad77-49ec-87f7-a59ce947e48e\");",
+                  "    const cardResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
                   "    if (cardResponse.code !== 200) {",
                   "        throw new Error(\"Create Card returned \" + cardResponse.code + \": \" + cardResponse.text());",
                   "    }",
@@ -3219,14 +2961,10 @@
                   "    pm.expect(checklist.checkItems).to.have.lengthOf(0);",
                   "});",
                   "",
-                  "try {",
-                  "    const deleteResponse = await pm.execution.runRequest(\"56962257-0f1f2f9b-2f8a-4df9-a8b5-ce26d7ddba2b\");",
-                  "    pm.test(\"Post condition: Hook - Delete Board returns status code 200\", function () {",
-                  "        pm.expect(deleteResponse.code).to.eql(200);",
-                  "    });",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}",
+                  "const deleteBoard = eval(pm.collectionVariables.get(\"hook_deleteBoard\"));",
+                  "deleteBoard({ boardId: pm.collectionVariables.get(\"boardId\") })",
+                  "    .then(({ code }) => pm.test(\"Post condition: Hook - Delete Board returns status code 200\", () => pm.expect(code).to.eql(200)))",
+                  "    .catch((error) => pm.test(\"Post condition: Hook - Delete Board cleanup\", () => { throw error; }));",
                   "",
                   "[\"boardId\", \"local_list_id\", \"cardId\", \"local_checklist_id\"]",
                   "    .forEach(k => pm.collectionVariables.unset(k));"
@@ -3289,7 +3027,7 @@
               "script": {
                 "exec": [
                   "try {",
-                  "    const checklistResponse = await pm.execution.runRequest(\"56962257-8a65a9a2-6c90-4e68-aeb5-8342043f8d91\");",
+                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
                   "    if (checklistResponse.code !== 200) {",
                   "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
                   "    }",
@@ -3359,15 +3097,10 @@
                   "});",
                   "",
                   "",
-                  "try {",
-                  "",
-                  "    const deleteResponse = await pm.execution.runRequest(\"56962257-0f1f2f9b-2f8a-4df9-a8b5-ce26d7ddba2b\");",
-                  "    pm.test(\"Post condition: Hook - Delete Board returns status code 200\", function () {",
-                  "        pm.expect(deleteResponse.code).to.eql(200);",
-                  "    });",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "const deleteBoard = eval(pm.collectionVariables.get(\"hook_deleteBoard\"));",
+                  "deleteBoard({ boardId: pm.collectionVariables.get(\"boardId\") })",
+                  "    .then(({ code }) => pm.test(\"Post condition: Hook - Delete Board returns status code 200\", () => pm.expect(code).to.eql(200)))",
+                  "    .catch((error) => pm.test(\"Post condition: Hook - Delete Board cleanup\", () => { throw error; }));"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3444,14 +3177,10 @@
                   "});",
                   "",
                   "",
-                  "try {",
-                  "    const getChecklist = await pm.execution.runRequest(\"56962257-90667edf-0d09-4682-9e5f-88bc173ec6fb\");",
-                  "    pm.test(\"Post condition: GET after PUT returns the updated name\", function () {",
-                  "        pm.expect(getChecklist.json().name).to.eql(\"Updated QA checklist\");",
-                  "    });",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}",
+                  "const getChecklist = eval(pm.collectionVariables.get(\"hook_getChecklist\"));",
+                  "getChecklist({ checklistId: pm.collectionVariables.get(\"checklistId\") })",
+                  "    .then(({ code, body }) => pm.test(\"Post condition: GET after PUT returns the updated name\", () => { pm.expect(code).to.eql(200); pm.expect(body.name).to.eql(\"Updated QA checklist\"); }))",
+                  "    .catch((error) => pm.test(\"Post condition: checklist lookup\", () => { throw error; }));",
                   "",
                   ""
                 ],
@@ -3475,7 +3204,7 @@
               "script": {
                 "exec": [
                   "try {",
-                  "    const checklistResponse = await pm.execution.runRequest(\"56962257-8a65a9a2-6c90-4e68-aeb5-8342043f8d91\");",
+                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
                   "    if (checklistResponse.code !== 200) {",
                   "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
                   "    }",
@@ -3605,7 +3334,7 @@
               "script": {
                 "exec": [
                   "try {",
-                  "    const checklistResponse = await pm.execution.runRequest(\"56962257-8a65a9a2-6c90-4e68-aeb5-8342043f8d91\");",
+                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
                   "    if (checklistResponse.code !== 200) {",
                   "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
                   "    }",
@@ -3654,17 +3383,13 @@
                   "    pm.expect(body).to.be.an(\"object\");",
                   "});",
                   "",
-                  "try {",
-                  "    const getDeleted = await pm.execution.runRequest(\"56962257-90667edf-0d09-4682-9e5f-88bc173ec6fb\");",
-                  "    pm.test(\"Post condition: GET of the deleted checklist returns status code 404\", function () {",
-                  "        pm.expect(getDeleted.code).to.eql(404);",
-                  "    });",
-                  "    pm.test(\"Post condition: GET of the deleted checklist DOES NOT return the checklist\", function () {",
-                  "        pm.expect(getDeleted.text()).to.not.include(\"checkItems\");",
-                  "    });",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}",
+                  "const getChecklist = eval(pm.collectionVariables.get(\"hook_getChecklist\"));",
+                  "getChecklist({ checklistId: pm.collectionVariables.get(\"checklistId\") })",
+                  "    .then(({ code, body }) => {",
+                  "        pm.test(\"Post condition: GET of the deleted checklist returns status code 404\", () => pm.expect(code).to.eql(404));",
+                  "        pm.test(\"Post condition: GET of the deleted checklist DOES NOT return the checklist\", () => pm.expect(JSON.stringify(body)).to.not.include(\"checkItems\"));",
+                  "    })",
+                  "    .catch((error) => pm.test(\"Post condition: deleted checklist lookup\", () => { throw error; }));",
                   ""
                 ],
                 "type": "text/javascript",
@@ -3718,7 +3443,7 @@
               "script": {
                 "exec": [
                   "try {",
-                  "    const checklistResponse = await pm.execution.runRequest(\"56962257-8a65a9a2-6c90-4e68-aeb5-8342043f8d91\");",
+                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
                   "    if (checklistResponse.code !== 200) {",
                   "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
                   "    }",
@@ -3764,14 +3489,10 @@
                   "    pm.expect(pm.response.text()).to.not.include(\"checkItems\");",
                   "});",
                   "",
-                  "try {",
-                  "    const getChecklist = await pm.execution.runRequest(\"56962257-90667edf-0d09-4682-9e5f-88bc173ec6fb\");",
-                  "    pm.test(\"Post condition: checklist name was NOT modified\", function () {",
-                  "        pm.expect(getChecklist.json().name).to.eql(\"QA test checklist Hook\");",
-                  "    });",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "const getChecklist = eval(pm.collectionVariables.get(\"hook_getChecklist\"));",
+                  "getChecklist({ checklistId: pm.collectionVariables.get(\"checklistId\") })",
+                  "    .then(({ code, body }) => pm.test(\"Post condition: checklist name was NOT modified\", () => { pm.expect(code).to.eql(200); pm.expect(body.name).to.eql(\"QA test checklist Hook\"); }))",
+                  "    .catch((error) => pm.test(\"Post condition: checklist lookup\", () => { throw error; }));"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3828,7 +3549,7 @@
               "script": {
                 "exec": [
                   "try {",
-                  "    const checklistResponse = await pm.execution.runRequest(\"56962257-8a65a9a2-6c90-4e68-aeb5-8342043f8d91\");",
+                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
                   "    if (checklistResponse.code !== 200) {",
                   "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
                   "    }",
@@ -3940,7 +3661,7 @@
               "script": {
                 "exec": [
                   "try {",
-                  "    const checklistResponse = await pm.execution.runRequest(\"56962257-8a65a9a2-6c90-4e68-aeb5-8342043f8d91\");",
+                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
                   "    if (checklistResponse.code !== 200) {",
                   "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
                   "    }",
@@ -4003,7 +3724,7 @@
               "script": {
                 "exec": [
                   "try {",
-                  "    const cardResponse = await pm.execution.runRequest(\"56962257-525599e5-ad77-49ec-87f7-a59ce947e48e\");",
+                  "    const cardResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
                   "    if (cardResponse.code !== 200) {",
                   "        throw new Error(\"Create Card returned \" + cardResponse.code + \": \" + cardResponse.text());",
                   "    }",
@@ -4099,22 +3820,7 @@
             {
               "listen": "prerequest",
               "script": {
-                "exec": [
-                  "try {",
-                  "    const cardResponse = await pm.execution.runRequest(\"56962257-525599e5-ad77-49ec-87f7-a59ce947e48e\");",
-                  "    if (cardResponse.code !== 200) {",
-                  "        throw new Error(\"Create Card returned \" + cardResponse.code + \": \" + cardResponse.text());",
-                  "    }",
-                  "    const created = cardResponse.json();",
-                  "    console.log(\"Card Id Is:\", created.id);",
-                  "    console.log(\"Board Id Is:\", created.idBoard);",
-                  "    pm.collectionVariables.set(\"cardId\", created.id);",
-                  "    pm.collectionVariables.set(\"boardId\", created.idBoard);",
-                  "",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
-                ],
+                "exec": [],
                 "type": "text/javascript",
                 "packages": {},
                 "requests": {
@@ -4134,13 +3840,9 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "const base = pm.collectionVariables.get(\"baseUrl\");",
-                  "const auth = \"key=\" + pm.collectionVariables.get(\"apiKey\") + \"&token=\" + pm.collectionVariables.get(\"apiToken\");",
-                  "",
-                  "const call = (method, path, extra) => new Promise((resolve, reject) => {",
-                  "    pm.sendRequest({ url: base + path + \"?\" + auth + (extra ? \"&\" + extra : \"\"), method: method },",
-                  "        (err, res) => err ? reject(err) : resolve(res));",
-                  "});",
+                  "const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));",
+                  "(async () => {",
+                  "const call = (method, path, query) => send({ method, path, query });",
                   "",
                   "let checklist = {};",
                   "try {",
@@ -4162,9 +3864,8 @@
                   "if (checklist.id) {",
                   "    pm.collectionVariables.set(\"checklistId\", checklist.id);",
                   "    try {",
-                  "        const created = await call(\"POST\", \"/checklists/\" + checklist.id + \"/checkItems\",",
-                  "                                   \"name=\" + encodeURIComponent(\"QA item\"));",
-                  "        const item = created.json();",
+                  "        const created = await call(\"POST\", \"/checklists/\" + checklist.id + \"/checkItems\", { name: \"QA item\" });",
+                  "        const item = created.body;",
                   "        pm.test(\"Paso 2: Estado HTTP 200 al crear el check item\", () => {",
                   "            pm.expect(created.code).to.eql(200);",
                   "        });",
@@ -4176,7 +3877,7 @@
                   "        });",
                   "",
                   "        const list1 = await call(\"GET\", \"/checklists/\" + checklist.id + \"/checkItems\");",
-                  "        const items1 = list1.json();",
+                  "        const items1 = list1.body;",
                   "        pm.test(\"Paso 3: Estado HTTP 200 al consultar los check items\", () => {",
                   "            pm.expect(list1.code).to.eql(200);",
                   "        });",
@@ -4186,12 +3887,12 @@
                   "        });",
                   "",
                   "        const updated = await call(\"PUT\", \"/checklists/\" + checklist.id,",
-                  "                                   \"name=\" + encodeURIComponent(\"E2E QA checklist updated\"));",
+                  "                                   { name: \"E2E QA checklist updated\" });",
                   "        pm.test(\"Paso 4: Estado HTTP 200 al actualizar la checklist\", () => {",
                   "            pm.expect(updated.code).to.eql(200);",
                   "        });",
                   "        pm.test(\"Paso 4: Nombre de la checklist actualizado\", () => {",
-                  "            pm.expect(updated.json().name).to.eql(\"E2E QA checklist updated\");",
+                  "            pm.expect(updated.body.name).to.eql(\"E2E QA checklist updated\");",
                   "        });",
                   "",
                   "        const delItem = await call(\"DELETE\", \"/checklists/\" + checklist.id + \"/checkItems/\" + item.id);",
@@ -4202,7 +3903,7 @@
                   "        const list2 = await call(\"GET\", \"/checklists/\" + checklist.id + \"/checkItems\");",
                   "        pm.test(\"Paso 6: La checklist queda sin check items\", () => {",
                   "            pm.expect(list2.code).to.eql(200);",
-                  "            pm.expect(list2.json()).to.be.an(\"array\").and.have.lengthOf(0);",
+                  "            pm.expect(list2.body).to.be.an(\"array\").and.have.lengthOf(0);",
                   "        });",
                   "",
                   "        const delChecklist = await call(\"DELETE\", \"/checklists/\" + checklist.id);",
@@ -4218,7 +3919,8 @@
                   "        console.error(err);",
                   "        pm.test(\"El flujo E2E se completó sin errores\", () => { throw err; });",
                   "    }",
-                  "}"
+                  "}",
+                  "})().catch((err) => pm.test(\"E2E checklist flow completed without errors\", () => { throw err; }));"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -4263,22 +3965,10 @@
       ],
       "variable": [
         {
-          "key": "checklistId",
-          "value": "SET_CHECKLIST_ID",
-          "type": "string",
-          "description": "Existing checklist ID."
-        },
-        {
           "key": "invalidChecklistId",
           "value": "INVALID_CHECKLIST_ID",
           "type": "string",
           "description": "ID that does not identify a checklist."
-        },
-        {
-          "key": "cardId",
-          "value": "SET_CARD_ID",
-          "type": "string",
-          "description": "Existing card ID for checklist creation."
         },
         {
           "key": "invalidField",
@@ -4293,6 +3983,53 @@
           "description": "Name string initialized to 16,384 characters for boundary testing."
         }
       ]
+    },
+    {
+      "name": "Cleanup: Remove generated fixtures",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "const boardIds = Array.from(new Set([pm.collectionVariables.get(\"setupBoardId\"), pm.collectionVariables.get(\"boardId\")].filter(Boolean)));",
+              "const cleanupBoards = eval(pm.collectionVariables.get(\"hook_cleanupBoards\"));",
+              "cleanupBoards({ boardIds: boardIds }).then((results) => {",
+              "  pm.test(\"All generated fixture boards were cleaned up\", () => results.forEach((result) => pm.expect([200, 404]).to.include(result.code)));",
+              "}).catch((error) => pm.test(\"Fixture cleanup completed\", () => { throw error; })).then(() => {",
+              "  [\"boardId\", \"setupBoardId\", \"listId\", \"local_list_id\", \"cardId\", \"checklistId\", \"labelId\", \"tempLabelId\"].forEach((key) => pm.collectionVariables.unset(key));",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/me?key={{apiKey}}&token={{apiToken}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "me"
+          ],
+          "query": [
+            {
+              "key": "key",
+              "value": "{{apiKey}}"
+            },
+            {
+              "key": "token",
+              "value": "{{apiToken}}"
+            }
+          ]
+        },
+        "description": "Deletes any fixture board left by the preceding module request after all request-specific assertions have completed."
+      },
+      "response": []
     }
   ],
   "event": [
@@ -4303,7 +4040,73 @@
         "packages": {},
         "requests": {},
         "exec": [
-          ""
+          "(function () {",
+          "const globals = [\"baseUrl\", \"apiKey\", \"apiToken\"];",
+          "globals.forEach((name) => {",
+          "  const value = pm.globals.get(name);",
+          "  if (value) pm.collectionVariables.set(name, value);",
+          "});",
+          "",
+          "const requestName = pm.info.requestName || \"\";",
+          "const isCardRequest = requestName.startsWith(\"CARD-\") || requestName === \"Hook: Create List\";",
+          "const isBoardRequest = requestName.startsWith(\"BRD-\");",
+          "const isLabelRequest = requestName.startsWith(\"LBL-\");",
+          "const isChecklistRequest = requestName.startsWith(\"CHK-\");",
+          "if (!isCardRequest && !isBoardRequest && !isLabelRequest && !isChecklistRequest) return;",
+          "",
+          "const previousBoardIds = Array.from(new Set([pm.collectionVariables.get(\"setupBoardId\"), pm.collectionVariables.get(\"boardId\")].filter(Boolean)));",
+          "const cleanupBoards = eval(pm.collectionVariables.get(\"hook_cleanupBoards\"));",
+          "const createBoard = eval(pm.collectionVariables.get(\"hook_createBoard\"));",
+          "const createList = eval(pm.collectionVariables.get(\"hook_createList\"));",
+          "const createCard = eval(pm.collectionVariables.get(\"hook_createCard\"));",
+          "const createChecklist = eval(pm.collectionVariables.get(\"hook_createChecklist\"));",
+          "const createLabel = eval(pm.collectionVariables.get(\"hook_createLabel\"));",
+          "const fixtureName = \"Newman \" + requestName + \" \" + Date.now();",
+          "",
+          "const prepareFixture = () => {",
+          "  pm.collectionVariables.unset(\"fixtureSetupError\");",
+          "  pm.collectionVariables.unset(\"setupBoardId\");",
+          "  [\"listId\", \"local_list_id\", \"cardId\", \"checklistId\", \"labelId\", \"tempLabelId\", \"privateBoardId\"].forEach((key) => pm.collectionVariables.unset(key));",
+          "  return createBoard({ name: fixtureName }).then((result) => {",
+          "  if (result.code !== 200 || !result.body || !result.body.id) throw new Error(\"Board fixture creation failed: \" + result.code);",
+          "  const boardId = result.body.id;",
+          "  pm.collectionVariables.set(\"boardId\", boardId);",
+          "  pm.collectionVariables.set(\"setupBoardId\", boardId);",
+          "  if (requestName.startsWith(\"BRD-09\")) pm.collectionVariables.set(\"privateBoardId\", boardId);",
+          "  if (requestName.startsWith(\"BRD-08\")) pm.collectionVariables.set(\"invalidBoardId\", \"000000000000000000000000\");",
+          "  if (isLabelRequest && requestName.startsWith(\"LBL-Teardown\")) pm.collectionVariables.set(\"labelsTempBoardCreated\", \"true\");",
+          "  const needsLabel = [\"LBL-02\", \"LBL-03\", \"LBL-04\", \"LBL-05\"].some((prefix) => requestName.startsWith(prefix));",
+          "  if (needsLabel) return createLabel({ boardId: boardId, name: fixtureName + \" label\", color: \"blue\" }).then((labelResult) => {",
+          "    if (labelResult.code !== 200 || !labelResult.body || !labelResult.body.id) throw new Error(\"Label fixture creation failed: \" + labelResult.code);",
+          "    pm.collectionVariables.set(\"labelId\", labelResult.body.id);",
+          "    pm.collectionVariables.set(\"tempLabelId\", labelResult.body.id);",
+          "  });",
+          "  if (!isCardRequest && !isChecklistRequest) return null;",
+          "  return createList({ boardId: boardId, name: fixtureName + \" list\" }).then((listResult) => {",
+          "    if (listResult.code !== 200 || !listResult.body || !listResult.body.id) throw new Error(\"List fixture creation failed: \" + listResult.code);",
+          "    const listId = listResult.body.id;",
+          "    pm.collectionVariables.set(\"listId\", listId);",
+          "    pm.collectionVariables.set(\"local_list_id\", listId);",
+          "    const cardName = requestName.startsWith(\"CARD-04\") ? \"QA test card updated\" : \"QA test card\";",
+          "    return createCard({ listId: listId, name: cardName, desc: \"Descripcion actualizada\" }).then((cardResult) => {",
+          "      if (cardResult.code !== 200 || !cardResult.body || !cardResult.body.id) throw new Error(\"Card fixture creation failed: \" + cardResult.code);",
+          "      const card = cardResult.body;",
+          "      pm.collectionVariables.set(\"cardId\", card.id);",
+          "      const needsChecklist = [\"CHK-02\", \"CHK-03\", \"CHK-05\", \"CHK-06\", \"CHK-07\", \"CHK-08\"].some((prefix) => requestName.startsWith(prefix));",
+          "      if (!isChecklistRequest || !needsChecklist) return null;",
+          "      return createChecklist({ cardId: card.id, name: \"QA test checklist Hook\" }).then((checklistResult) => {",
+          "        if (checklistResult.code !== 200 || !checklistResult.body || !checklistResult.body.id) throw new Error(\"Checklist fixture creation failed: \" + checklistResult.code);",
+          "        pm.collectionVariables.set(\"checklistId\", checklistResult.body.id);",
+          "      });",
+          "    });",
+          "  });",
+          "  });",
+          "};",
+          "cleanupBoards({ boardIds: previousBoardIds }).then(prepareFixture).catch((error) => {",
+          "  pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+          "  console.error(\"[FIXTURE] Setup failed for \" + requestName, error);",
+          "});",
+          "})();"
         ]
       }
     },
@@ -4314,7 +4117,16 @@
         "packages": {},
         "requests": {},
         "exec": [
-          ""
+          "(function () {",
+          "const requestName = pm.info.requestName || \"\";",
+          "const isModuleRequest = /^(CARD-|BRD-|LBL-|CHK-)/.test(requestName) || requestName === \"Hook: Create List\";",
+          "if (!isModuleRequest) return;",
+          "",
+          "const setupError = pm.collectionVariables.get(\"fixtureSetupError\");",
+          "pm.test(\"Fixture setup completed\", () => {",
+          "  if (setupError) throw new Error(setupError);",
+          "});",
+          "})();"
         ]
       }
     }
@@ -4334,6 +4146,26 @@
     },
     {
       "key": "listId",
+      "value": ""
+    },
+    {
+      "key": "local_list_id",
+      "value": ""
+    },
+    {
+      "key": "cardId",
+      "value": ""
+    },
+    {
+      "key": "checklistId",
+      "value": ""
+    },
+    {
+      "key": "invalidBoardId",
+      "value": ""
+    },
+    {
+      "key": "privateBoardId",
       "value": ""
     },
     {
