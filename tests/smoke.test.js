@@ -1,43 +1,81 @@
-const trelloClient = require('../src/api/trelloClient');
-const originalApiKey = process.env.TRELLO_API_KEY;
-const originalToken = process.env.TRELLO_TOKEN;
+const environmentKeys = ['TRELLO_BASE_URL', 'TRELLO_API_KEY', 'TRELLO_TOKEN'];
+const originalEnvironment = Object.fromEntries(
+  environmentKeys.map((key) => [key, process.env[key]])
+);
 
-afterEach(() => {
-  if (originalApiKey === undefined) {
-    delete process.env.TRELLO_API_KEY;
-  } else {
-    process.env.TRELLO_API_KEY = originalApiKey;
+function loadClientWithEnvironment(overrides = {}) {
+  for (const key of environmentKeys) {
+    process.env[key] = overrides[key] || '';
   }
 
-  if (originalToken === undefined) {
-    delete process.env.TRELLO_TOKEN;
-  } else {
-    process.env.TRELLO_TOKEN = originalToken;
+  let client;
+  jest.isolateModules(() => {
+    client = require('../src/api/trelloClient');
+  });
+
+  for (const key of environmentKeys) {
+    if (originalEnvironment[key] === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = originalEnvironment[key];
+    }
   }
-});
+
+  return client;
+}
 
 describe('Trello API client setup', () => {
-  it('creates an Axios client with the configured or default base URL', () => {
-    expect(trelloClient.defaults.baseURL).toBe(
-      process.env.TRELLO_BASE_URL || 'https://api.trello.com/1'
-    );
+  it('uses the default base URL when no URL is configured', () => {
+    const trelloClient = loadClientWithEnvironment();
+
+    expect(trelloClient.defaults.baseURL).toBe('https://api.trello.com/1');
     expect(trelloClient.interceptors.request.handlers).toHaveLength(1);
   });
 
-  it('adds Trello credentials to request query parameters', () => {
+  it('uses a configured base URL', () => {
+    const trelloClient = loadClientWithEnvironment({
+      TRELLO_BASE_URL: 'https://trello.example.test/1',
+    });
+
+    expect(trelloClient.defaults.baseURL).toBe('https://trello.example.test/1');
+  });
+
+  it('adds Trello credentials to request query parameters without mutating input', () => {
+    const trelloClient = loadClientWithEnvironment();
     const requestInterceptor =
       trelloClient.interceptors.request.handlers[0].fulfilled;
+    const params = { member: 'me' };
 
     process.env.TRELLO_API_KEY = 'test-api-key';
     process.env.TRELLO_TOKEN = 'test-api-token';
 
-    expect(requestInterceptor({ params: { member: 'me' } }).params).toEqual({
+    expect(requestInterceptor({ params }).params).toEqual({
       member: 'me',
       key: 'test-api-key',
       token: 'test-api-token',
     });
+    expect(params).toEqual({ member: 'me' });
+  });
 
+  it('leaves auth parameters absent when credentials are not configured', () => {
+    const trelloClient = loadClientWithEnvironment();
+    const requestInterceptor =
+      trelloClient.interceptors.request.handlers[0].fulfilled;
     delete process.env.TRELLO_API_KEY;
     delete process.env.TRELLO_TOKEN;
+
+    expect(requestInterceptor({ params: { member: 'me' } }).params).toEqual({
+      member: 'me',
+    });
+  });
+
+  afterEach(() => {
+    for (const key of environmentKeys) {
+      if (originalEnvironment[key] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = originalEnvironment[key];
+      }
+    }
   });
 });

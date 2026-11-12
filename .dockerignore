@@ -1,7 +1,9 @@
 .git
+.corepack
 node_modules
 .env
 coverage
+reports
 *.log
 .husky
 .pnpm-store

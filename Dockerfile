@@ -21,7 +21,7 @@ COPY src/ ./src/
 COPY tests/ ./tests/
 COPY config/ ./config/
 COPY collections/ ./collections/
-COPY .eslintrc.json .prettierrc ./
+COPY .eslintrc.json .prettierrc jest.config.js ./
 
 RUN pnpm lint
 
@@ -30,7 +30,7 @@ FROM base AS runner
 ENV NODE_ENV=test
 
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=builder --chown=node:node /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml /app/.eslintrc.json /app/.prettierrc ./
+COPY --from=builder --chown=node:node /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml /app/.eslintrc.json /app/.prettierrc /app/jest.config.js ./
 COPY --from=builder --chown=node:node /app/src ./src
 COPY --from=builder --chown=node:node /app/tests ./tests
 COPY --from=builder --chown=node:node /app/config ./config

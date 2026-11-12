@@ -14,24 +14,6 @@
     "format:check": "prettier --check \"**/*.{js,json,md,yml,yaml}\"",
     "prepare": "husky"
   },
-  "jest": {
-    "coverageDirectory": "coverage",
-    "coverageReporters": [
-      "text",
-      "lcov",
-      "cobertura"
-    ],
-    "reporters": [
-      "default",
-      [
-        "jest-junit",
-        {
-          "outputDirectory": "reports",
-          "outputName": "junit.xml"
-        }
-      ]
-    ]
-  },
   "lint-staged": {
     "*.js": [
       "eslint --fix",

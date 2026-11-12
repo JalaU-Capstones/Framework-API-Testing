@@ -81,12 +81,17 @@ Test coverage is written to `coverage/` on the host. Equivalent shortcuts are
 ├── src/
 │   └── api/
 │       └── trelloClient.js      # Shared Axios client and auth parameters
+│   └── utils/
+│       ├── logger.js
+│       └── testDataFactory.js
 ├── tests/
 │   ├── boards/
 │   ├── cards/
 │   ├── checklists/
 │   ├── labels/
+│   ├── utils/
 │   └── smoke.test.js
+├── jest.config.js
 ├── .gitlab-ci.yml
 ├── Dockerfile
 ├── docker-compose.yml
@@ -131,7 +136,7 @@ setup and cleanup in the shared Trello `Grupo 2` workspace.
 - Open a Merge Request for changes, link the GitLab issue, and include
   verification evidence.
 - Run `make check` before requesting review. CI also runs lint, format checks,
-  Jest tests, and coverage reporting.
+  Jest tests, JUnit results, and coverage reporting.
 - Use Conventional Commit prefixes such as `feat:`, `fix:`, `test:`, `docs:`,
   `chore:`, and `refactor:`.
 

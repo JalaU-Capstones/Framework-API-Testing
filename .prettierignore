@@ -1,6 +1,11 @@
+.corepack/
 node_modules/
 .pnpm-store/
 coverage/
 reports/
-collections/
+dist/
+build/
+.env
 pnpm-lock.yaml
+.DS_Store
+collections/
