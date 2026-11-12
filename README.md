@@ -1,7 +1,7 @@
 # Trello REST API Testing Framework
 
-[![Pipeline](https://gitlab.com/jala-sqe3-group-2/framework-api-testing/badges/develop/pipeline.svg)](https://gitlab.com/jala-sqe3-group-2/framework-api-testing/-/pipelines)
-[![Coverage](https://gitlab.com/jala-sqe3-group-2/framework-api-testing/badges/develop/coverage.svg)](https://gitlab.com/jala-sqe3-group-2/framework-api-testing/-/pipelines)
+[![Pipeline](https://gitlab.com/jala-sqe3-group-2/framework-api-testing/badges/main/pipeline.svg)](https://gitlab.com/jala-sqe3-group-2/framework-api-testing/-/pipelines)
+[![Coverage](https://gitlab.com/jala-sqe3-group-2/framework-api-testing/badges/main/coverage.svg)](https://gitlab.com/jala-sqe3-group-2/framework-api-testing/-/pipelines)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 JavaScript API automation for the Trello REST API. The framework organizes
@@ -129,12 +129,21 @@ setup and cleanup in the shared Trello `Grupo 2` workspace.
 
 ## Git and review workflow
 
-- `develop` is the integration branch for weekly deliverables.
-- `feature/*` branches are for individual modules and improvements.
-- `main` is protected: direct pushes are blocked and Merge Requests require two
-  approvals.
-- Open a Merge Request for changes, link the GitLab issue, and include
-  verification evidence.
+- `main` is the protected production and release branch. Direct pushes are
+  blocked; changes are merged through a Merge Request requiring two approvals.
+- `laboratory#` (for example, `laboratory3`) is the weekly laboratory
+  integration branch. Team members merge reviewed individual work into the
+  current laboratory branch.
+- Individual feature branches must follow
+  `<firstletteroffirstname><lastname>/feature/<descriptive-activity-name>`.
+  Examples: `abotina/feature/firstAPItests`,
+  `lfigueredo/feature/checklists-api`,
+  `rrodriguez/feature/boards-api`, and
+  `ctela/feature/cards-api`.
+- Branch from the current `laboratory#` branch and open a Merge Request back to
+  it. Link the GitLab issue and include verification evidence. Promote a
+  validated weekly release from the laboratory branch to `main` through a
+  protected Merge Request.
 - Run `make check` before requesting review. CI also runs lint, format checks,
   Jest tests, JUnit results, and coverage reporting.
 - Use Conventional Commit prefixes such as `feat:`, `fix:`, `test:`, `docs:`,
@@ -142,3 +151,17 @@ setup and cleanup in the shared Trello `Grupo 2` workspace.
 
 See [docs/BRANCHING_STRATEGY.md](docs/BRANCHING_STRATEGY.md) and the GitLab
 Merge Request template for the detailed process.
+
+## Coding standards
+
+- JavaScript filenames use camelCase, including tests (for example,
+  `trelloClient.js` and `cards.test.js`).
+- Variables and function names use camelCase; functions should use descriptive,
+  verb-first names. Classes may use PascalCase.
+- Constants may use camelCase or `UPPER_CASE`.
+- ESLint enforces filename and identifier naming, unused-variable checks, and
+  no direct console output in application code. Use the structured logger in
+  `src/utils/logger.js`; tests may spy on console methods when verifying logger
+  behavior.
+- Prettier handles formatting. Runner caches, generated reports, and dependency
+  lockfiles are excluded from formatting checks.

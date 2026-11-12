@@ -7,5 +7,10 @@ dist/
 build/
 .env
 pnpm-lock.yaml
+*.lock
+package-lock.json
+yarn.lock
+bun.lock
+bun.lockb
 .DS_Store
 collections/
