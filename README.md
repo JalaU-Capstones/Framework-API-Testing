@@ -23,19 +23,22 @@ Software Quality Engineering 3, Section B.
 
 ```sh
 npm install
+cp .env.example .env
 ```
+
+Add credentials for an authorized Trello test account to `.env`. Never commit
+the `.env` file; it is ignored by Git.
 
 ## Running tests
 
 ```sh
 npm test
+npm run lint
 ```
 
-The initial scaffold uses Node.js's built-in test runner. Add `*.test.js` test
-files under `tests/cards/`, `tests/boards/`, `tests/labels/`, or
-`tests/checklists/`; `npm test` discovers them automatically. The framework
-and test suites are still being developed, so an empty scaffold currently has
-no API tests to execute.
+Jest discovers `*.test.js` files under `tests/`, including the smoke test.
+Module tests belong under `tests/cards/`, `tests/boards/`, `tests/labels/`, or
+`tests/checklists/`.
 
 ## Project layout
 
