@@ -2,22 +2,48 @@
   "name": "framework-api-testing",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "JavaScript API testing framework for the Trello REST API",
+  "packageManager": "pnpm@12.19.0",
   "scripts": {
     "test": "jest --runInBand",
+    "test:coverage": "jest --runInBand --coverage",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write .",
+    "format": "prettier --write \"**/*.{js,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{js,json,md,yml,yaml}\"",
     "prepare": "husky"
+  },
+  "jest": {
+    "coverageDirectory": "coverage",
+    "coverageReporters": [
+      "text",
+      "lcov",
+      "cobertura"
+    ],
+    "reporters": [
+      "default",
+      [
+        "jest-junit",
+        {
+          "outputDirectory": "reports",
+          "outputName": "junit.xml"
+        }
+      ]
+    ]
   },
   "lint-staged": {
     "*.js": [
       "eslint --fix",
       "prettier --write"
+    ],
+    "*.json": [
+      "prettier --write"
     ]
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
   },
   "dependencies": {
     "axios": "^1.21.1",
@@ -29,7 +55,8 @@
     "eslint-plugin-prettier": "^5.5.7",
     "husky": "^9.1.7",
     "jest": "^30.5.2",
-    "lint-staged": "^17.6.0",
-    "prettier": "^3.10.0"
+    "jest-junit": "^16.0.0",
+    "lint-staged": "^15.5.2",
+    "prettier": "^3.9.0"
   }
 }

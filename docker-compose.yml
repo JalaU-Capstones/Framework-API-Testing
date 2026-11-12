@@ -1,0 +1,18 @@
+services:
+  api-tests:
+    build:
+      context: .
+      target: runner
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: test
+    volumes:
+      - ./coverage:/app/coverage
+
+  lint:
+    build:
+      context: .
+      target: runner
+    command: ['pnpm', 'lint']

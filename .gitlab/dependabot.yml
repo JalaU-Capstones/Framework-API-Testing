@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: develop
+    labels:
+      - chore
+      - dependencies
+    reviewers:
+      - CodeWithBotinaOficial
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: develop
+    labels:
+      - chore
+      - docker
