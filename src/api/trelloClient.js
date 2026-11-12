@@ -1,20 +1,19 @@
-require('dotenv').config({ quiet: true });
-
 const axios = require('axios');
+const configuration = require('../config/configuration');
 
 const trelloClient = axios.create({
-  baseURL: process.env.TRELLO_BASE_URL || 'https://api.trello.com/1',
+  baseURL: configuration.trelloBaseUrl,
 });
 
 trelloClient.interceptors.request.use((config) => {
   config.params = { ...config.params };
 
-  if (process.env.TRELLO_API_KEY) {
-    config.params.key = process.env.TRELLO_API_KEY;
+  if (configuration.trelloApiKey) {
+    config.params.key = configuration.trelloApiKey;
   }
 
-  if (process.env.TRELLO_TOKEN) {
-    config.params.token = process.env.TRELLO_TOKEN;
+  if (configuration.trelloToken) {
+    config.params.token = configuration.trelloToken;
   }
 
   return config;

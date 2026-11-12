@@ -6,10 +6,10 @@
 
 JavaScript API automation for the Trello REST API. The framework organizes
 coverage into **Cards**, **Boards**, **Labels**, and **Checklists**, with Jest
-tests, shared Axios client configuration, lint/format checks, and Docker/CI
-support.
+tests, shared Axios client configuration, reusable lifecycle hooks,
+lint/format checks, and Docker/CI support.
 
-**Course:** Jala University — Software Quality Engineering 3, Section B
+**Course:** Jala University - Software Quality Engineering 3, Section B
 
 **Professor:** Mauricio Viscarra
 
@@ -72,35 +72,48 @@ Test coverage is written to `coverage/` on the host. Equivalent shortcuts are
 
 ```text
 .
-├── .gitlab/
-│   ├── dependabot.yml
-│   └── merge_request_templates/
-├── collections/                 # Versioned Postman source collection
-├── config/                      # Workspace and test configuration
-├── docs/                        # Architecture and lab documentation
-├── src/
-│   └── api/
-│       └── trelloClient.js      # Shared Axios client and auth parameters
-│   └── utils/
-│       ├── logger.js
-│       └── testDataFactory.js
-├── tests/
-│   ├── boards/
-│   ├── cards/
-│   ├── checklists/
-│   ├── labels/
-│   ├── utils/
-│   └── smoke.test.js
-├── jest.config.js
-├── .gitlab-ci.yml
-├── Dockerfile
-├── docker-compose.yml
-├── LICENSE
-├── Makefile
-├── package.json
-├── pnpm-lock.yaml
-└── pnpm-workspace.yaml
+|-- .gitlab/
+|   |-- dependabot.yml
+|   `-- merge_request_templates/
+|-- collections/                 # Versioned Postman source collection
+|-- config/                      # Workspace and test configuration
+|-- docs/                        # Architecture and team conventions
+|-- src/
+|   |-- api/
+|   |   `-- trelloClient.js      # Shared Axios client and auth parameters
+|   |-- config/
+|   |   `-- configuration.js    # Environment-backed configuration provider
+|   |-- hooks/                   # Shared resource lifecycle hooks
+|   `-- utils/
+|       |-- logger.js
+|       `-- testDataFactory.js
+|-- tests/
+|   |-- boards/
+|   |-- cards/
+|   |-- checklists/
+|   |-- hooks/
+|   |-- labels/
+|   |-- utils/
+|   `-- smoke.test.js
+|-- jest.config.js
+|-- .gitlab-ci.yml
+|-- Dockerfile
+|-- docker-compose.yml
+|-- LICENSE
+|-- Makefile
+|-- package.json
+|-- pnpm-lock.yaml
+`-- pnpm-workspace.yaml
 ```
+
+Architecture and team references:
+
+- [Architecture Spike and ADR-001](docs/SPIKE_AND_ADR_ARCHITECTURE.md)
+- [Design Patterns](docs/DESIGN_PATTERNS.md)
+- [Coding Conventions](docs/CODING_CONVENTIONS.md)
+- [Commit Conventions](docs/COMMIT_CONVENTIONS.md)
+- [Framework Hooks Guide](docs/FRAMEWORK_HOOKS_GUIDE.md)
+- [Branching Strategy](docs/BRANCHING_STRATEGY.md)
 
 ## Environment variables
 
