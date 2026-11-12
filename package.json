@@ -1,0 +1,12 @@
+{
+  "name": "framework-api-testing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JavaScript API testing framework for the Trello REST API",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
