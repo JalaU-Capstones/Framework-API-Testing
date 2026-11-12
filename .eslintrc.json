@@ -6,7 +6,58 @@
     "es2021": true
   },
   "extends": ["eslint:recommended", "plugin:prettier/recommended"],
+  "plugins": ["check-file"],
   "parserOptions": {
     "ecmaVersion": 2021
+  },
+  "rules": {
+    "check-file/filename-naming-convention": [
+      "error",
+      {
+        "**/*.{js,jsx,ts,tsx}": "CAMEL_CASE"
+      },
+      {
+        "ignoreMiddleExtensions": true
+      }
+    ],
+    "id-match": [
+      "error",
+      "^(?:[a-z][a-zA-Z0-9]*|[A-Z][A-Z0-9_]*|[A-Z][a-zA-Z0-9]*)$",
+      {
+        "properties": false
+      }
+    ],
+    "no-console": "error",
+    "no-restricted-syntax": [
+      "error",
+      {
+        "selector": "VariableDeclarator[id.name=/^[A-Z][a-z]/]",
+        "message": "Variables must be camelCase; UPPER_CASE is reserved for constants."
+      },
+      {
+        "selector": "VariableDeclarator[parent.kind!='const'][id.name=/^[A-Z]/]",
+        "message": "UPPER_CASE names are reserved for constants."
+      },
+      {
+        "selector": "FunctionDeclaration[id.name=/^[A-Z]/]",
+        "message": "Function names must be camelCase."
+      },
+      {
+        "selector": "FunctionExpression[id.name=/^[A-Z]/]",
+        "message": "Function names must be camelCase."
+      },
+      {
+        "selector": "ClassDeclaration[id.name=/^[A-Z][A-Z0-9_]*$/]",
+        "message": "Class names must use PascalCase."
+      }
+    ],
+    "no-unused-vars": [
+      "error",
+      {
+        "args": "all",
+        "caughtErrors": "all",
+        "vars": "all"
+      }
+    ]
   }
 }

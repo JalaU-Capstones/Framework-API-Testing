@@ -37,7 +37,7 @@ install_dependencies:
     - pnpm install --frozen-lockfile
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
 
 code_quality:
   stage: quality
@@ -55,7 +55,7 @@ code_quality:
     - pnpm format:check
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
 
 unit_and_smoke_tests:
   stage: test
@@ -90,4 +90,4 @@ unit_and_smoke_tests:
         path: coverage/cobertura-coverage.xml
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'

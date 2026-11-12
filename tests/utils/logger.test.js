@@ -34,8 +34,9 @@ describe('Structured test logger', () => {
   });
 
   it('uses the console logger by default', () => {
+    const consoleObject = console;
     const consoleInfo = jest
-      .spyOn(console, 'info')
+      .spyOn(consoleObject, 'info')
       .mockImplementation(() => {});
     const entry = createTestLogEntry({ event: 'suite.started' });
     logTestEvent(entry);

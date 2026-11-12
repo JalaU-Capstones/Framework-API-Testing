@@ -1,0 +1,107 @@
+# Architecture Spike and ADR-001
+
+## Spike investigation
+
+### Question
+
+Which architecture best supports a small team building an API test framework
+for several related Trello resources while keeping requests, setup, and cleanup
+consistent?
+
+### Options compared
+
+| Option                         | Structure                                                                                                                   | Advantages                                                                                          | Risks                                                                                                                                                       | Fit      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Monolithic script architecture | Requests, fixtures, assertions, and cleanup live together in one script or suite.                                           | Fast to start; little initial structure.                                                            | Duplicated setup, tight coupling, difficult isolation, and high change risk as modules grow.                                                                | Poor     |
+| Page or service object model   | Each resource is represented by an object that combines operations and related test behavior.                               | Encapsulates resource operations and can be useful for complex workflows.                           | Page objects are designed for UI pages; service objects can accumulate fixtures, assertions, and transport responsibilities unless boundaries are enforced. | Moderate |
+| Modular layered architecture   | API client, configuration, hooks, payload factories, utilities, resource modules, and tests have separate responsibilities. | Reuses transport and lifecycle code, supports offline unit tests, and makes module ownership clear. | Requires initial conventions and care to avoid unnecessary abstractions.                                                                                    | Strong   |
+
+### Investigation result
+
+The current framework already has a shared Axios client in
+[`src/api/trelloClient.js`](../src/api/trelloClient.js), payload builders in
+[`src/utils/testDataFactory.js`](../src/utils/testDataFactory.js), structured
+logging in [`src/utils/logger.js`](../src/utils/logger.js), and tests grouped
+by resource. A central hooks layer provides the missing reusable lifecycle
+boundary without moving request assertions into a large shared object.
+
+## ADR-001: Modular layered architecture
+
+### Status
+
+Accepted.
+
+### Context
+
+The framework tests Boards, Cards, Labels, and Checklists. Each module needs
+authenticated requests, temporary test data, structured logs, and reliable
+cleanup. Duplicating those concerns in each suite increases drift and makes
+failures harder to diagnose. A monolithic design would make the growing set of
+resource cases difficult to maintain. A page-object design does not map
+naturally to a REST API.
+
+### Decision
+
+Use a modular layered architecture with these responsibilities:
+
+| Directory                                                     | Responsibility                                                            |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `src/api/`                                                    | Shared HTTP client and transport behavior.                                |
+| `src/config/`                                                 | Environment-backed configuration provider.                                |
+| `src/constants/`                                              | Stable, non-secret values shared by modules.                              |
+| `src/hooks/`                                                  | Reusable test resource creation, lookup, and cleanup.                     |
+| `src/models/`                                                 | Resource payload or response shape helpers when needed.                   |
+| `src/utils/`                                                  | Cross-cutting logging, data factories, and small utilities.               |
+| `src/boards/`, `src/cards/`, `src/labels/`, `src/checklists/` | Resource-specific service or workflow code, added when a module needs it. |
+| `tests/`                                                      | Jest tests grouped by resource and shared framework behavior.             |
+
+Module code calls the shared API client. Shared hooks own lifecycle operations.
+Tests own assertions. Test data factories build payloads without network
+access. Configuration contains no committed credentials.
+
+### Team organization procedure
+
+Each owner follows the same steps before adding implementation code:
+
+1. Start a feature branch from the active `laboratory#` branch using the
+   individual branch naming rule in
+   [`BRANCHING_STRATEGY.md`](BRANCHING_STRATEGY.md).
+2. Create the resource source directory under `src/` and keep filenames in
+   camelCase. Add only resource-specific behavior there; use `trelloClient`,
+   shared hooks, factories, and the structured logger for common work.
+3. Add or update the matching test directory under `tests/`. Test names must
+   describe expected behavior and its condition. Mock the API client for unit
+   tests that do not require a live Trello account.
+4. Keep test setup and teardown in shared hooks when another module can use
+   the same lifecycle operation.
+5. Run `pnpm format`, `pnpm lint`, `pnpm test:coverage`, and `make check`.
+   Include the results in the Merge Request.
+6. Request review into the current laboratory branch. Do not push directly to
+   `main`.
+
+| Owner        | Source directory  | Test directory      |
+| ------------ | ----------------- | ------------------- |
+| `abotina`    | `src/labels/`     | `tests/labels/`     |
+| `ctela`      | `src/cards/`      | `tests/cards/`      |
+| `lfigueredo` | `src/checklists/` | `tests/checklists/` |
+| `rrodriguez` | `src/boards/`     | `tests/boards/`     |
+
+The directories are created when the corresponding resource implementation
+requires them. The current shared hooks remain centralized in `src/hooks/`.
+
+### Consequences
+
+Positive consequences:
+
+- Authentication, HTTP behavior, and error reporting use one client.
+- Resource fixtures and cleanup have reusable, mockable APIs.
+- Tests can remain offline and deterministic by mocking `trelloClient`.
+- Resource ownership maps cleanly to source and test directories.
+
+Trade-offs:
+
+- Contributors must learn and follow the layer boundaries.
+- Shared hooks need focused unit tests because failures can affect multiple
+  suites.
+- Live integration tests remain dependent on authorized test credentials and
+  must not be confused with offline unit tests.
