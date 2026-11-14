@@ -1,3 +1,11 @@
+const configuration = require('../../src/config/configuration');
+
+const hasTrelloCredentials = Boolean(
+  configuration.trelloApiKey && configuration.trelloToken
+);
+
+const integrationDescribe = hasTrelloCredentials ? describe : describe.skip;
+
 const trelloClient = require('../../src/api/trelloClient');
 const {
   cleanupBoards,
@@ -62,7 +70,7 @@ afterAll(async () => {
   }
 });
 
-describe('Cards API integration tests', () => {
+integrationDescribe('Cards API integration tests', () => {
   // CARD-01
   it('CARD-01 creates a card with valid data', async () => {
     const card = await createTestCard({
