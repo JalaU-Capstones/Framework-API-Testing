@@ -1,28 +1,36 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install test test-cov lint format check docker-build docker-test docker-lint clean
+.PHONY: help install format format-check lint check-lines test test-integration check clean docker-build docker-test docker-lint
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-install: ## Install dependencies from the frozen pnpm lockfile
-	pnpm install --frozen-lockfile
-
-test: ## Run the Jest test suite
-	pnpm test
-
-test-cov: ## Run Jest and generate coverage reports
-	pnpm test:coverage
-
-lint: ## Run ESLint
-	pnpm lint
+install: ## Install project dependencies
+	pnpm install
 
 format: ## Format project files with Prettier
 	pnpm format
 
-check: ## Run lint and tests
+format-check: ## Check project formatting without modifying files
+	pnpm format:check
+
+lint: ## Run ESLint
 	pnpm lint
-	pnpm test
+
+check-lines: ## Enforce source, test, config, utility, and script line limits
+	pnpm check:lines
+
+test: ## Run offline Jest tests and generate coverage reports
+	pnpm test:coverage
+
+test-integration: ## Run opt-in live Trello integration tests
+	pnpm test:integration
+
+check: ## Run all quality gates sequentially
+	@$(MAKE) --no-print-directory format-check
+	@$(MAKE) --no-print-directory lint
+	@$(MAKE) --no-print-directory check-lines
+	@$(MAKE) --no-print-directory test
 
 docker-build: ## Build Docker Compose images
 	docker compose build
@@ -33,6 +41,5 @@ docker-test: ## Run tests in Docker and extract coverage reports
 docker-lint: ## Run ESLint in Docker
 	docker compose run --rm lint
 
-clean: ## Remove generated local test/dependency data and this project's Docker resources
-	rm -rf coverage node_modules
-	docker compose down --volumes --remove-orphans
+clean: ## Remove generated build artifacts and local caches
+	rm -rf coverage reports dist build .cache .pnpm-store node_modules/.cache

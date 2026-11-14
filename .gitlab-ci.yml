@@ -53,6 +53,7 @@ code_quality:
     - pnpm install --frozen-lockfile
     - pnpm lint
     - pnpm format:check
+    - pnpm check:lines
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'

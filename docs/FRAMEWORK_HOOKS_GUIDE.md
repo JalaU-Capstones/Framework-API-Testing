@@ -66,3 +66,8 @@ Keep all resource operations in one test file per test type. Group `GET`,
 split them into verb-specific files. See
 [`TESTING_STRATEGY.md`](TESTING_STRATEGY.md) for the offline and live test
 commands, pipeline requirements, and rate-limit guidance.
+
+Test files must stay within the 250-line limit. Run `pnpm check:lines` or
+`make check-lines` to verify file sizes. If a suite grows, extract reusable
+fixtures and helpers while retaining a single test file per resource and test
+type.

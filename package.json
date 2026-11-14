@@ -10,6 +10,7 @@
     "test:integration": "node tests/integration/requireTrelloCredentials.js && jest --config jest.integration.config.js --runInBand",
     "test:coverage": "jest --runInBand --coverage",
     "lint": "eslint . && node scripts/checkTestStructure.js",
+    "check:lines": "node scripts/check-file-lines.js",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{js,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{js,json,md,yml,yaml}\"",

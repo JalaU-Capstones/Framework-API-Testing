@@ -68,6 +68,25 @@ integration cases in one separate file at
 `tests/integration/<resource>/<resource>.integration.test.js`. The test
 structure check runs from `pnpm lint` and CI.
 
+### File size policy
+
+The line-count gate enforces maximum physical line counts, including blank
+lines and comments:
+
+| Directory                                     | Maximum lines per file |
+| --------------------------------------------- | ---------------------: |
+| `src/`                                        |                    200 |
+| `tests/`                                      |                    250 |
+| Top-level `config/`, `utils/`, and `scripts/` |                    150 |
+
+Run `pnpm check:lines` or `make check-lines` during development. CI runs the
+same gate, and `make check` includes it after formatting and lint checks. When
+a file approaches its limit, split it by cohesive responsibility, keep module
+interfaces focused, and update callers and tests together. Do not split a
+resource's test cases into files by HTTP method.
+Files nested under `src/`, including `src/config/` and `src/utils/`, use the
+`src/` limit.
+
 ### Team organization procedure
 
 Each owner follows the same steps before adding implementation code:
@@ -85,8 +104,9 @@ Each owner follows the same steps before adding implementation code:
    corresponding single file under `tests/integration/<resource>/`.
 4. Keep test setup and teardown in shared hooks when another module can use
    the same lifecycle operation.
-5. Run `pnpm format`, `pnpm lint`, `pnpm test:coverage`, and `make check`.
-   Include the results in the Merge Request.
+5. Run `pnpm format`, `pnpm lint`, `pnpm check:lines`,
+   `pnpm test:coverage`, and `make check`. Include the results in the Merge
+   Request.
 6. Request review into the current laboratory branch. Do not push directly to
    `main`.
 

@@ -39,8 +39,11 @@ Use one file per resource for unit tests and, only when needed, one separate
 file for that resource's live integration tests. In each file, group `GET`,
 `POST`, `PUT`, and `DELETE` cases in method-level `describe` blocks. Do not
 split a resource into files by HTTP verb. Shared framework tests such as hooks
-and utilities remain in their shared test directories. The structure check
-runs as part of `pnpm lint` and CI.
+and utilities remain in their shared test directories. A test file must not
+exceed 250 lines. Run `pnpm check:lines` to verify the limit; CI and `make
+check` enforce it. Refactor reusable fixtures and helpers when needed without
+fragmenting resource test cases by HTTP verb. The test-structure check runs as
+part of `pnpm lint` and CI.
 
 ## Standard pipeline behavior
 

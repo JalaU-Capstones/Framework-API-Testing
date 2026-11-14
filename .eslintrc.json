@@ -59,5 +59,13 @@
         "vars": "all"
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["scripts/check-file-lines.js"],
+      "rules": {
+        "check-file/filename-naming-convention": "off"
+      }
+    }
+  ]
 }

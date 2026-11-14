@@ -23,6 +23,29 @@ commit messages in this repository.
 - The test-structure check is part of `pnpm lint` and CI. Add resource suites
   using these paths so the check can enforce the one-file rule.
 
+## File size limits
+
+Keep files within these enforced physical line limits:
+
+| Path                                          | Maximum lines |
+| --------------------------------------------- | ------------: |
+| `src/`                                        |           200 |
+| `tests/`                                      |           250 |
+| Top-level `config/`, `utils/`, and `scripts/` |           150 |
+
+Blank lines and comments count toward the limit. Run `pnpm check:lines` or
+`make check-lines` locally; GitLab CI runs the same check. Do not bypass the
+gate by moving an oversized file outside its intended directory.
+Files nested under `src/`, including `src/config/` and `src/utils/`, use the
+`src/` limit.
+
+When a file approaches its limit, separate cohesive responsibilities into
+focused modules and keep related tests together. Preserve the public API,
+extract shared behavior rather than duplicating it, and update imports and
+focused tests in the same change. Do not split resource test files by HTTP
+verb; retain the one-file-per-resource convention and group methods with
+`describe` blocks.
+
 ## Identifiers
 
 - Use camelCase for variables, parameters, and functions.
@@ -73,5 +96,5 @@ plain Markdown constructs.
 ## Formatting and checks
 
 - Run `pnpm format` and `pnpm format:check`.
-- Run `pnpm lint` and `pnpm test:coverage`.
+- Run `pnpm lint`, `pnpm check:lines`, and `pnpm test:coverage`.
 - Run `make check` before requesting review.
