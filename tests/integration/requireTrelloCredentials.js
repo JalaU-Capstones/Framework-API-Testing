@@ -1,0 +1,12 @@
+require('dotenv').config({ quiet: true });
+
+const requiredCredentials = ['TRELLO_API_KEY', 'TRELLO_TOKEN'];
+const missingCredentials = requiredCredentials.filter(
+  (credential) => !process.env[credential]
+);
+
+if (missingCredentials.length > 0) {
+  throw new Error(
+    `Live Trello integration tests require: ${missingCredentials.join(', ')}`
+  );
+}

@@ -1,0 +1,85 @@
+# Testing Strategy
+
+## Test layers
+
+The framework keeps fast, deterministic unit tests separate from tests that
+call the live Trello API.
+
+All currently checked-in suites are offline. Add live checks only when a
+workflow requires them, in the integration directory shown below.
+
+| Test type                  | Purpose                                                                                                        | Network    | Credentials                         | Command                             | Execution                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- | ----------------------------------- | --------------------------------------------------------------- |
+| Unit tests                 | Verify factories, hooks, request construction, validation, and error handling. Mock `src/api/trelloClient.js`. | None       | Not required                        | `pnpm test` or `pnpm test:coverage` | Every local run and standard CI pipeline                        |
+| Live API integration tests | Verify real Trello behavior using authorized, disposable test resources and shared cleanup hooks.              | Trello API | `TRELLO_API_KEY` and `TRELLO_TOKEN` | `pnpm test:integration`             | Opt-in local runs or a dedicated, credential-protected pipeline |
+
+`pnpm test` and `pnpm test:coverage` use `jest.config.js`, which excludes
+`tests/integration/`. They must succeed without Trello credentials and must
+never make external requests. Integration suites use
+`jest.integration.config.js`; that configuration checks for required
+credentials before the suites run. Missing credentials in an explicitly
+requested integration run are an error, not a reason to silently skip tests.
+
+## File structure
+
+Keep all tests for a resource and test type together:
+
+```text
+tests/
+|-- boards/
+|   `-- boards.test.js
+|-- cards/
+|   `-- cards.test.js
+`-- integration/
+    `-- cards/
+        `-- cards.integration.test.js
+```
+
+Use one file per resource for unit tests and, only when needed, one separate
+file for that resource's live integration tests. In each file, group `GET`,
+`POST`, `PUT`, and `DELETE` cases in method-level `describe` blocks. Do not
+split a resource into files by HTTP verb. Shared framework tests such as hooks
+and utilities remain in their shared test directories. The structure check
+runs as part of `pnpm lint` and CI.
+
+## Standard pipeline behavior
+
+Merge request and branch pipelines run linting, formatting checks, and
+`pnpm test:coverage`. This command runs only offline unit tests. Standard
+pipelines do not run `pnpm test:integration`, do not need Trello credentials,
+and must not fail because protected Trello variables are unavailable. Keep
+credential checks out of the default test command.
+
+Live integration tests may run locally or in an explicitly configured,
+dedicated pipeline. Store credentials only as protected and masked CI
+variables; never commit them or print them in logs. A dedicated pipeline must
+be restricted to an authorized context and should not run automatically for
+untrusted merge-request code.
+
+## Rate limits and resource safety
+
+GitLab free-tier shared runner capacity and CI minutes are limited. Keep live
+API checks out of every push and merge-request pipeline. Run them only when
+needed, through an opt-in local command or a deliberately scheduled or manual
+dedicated pipeline. Limit parallel jobs and API requests, avoid unnecessary
+retries, and clean up created resources even when assertions fail. Use an
+authorized test workspace and never target personal or production data.
+
+Trello rate limits also apply to live requests. Keep suites focused, reuse
+resources only when isolation remains reliable, and ensure cleanup and retry
+behavior cannot create request loops.
+
+## Commands
+
+```sh
+# Offline suite; no Trello secrets and no network access
+pnpm test
+pnpm test:coverage
+
+# Explicit live suite; requires TRELLO_API_KEY and TRELLO_TOKEN
+pnpm test:integration
+```
+
+See [`CODING_CONVENTIONS.md`](CODING_CONVENTIONS.md) for test naming and
+[`FRAMEWORK_HOOKS_GUIDE.md`](FRAMEWORK_HOOKS_GUIDE.md) for resource lifecycle
+and cleanup helpers.

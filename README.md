@@ -43,16 +43,17 @@ credentials.
 
 ## Common commands
 
-| Command                                | Purpose                                   |
-| -------------------------------------- | ----------------------------------------- |
-| `pnpm test` / `make test`              | Run Jest tests serially                   |
-| `pnpm test:coverage` / `make test-cov` | Run tests and create coverage reports     |
-| `pnpm lint` / `make lint`              | Check JavaScript with ESLint              |
-| `pnpm lint:fix`                        | Automatically fix supported lint findings |
-| `pnpm format` / `make format`          | Format project files with Prettier        |
-| `pnpm format:check`                    | Check formatting without modifying files  |
-| `make check`                           | Run lint and tests                        |
-| `make help`                            | List Make targets                         |
+| Command                                | Purpose                                            |
+| -------------------------------------- | -------------------------------------------------- |
+| `pnpm test` / `make test`              | Run offline Jest tests serially                    |
+| `pnpm test:coverage` / `make test-cov` | Run offline tests and create coverage reports      |
+| `pnpm test:integration`                | Run opt-in live tests; requires Trello credentials |
+| `pnpm lint` / `make lint`              | Check JavaScript with ESLint                       |
+| `pnpm lint:fix`                        | Automatically fix supported lint findings          |
+| `pnpm format` / `make format`          | Format project files with Prettier                 |
+| `pnpm format:check`                    | Check formatting without modifying files           |
+| `make check`                           | Run lint and tests                                 |
+| `make help`                            | List Make targets                                  |
 
 ## Docker
 
@@ -111,6 +112,7 @@ Architecture and team references:
 - [Architecture Spike and ADR-001](docs/SPIKE_AND_ADR_ARCHITECTURE.md)
 - [Design Patterns](docs/DESIGN_PATTERNS.md)
 - [Coding Conventions](docs/CODING_CONVENTIONS.md)
+- [Testing Strategy](docs/TESTING_STRATEGY.md)
 - [Commit Conventions](docs/COMMIT_CONVENTIONS.md)
 - [Framework Hooks Guide](docs/FRAMEWORK_HOOKS_GUIDE.md)
 - [Branching Strategy](docs/BRANCHING_STRATEGY.md)

@@ -1,6 +1,7 @@
 module.exports = {
   testEnvironment: 'node',
   verbose: true,
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/tests/integration/'],
   collectCoverage: true,
   collectCoverageFrom: ['src/**/*.js'],
   coverageDirectory: 'coverage',

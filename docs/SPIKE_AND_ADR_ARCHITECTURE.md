@@ -53,11 +53,20 @@ Use a modular layered architecture with these responsibilities:
 | `src/models/`                                                 | Resource payload or response shape helpers when needed.                   |
 | `src/utils/`                                                  | Cross-cutting logging, data factories, and small utilities.               |
 | `src/boards/`, `src/cards/`, `src/labels/`, `src/checklists/` | Resource-specific service or workflow code, added when a module needs it. |
-| `tests/`                                                      | Jest tests grouped by resource and shared framework behavior.             |
+| `tests/`                                                      | Offline Jest tests grouped by resource and shared framework behavior.     |
+| `tests/integration/`                                          | Opt-in live Trello suites, separated from the offline Jest run.           |
 
 Module code calls the shared API client. Shared hooks own lifecycle operations.
 Tests own assertions. Test data factories build payloads without network
 access. Configuration contains no committed credentials.
+
+Each resource has one unit test file named
+`tests/<resource>/<resource>.test.js`. Group that resource's `GET`, `POST`,
+`PUT`, and `DELETE` cases in method-level `describe` blocks rather than
+fragmenting tests by verb. If live checks are needed, put the resource's
+integration cases in one separate file at
+`tests/integration/<resource>/<resource>.integration.test.js`. The test
+structure check runs from `pnpm lint` and CI.
 
 ### Team organization procedure
 
@@ -69,9 +78,11 @@ Each owner follows the same steps before adding implementation code:
 2. Create the resource source directory under `src/` and keep filenames in
    camelCase. Add only resource-specific behavior there; use `trelloClient`,
    shared hooks, factories, and the structured logger for common work.
-3. Add or update the matching test directory under `tests/`. Test names must
-   describe expected behavior and its condition. Mock the API client for unit
-   tests that do not require a live Trello account.
+3. Add or update the matching test file under `tests/<resource>/`. Keep every
+   HTTP method for that resource in the same file and group cases with
+   `describe` blocks. Test names must describe expected behavior and its
+   condition. Mock the API client in unit tests. Put any live checks in the
+   corresponding single file under `tests/integration/<resource>/`.
 4. Keep test setup and teardown in shared hooks when another module can use
    the same lifecycle operation.
 5. Run `pnpm format`, `pnpm lint`, `pnpm test:coverage`, and `make check`.
@@ -97,6 +108,8 @@ Positive consequences:
 - Resource fixtures and cleanup have reusable, mockable APIs.
 - Tests can remain offline and deterministic by mocking `trelloClient`.
 - Resource ownership maps cleanly to source and test directories.
+- Standard CI jobs run the offline suite without Trello credentials or live API
+  calls.
 
 Trade-offs:
 
@@ -104,4 +117,6 @@ Trade-offs:
 - Shared hooks need focused unit tests because failures can affect multiple
   suites.
 - Live integration tests remain dependent on authorized test credentials and
-  must not be confused with offline unit tests.
+  must not be confused with offline unit tests. See
+  [`TESTING_STRATEGY.md`](TESTING_STRATEGY.md) for the required commands and
+  pipeline boundaries.

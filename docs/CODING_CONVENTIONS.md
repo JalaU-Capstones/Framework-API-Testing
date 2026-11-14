@@ -9,6 +9,19 @@ commit messages in this repository.
   `boardHooks.js`, and `hooks.test.js`.
 - Keep compound test extensions in the form `name.test.js`.
 - Use descriptive names that identify the responsibility of the file.
+- Keep each resource's unit tests in one file under its resource directory:
+  `tests/cards/cards.test.js`, `tests/boards/boards.test.js`, and equivalent
+  paths for other resources.
+- Group the resource's `GET`, `POST`, `PUT`, and `DELETE` cases in that file
+  using method-level `describe` blocks. Do not create a separate test file for
+  each HTTP verb.
+- When a resource has live integration tests, keep those separate from unit
+  tests under `tests/integration/<resource>/<resource>.integration.test.js`.
+  Group all HTTP methods for that resource in the one integration file.
+- Shared framework suites such as `tests/hooks/hooks.test.js` and
+  `tests/utils/logger.test.js` are not resource suites.
+- The test-structure check is part of `pnpm lint` and CI. Add resource suites
+  using these paths so the check can enforce the one-file rule.
 
 ## Identifiers
 
@@ -44,8 +57,11 @@ Should reject an empty board identifier when board lists are requested
 ```
 
 Unit tests should mock `src/api/trelloClient.js` and run without network access.
-Use temporary test resources only in authorized integration environments and
-clean them up through shared hooks.
+`pnpm test` and `pnpm test:coverage` must remain safe without Trello secrets.
+Run live suites explicitly with `pnpm test:integration`; use temporary test
+resources only in authorized integration environments and clean them up through
+shared hooks. See [`TESTING_STRATEGY.md`](TESTING_STRATEGY.md) for the full
+test and pipeline policy.
 
 ## Plain text requirement
 
