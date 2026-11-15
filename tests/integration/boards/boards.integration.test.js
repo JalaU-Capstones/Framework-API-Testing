@@ -1,4 +1,7 @@
 const { randomUUID } = require('node:crypto');
+const axios = require('axios');
+const configuration = require('../../../src/config/configuration');
+const { BOARD_SCHEMA, LIST_SCHEMA, expectJson } = require('./boardAssertions');
 const trelloClient = require('../../../src/api/trelloClient');
 const { buildBoardPayload } = require('../../../src/utils/testDataFactory');
 const {
@@ -9,27 +12,21 @@ const {
 
 jest.setTimeout(30000);
 
-const BOARD_SCHEMA = expect.objectContaining({
-  id: expect.stringMatching(/^[0-9a-f]{24}$/i),
-  name: expect.any(String),
-  desc: expect.any(String),
-  closed: expect.any(Boolean),
-});
-const LIST_SCHEMA = expect.objectContaining({
-  id: expect.stringMatching(/^[0-9a-f]{24}$/i),
-  name: expect.any(String),
-  idBoard: expect.stringMatching(/^[0-9a-f]{24}$/i),
-  closed: expect.any(Boolean),
-  pos: expect.any(Number),
-});
-
-function expectJson(response) {
-  expect(response.headers['content-type']).toEqual(
-    expect.stringContaining('application/json')
-  );
-}
+const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 
 describe('POST /boards', () => {
+  describe('BRD-07 - Create a board without name', () => {
+    let response;
+    beforeAll(async () => {
+      response = await trelloClient.post('/boards', null, ACCEPT_ANY_STATUS);
+    });
+    afterAll(() => cleanupBoards([response && response.data.id]));
+    it('Should return status 400 when the board name is missing', () => {
+      expect(response.status).toBe(400);
+      expect(String(response.data)).not.toBe('');
+    });
+  });
+
   describe('BRD-05 - Create a list inside a board', () => {
     let board;
     let response;
@@ -92,6 +89,39 @@ describe('POST /boards', () => {
 });
 
 describe('GET /boards', () => {
+  describe('BRD-08 - Get a board with a non-existent ID', () => {
+    it('Should reject the lookup when the board ID does not exist', async () => {
+      const response = await trelloClient.get(
+        '/boards/000000000000000000000000',
+        ACCEPT_ANY_STATUS
+      );
+      expect([400, 404]).toContain(response.status);
+      expect(response.data).not.toEqual(BOARD_SCHEMA);
+    });
+  });
+
+  describe('BRD-09 - Get a private board without authentication', () => {
+    let board;
+    let response;
+    beforeAll(async () => {
+      board = await createTestBoard({ name: `SQE3 BRD-09 ${randomUUID()}` });
+      await trelloClient.put(`/boards/${board.id}`, null, {
+        params: { prefs_permissionLevel: 'private' },
+      });
+      const verified = await trelloClient.get(`/boards/${board.id}`);
+      expect(verified.data.prefs.permissionLevel).toBe('private');
+      response = await axios.get(
+        `${configuration.trelloBaseUrl}/boards/${board.id}`,
+        ACCEPT_ANY_STATUS
+      );
+    });
+    afterAll(() => cleanupBoards([board && board.id]));
+    it('Should deny access when a private board is requested without credentials', () => {
+      expect([401, 404]).toContain(response.status);
+      expect(response.data).not.toEqual(BOARD_SCHEMA);
+    });
+  });
+
   describe('BRD-04 - Get the lists of a board', () => {
     let board;
     let list;
@@ -148,6 +178,30 @@ describe('GET /boards', () => {
         name,
         closed: false,
       });
+    });
+  });
+});
+
+describe('DELETE /boards', () => {
+  describe('BRD-06 - Delete an existing board', () => {
+    let board;
+    let response;
+    let deleted = false;
+    let lookup;
+    beforeAll(async () => {
+      board = await createTestBoard({ name: `SQE3 BRD-06 ${randomUUID()}` });
+      response = await trelloClient.delete(`/boards/${board.id}`);
+      deleted = response.status === 200;
+      lookup = await trelloClient.get(`/boards/${board.id}`, ACCEPT_ANY_STATUS);
+    });
+    afterAll(() => cleanupBoards(deleted ? [] : [board && board.id]));
+    it('Should return status 200 and JSON when an existing board is deleted', () => {
+      expect(response.status).toBe(200);
+      expectJson(response);
+    });
+    it('Should return status 404 when the deleted board is requested', () => {
+      expect(lookup.status).toBe(404);
+      expect(lookup.data).not.toEqual(BOARD_SCHEMA);
     });
   });
 });
