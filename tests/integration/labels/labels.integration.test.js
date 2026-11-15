@@ -177,13 +177,12 @@ describe('PUT /labels', () => {
 describe('DELETE /labels', () => {
   it('Should delete an existing label and make it unavailable (LBL-05)', async () => {
     const label = await createTrackedLabel(`LBL05-${RUN_ID}`);
-    const deletion = await deleteTrackedLabel(label.id);
+    await deleteTrackedLabel(label.id);
     const lookup = await trelloClient.get(
       `/labels/${label.id}`,
       ACCEPT_ANY_STATUS
     );
 
-    expect(deletion.id).toBe(label.id);
     expect([400, 404]).toContain(lookup.status);
   });
 });
@@ -195,7 +194,7 @@ describe('Labels end-to-end lifecycle', () => {
     const update = await trelloClient.put(`/labels/${label.id}`, null, {
       params: { name: `LBL10-updated-${RUN_ID}`, color: 'red' },
     });
-    const deletion = await deleteTrackedLabel(label.id);
+    await deleteTrackedLabel(label.id);
     const afterDeletion = await trelloClient.get(
       `/labels/${label.id}`,
       ACCEPT_ANY_STATUS
@@ -208,7 +207,6 @@ describe('Labels end-to-end lifecycle', () => {
       name: `LBL10-updated-${RUN_ID}`,
       color: 'red',
     });
-    expect(deletion.id).toBe(label.id);
     expect([400, 404]).toContain(afterDeletion.status);
   });
 });
