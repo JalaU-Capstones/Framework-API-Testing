@@ -1,6 +1,10 @@
 require('dotenv').config({ quiet: true });
 
-const requiredCredentials = ['TRELLO_API_KEY', 'TRELLO_TOKEN'];
+const requiredCredentials = [
+  'TRELLO_API_KEY',
+  'TRELLO_TOKEN',
+  'TRELLO_WORKSPACE_ID',
+];
 const missingCredentials = requiredCredentials.filter(
   (credential) => !process.env[credential]
 );
