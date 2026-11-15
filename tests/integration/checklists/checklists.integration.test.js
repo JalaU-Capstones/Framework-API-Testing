@@ -2,19 +2,13 @@ const axios = require('axios');
 const trelloClient = require('../../../src/api/trelloClient');
 const configuration = require('../../../src/config/configuration');
 const { buildChecklistPayload } = require('../../../src/utils/testDataFactory');
-const {
-  cleanupBoards,
-  createTestBoard,
-  createTestCard,
-  createTestChecklist,
-  createTestList,
-} = require('../../../src/hooks');
+const { cleanupBoards } = require('../../../src/hooks');
+const { HOOK_NAME, createChecklistFixture } = require('./checklistFixture');
 
 jest.setTimeout(30000);
 
 const ID = /^[0-9a-f]{24}$/;
 const MISSING_URL = '/checklists/000000000000000000000000';
-const HOOK_NAME = 'QA test checklist Hook';
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const CHECKLIST_SCHEMA = expect.objectContaining({
   id: expect.stringMatching(ID),
@@ -24,17 +18,6 @@ const CHECKLIST_SCHEMA = expect.objectContaining({
   pos: expect.any(Number),
   checkItems: expect.any(Array),
 });
-
-// Precondition built with shared hooks: board, list, card, checklist.
-async function createChecklistFixture({ withChecklist = true } = {}) {
-  const board = await createTestBoard({ name: 'Board QA' });
-  const list = await createTestList({ boardId: board.id, name: 'Lista QA' });
-  const card = await createTestCard({ listId: list.id, name: 'Card QA' });
-  const checklist = withChecklist
-    ? await createTestChecklist({ name: HOOK_NAME, cardId: card.id })
-    : null;
-  return { board, card, checklist };
-}
 
 const cleanupFixture = (fx) => fx && cleanupBoards([fx.board.id]);
 const expectJson = (res) =>
