@@ -1,1 +1,8 @@
+staged_file_count=$(git diff --cached --name-only | wc -l | tr -d '[:space:]')
+
+if [ "$staged_file_count" -gt 2 ]; then
+  printf 'Commit rejected: at most 2 files may be staged, but %s files are staged.\n' "$staged_file_count" >&2
+  exit 1
+fi
+
 pnpm exec lint-staged
