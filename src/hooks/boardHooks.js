@@ -22,7 +22,28 @@ function createTestBoard({
     };
     return trelloClient
       .post('/boards', null, { params: payload })
-      .then(({ data }) => data);
+      .then(async ({ data }) => {
+        if (!data || data.idOrganization !== configuration.trelloWorkspaceId) {
+          const error = new Error(
+            'Created board does not belong to TRELLO_WORKSPACE_ID'
+          );
+
+          if (typeof data?.id === 'string') {
+            try {
+              await deleteTestBoard(data.id);
+            } catch (cleanupError) {
+              throw new AggregateError(
+                [error, cleanupError],
+                'Created board workspace validation and cleanup failed'
+              );
+            }
+          }
+
+          throw error;
+        }
+
+        return data;
+      });
   });
 }
 
