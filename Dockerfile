@@ -21,20 +21,23 @@ COPY src/ ./src/
 COPY tests/ ./tests/
 COPY config/ ./config/
 COPY collections/ ./collections/
-COPY .eslintrc.json .prettierrc jest.config.js ./
+COPY scripts/ ./scripts/
+COPY .eslintrc.json .prettierrc jest.config.js jest.integration.config.js ./
 
-RUN pnpm lint
+RUN pnpm lint \
+  && pnpm check:lines
 
 FROM base AS runner
 
 ENV NODE_ENV=test
 
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=builder --chown=node:node /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml /app/.eslintrc.json /app/.prettierrc /app/jest.config.js ./
+COPY --from=builder --chown=node:node /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml /app/.eslintrc.json /app/.prettierrc /app/jest.config.js /app/jest.integration.config.js ./
 COPY --from=builder --chown=node:node /app/src ./src
 COPY --from=builder --chown=node:node /app/tests ./tests
 COPY --from=builder --chown=node:node /app/config ./config
 COPY --from=builder --chown=node:node /app/collections ./collections
+COPY --from=builder --chown=node:node /app/scripts ./scripts
 RUN mkdir -p /app/coverage /app/reports \
   && chown node:node /app/coverage /app/reports
 
