@@ -63,15 +63,15 @@ describe('Trello API client setup', () => {
       TRELLO_BASE_URL: 'https://trello.example.test/1',
     });
 
-    it('uses a configured Trello workspace ID', () => {
-      expect(
-        loadWorkspaceIdWithEnvironment({
-          TRELLO_WORKSPACE_ID: 'workspace-123',
-        })
-      ).toBe('workspace-123');
-    });
-
     expect(trelloClient.defaults.baseURL).toBe('https://trello.example.test/1');
+  });
+
+  it('uses a configured Trello workspace ID', () => {
+    expect(
+      loadWorkspaceIdWithEnvironment({
+        TRELLO_WORKSPACE_ID: 'workspace-123',
+      })
+    ).toBe('workspace-123');
   });
 
   it('adds Trello credentials to request query parameters without mutating input', () => {
