@@ -9,6 +9,10 @@ jest.mock('../../src/utils/logger', () => ({
   logTestEvent: jest.fn(),
 }));
 
+jest.mock('../../src/config/configuration', () => ({
+  trelloWorkspaceId: 'workspace-test-id',
+}));
+
 const trelloClient = require('../../src/api/trelloClient');
 const { logTestEvent } = require('../../src/utils/logger');
 const {
@@ -47,6 +51,7 @@ describe('shared Trello lifecycle hooks', () => {
         name: 'Hook board',
         desc: 'Temporary test board',
         defaultLists: false,
+        idOrganization: 'workspace-test-id',
       },
     });
     expect(result).toEqual({ id: 'resource-123' });

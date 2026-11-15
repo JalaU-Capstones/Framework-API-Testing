@@ -1,5 +1,6 @@
 const trelloClient = require('../api/trelloClient');
 const { buildBoardPayload } = require('../utils/testDataFactory');
+const configuration = require('../config/configuration');
 const {
   cleanupResources,
   executeHook,
@@ -14,7 +15,11 @@ function createTestBoard({
 } = {}) {
   return executeHook('createTestBoard', () => {
     validateName(name);
-    const payload = buildBoardPayload({ name, description, defaultLists });
+    validateIdentifier(configuration.trelloWorkspaceId, 'TRELLO_WORKSPACE_ID');
+    const payload = {
+      ...buildBoardPayload({ name, description, defaultLists }),
+      idOrganization: configuration.trelloWorkspaceId,
+    };
     return trelloClient
       .post('/boards', null, { params: payload })
       .then(({ data }) => data);
