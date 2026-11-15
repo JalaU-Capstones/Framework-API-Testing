@@ -1,4 +1,9 @@
-const environmentKeys = ['TRELLO_BASE_URL', 'TRELLO_API_KEY', 'TRELLO_TOKEN'];
+const environmentKeys = [
+  'TRELLO_BASE_URL',
+  'TRELLO_API_KEY',
+  'TRELLO_TOKEN',
+  'TRELLO_WORKSPACE_ID',
+];
 const originalEnvironment = Object.fromEntries(
   environmentKeys.map((key) => [key, process.env[key]])
 );
@@ -24,6 +29,27 @@ function loadClientWithEnvironment(overrides = {}) {
   return client;
 }
 
+function loadWorkspaceIdWithEnvironment(overrides = {}) {
+  for (const key of environmentKeys) {
+    process.env[key] = overrides[key] || '';
+  }
+
+  let workspaceId;
+  jest.isolateModules(() => {
+    workspaceId = require('../src/config/configuration').trelloWorkspaceId;
+  });
+
+  for (const key of environmentKeys) {
+    if (originalEnvironment[key] === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = originalEnvironment[key];
+    }
+  }
+
+  return workspaceId;
+}
+
 describe('Trello API client setup', () => {
   it('uses the default base URL when no URL is configured', () => {
     const trelloClient = loadClientWithEnvironment();
@@ -35,6 +61,14 @@ describe('Trello API client setup', () => {
   it('uses a configured base URL', () => {
     const trelloClient = loadClientWithEnvironment({
       TRELLO_BASE_URL: 'https://trello.example.test/1',
+    });
+
+    it('uses a configured Trello workspace ID', () => {
+      expect(
+        loadWorkspaceIdWithEnvironment({
+          TRELLO_WORKSPACE_ID: 'workspace-123',
+        })
+      ).toBe('workspace-123');
     });
 
     expect(trelloClient.defaults.baseURL).toBe('https://trello.example.test/1');
