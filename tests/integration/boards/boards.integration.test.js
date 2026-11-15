@@ -1,6 +1,9 @@
 const { randomUUID } = require('node:crypto');
 const axios = require('axios');
-const { runBoardLifecycle } = require('./boardLifecycle');
+const {
+  createBoardInWorkspace,
+  runBoardLifecycle,
+} = require('./boardLifecycle');
 const configuration = require('../../../src/config/configuration');
 const {
   BOARD_SCHEMA,
@@ -9,7 +12,6 @@ const {
   expectSuccess,
 } = require('./boardAssertions');
 const trelloClient = require('../../../src/api/trelloClient');
-const { buildBoardPayload } = require('../../../src/utils/testDataFactory');
 const {
   cleanupBoards,
   createTestBoard,
@@ -19,6 +21,7 @@ const {
 jest.setTimeout(30000);
 
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
+const workspaceId = configuration.trelloWorkspaceId;
 
 describe('POST /boards', () => {
   describe('BRD-07 - Create a board without name', () => {
@@ -62,21 +65,18 @@ describe('POST /boards', () => {
 
   describe('BRD-01 - Create a board with valid data', () => {
     let response;
-    let boardId;
     const name = `SQE3 BRD-01 ${randomUUID()}`;
 
     beforeAll(async () => {
-      response = await trelloClient.post('/boards', null, {
-        params: buildBoardPayload({ name }),
-      });
-      boardId = response.data.id;
+      response = await createBoardInWorkspace(name);
     });
 
-    afterAll(() => cleanupBoards([boardId]));
+    afterAll(() => cleanupBoards([response?.data?.id]));
 
     it('Should return a valid open board when valid data is provided', () => {
       expectSuccess(response);
       expect(response.data).toMatchObject({ name, desc: '', closed: false });
+      expect(response.data.idOrganization).toBe(workspaceId);
     });
   });
 });
@@ -175,6 +175,7 @@ describe('BRD-10 - Board lifecycle E2E', () => {
       expectSuccess(response);
       expect(response.data).toMatchObject({ id, name, closed: false });
     }
+    expect(result.created.data.idOrganization).toBe(workspaceId);
     for (const response of [result.updated, result.persisted]) {
       expectSuccess(response);
       expect(response.data).toMatchObject({
