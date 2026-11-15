@@ -112,6 +112,7 @@ Architecture and team references:
 - [Architecture Spike and ADR-001](docs/SPIKE_AND_ADR_ARCHITECTURE.md)
 - [Design Patterns](docs/DESIGN_PATTERNS.md)
 - [Coding Conventions](docs/CODING_CONVENTIONS.md)
+- [Code Review Guidelines](docs/CODE_REVIEW_GUIDELINES.md)
 - [Testing Strategy](docs/TESTING_STRATEGY.md)
 - [Commit Conventions](docs/COMMIT_CONVENTIONS.md)
 - [Framework Hooks Guide](docs/FRAMEWORK_HOOKS_GUIDE.md)
