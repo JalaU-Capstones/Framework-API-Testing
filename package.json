@@ -42,7 +42,6 @@
     "jest": "^30.5.2",
     "jest-junit": "^16.0.0",
     "lint-staged": "^15.5.2",
-    "newman": "^6.2.3",
     "prettier": "^3.9.0"
   }
 }

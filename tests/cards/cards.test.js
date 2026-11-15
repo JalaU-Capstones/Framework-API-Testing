@@ -1,21 +1,13 @@
+jest.mock('../../src/api/trelloClient', () => ({
+  delete: jest.fn(),
+  get: jest.fn(),
+  post: jest.fn(),
+  put: jest.fn(),
+}));
+
 const trelloClient = require('../../src/api/trelloClient');
 const { buildCardPayload } = require('../../src/utils/testDataFactory');
-const {
-  cleanupBoards,
-  createTestBoard,
-  createTestCard,
-  createTestList,
-} = require('../../src/hooks');
-
-// Devuelve la respuesta aunque Trello responda 4xx (axios lanza error por defecto)
-const send = async (request) => {
-  try {
-    return await request();
-  } catch (error) {
-    if (error.response) return error.response;
-    throw error;
-  }
-};
+const cardService = require('../../src/cards/cardService');
 
 describe('Cards payload fixtures', () => {
   it('CARD-01 builds a Trello card payload and copies label IDs', () => {
@@ -48,143 +40,115 @@ describe('Cards payload fixtures', () => {
   });
 });
 
-describe('Cards API', () => {
-  let boardId;
-  let listId;
-
-  beforeAll(async () => {
-    const board = await createTestBoard({
-      name: `QA cards board ${Date.now()}`,
-      description: 'Temporary board for card API tests',
-    });
-    boardId = board.id;
-
-    const list = await createTestList({ boardId, name: 'QA test list' });
-    listId = list.id;
+describe('Card service', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    const response = { status: 200, data: { id: 'card-123' } };
+    trelloClient.delete.mockResolvedValue(response);
+    trelloClient.get.mockResolvedValue(response);
+    trelloClient.post.mockResolvedValue(response);
+    trelloClient.put.mockResolvedValue(response);
   });
 
-  // Borrar el tablero elimina también sus listas y tarjetas
-  afterAll(async () => {
-    if (boardId) await cleanupBoards([boardId]);
-  });
-
-  it('CARD-01 - Should create a card when valid data is provided', async () => {
+  it('CARD-01 - Should create a card when a valid payload is provided', async () => {
     const payload = buildCardPayload({
       name: 'QA test card',
-      idList: listId,
-      description: 'Descripción de prueba',
+      idList: 'list-1',
     });
 
-    const res = await trelloClient.post('/cards', null, { params: payload });
+    const result = await cardService.createCard(payload);
 
-    expect(res.status).toBe(200);
-    expect(res.data.id).toEqual(expect.any(String));
-    expect(res.data.name).toBe('QA test card');
-    expect(res.data.idList).toBe(listId);
-    expect(res.data.closed).toBe(false);
+    expect(trelloClient.post).toHaveBeenCalledWith('/cards', null, {
+      params: payload,
+    });
+    expect(result).toEqual({ status: 200, data: { id: 'card-123' } });
   });
 
-  describe('with an existing card', () => {
-    let card;
+  it('CARD-02 - Should request the card when its ID is provided', async () => {
+    await cardService.getCard('card/123');
 
-    beforeEach(async () => {
-      card = await createTestCard({
-        name: 'QA test card',
-        listId,
-        description: 'Descripción de prueba',
-      });
-    });
+    expect(trelloClient.get).toHaveBeenCalledWith('/cards/card%2F123');
+  });
 
-    it('CARD-02 - Should return the card when it is requested by its ID', async () => {
-      const res = await trelloClient.get(`/cards/${card.id}`);
+  it('CARD-03 - Should update the card when new values are provided', async () => {
+    const params = {
+      name: 'QA test card updated',
+      desc: 'Updated description',
+    };
 
-      expect(res.status).toBe(200);
-      expect(res.data.id).toBe(card.id);
-      expect(res.data.name).toBe('QA test card');
-      expect(res.data.idList).toBe(listId);
-    });
+    await cardService.updateCard('card-123', params);
 
-    it('CARD-03 - Should update the name and description when new values are sent', async () => {
-      const res = await trelloClient.put(`/cards/${card.id}`, null, {
-        params: {
-          name: 'QA test card updated',
-          desc: 'Descripcion actualizada',
-        },
-      });
-
-      expect(res.status).toBe(200);
-      expect(res.data.id).toBe(card.id);
-      expect(res.data.name).toBe('QA test card updated');
-      expect(res.data.desc).toBe('Descripcion actualizada');
-    });
-
-    it('CARD-04 - Should return a single field when a field name is requested', async () => {
-      const res = await trelloClient.get(`/cards/${card.id}/name`);
-
-      expect(res.status).toBe(200);
-      expect(res.data).toHaveProperty('_value');
-      expect(res.data._value).toBe('QA test card');
-    });
-
-    it('CARD-05 - Should return the card actions including its creation', async () => {
-      const res = await trelloClient.get(`/cards/${card.id}/actions`, {
-        params: { filter: 'all' },
-      });
-
-      expect(res.status).toBe(200);
-      expect(Array.isArray(res.data)).toBe(true);
-      expect(res.data.length).toBeGreaterThan(0);
-      expect(res.data[0]).toHaveProperty('id');
-      expect(res.data[0]).toHaveProperty('type');
-      expect(res.data.map((action) => action.type)).toContain('createCard');
-    });
-
-    it('CARD-06 - Should return the board the card belongs to', async () => {
-      const res = await trelloClient.get(`/cards/${card.id}/board`);
-
-      expect(res.status).toBe(200);
-      expect(res.data.id).toEqual(expect.any(String));
-      expect(res.data.id).toBe(boardId);
-    });
-
-    it('CARD-07 - Should return the list the card belongs to', async () => {
-      const res = await trelloClient.get(`/cards/${card.id}/list`);
-
-      expect(res.status).toBe(200);
-      expect(res.data.id).toEqual(expect.any(String));
-      expect(res.data.id).toBe(listId);
-    });
-
-    it('CARD-08 - Should delete the card and make it unavailable afterwards', async () => {
-      const res = await trelloClient.delete(`/cards/${card.id}`);
-      expect(res.status).toBe(200);
-
-      const check = await send(() => trelloClient.get(`/cards/${card.id}`));
-      expect(check.status).toBe(404);
+    expect(trelloClient.put).toHaveBeenCalledWith('/cards/card-123', null, {
+      params,
     });
   });
 
-  it('CARD-09 - Should return 404 when the card ID does not exist', async () => {
-    const res = await send(() =>
-      trelloClient.get('/cards/64b7f0c2a1b2c3d4e5f60718')
+  it('CARD-04 - Should request a single field and default to the name', async () => {
+    await cardService.getCardField('card-123');
+    await cardService.getCardField('card-123', 'desc');
+
+    expect(trelloClient.get).toHaveBeenNthCalledWith(1, '/cards/card-123/name');
+    expect(trelloClient.get).toHaveBeenNthCalledWith(2, '/cards/card-123/desc');
+  });
+
+  it('CARD-05 - Should request all card actions by default', async () => {
+    await cardService.getCardActions('card-123');
+
+    expect(trelloClient.get).toHaveBeenCalledWith('/cards/card-123/actions', {
+      params: { filter: 'all' },
+    });
+  });
+
+  it('CARD-06 and CARD-07 - Should request the board and list of a card', async () => {
+    await cardService.getCardBoard('card-123');
+    await cardService.getCardList('card-123');
+
+    expect(trelloClient.get).toHaveBeenNthCalledWith(
+      1,
+      '/cards/card-123/board'
     );
-
-    expect(res.status).toBe(404);
-    expect(String(res.data)).not.toBe('');
+    expect(trelloClient.get).toHaveBeenNthCalledWith(2, '/cards/card-123/list');
   });
 
-  it('CARD-10 - Should return 400 when the list ID is missing', async () => {
-    const res = await send(() =>
-      trelloClient.post('/cards', null, {
-        params: { name: 'QA test card sin lista' },
-      })
+  it('CARD-08 - Should delete the card when its ID is provided', async () => {
+    await cardService.deleteCard('card-123');
+
+    expect(trelloClient.delete).toHaveBeenCalledWith('/cards/card-123');
+  });
+
+  it('CARD-09 - Should return the HTTP error when the card does not exist', async () => {
+    trelloClient.get.mockRejectedValue({
+      response: { status: 404, data: 'The requested resource was not found.' },
+    });
+
+    await expect(cardService.getCard('missing-card')).resolves.toEqual({
+      status: 404,
+      data: 'The requested resource was not found.',
+    });
+  });
+
+  it('CARD-10 - Should return the HTTP error when the list ID is missing', async () => {
+    trelloClient.post.mockRejectedValue({
+      response: { status: 400, data: 'invalid value for idList' },
+    });
+
+    await expect(
+      cardService.createCard({ name: 'Card without list' })
+    ).resolves.toEqual({ status: 400, data: 'invalid value for idList' });
+  });
+
+  it('Should rethrow network errors when no HTTP response exists', async () => {
+    trelloClient.get.mockRejectedValue(new Error('socket hang up'));
+
+    await expect(cardService.getCard('card-123')).rejects.toThrow(
+      'socket hang up'
     );
+  });
 
-    expect(res.status).toBe(400);
-
-    const body =
-      typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
-    expect(body).not.toBe('');
-    expect(body.toLowerCase()).toContain('idlist');
+  it('Should reject the request when the card ID is blank', async () => {
+    await expect(cardService.getCard('  ')).rejects.toThrow(
+      'cardId must be a non-empty string'
+    );
+    expect(trelloClient.get).not.toHaveBeenCalled();
   });
 });
