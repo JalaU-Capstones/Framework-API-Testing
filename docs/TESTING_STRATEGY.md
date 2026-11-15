@@ -16,9 +16,11 @@ workflow requires them, in the integration directory shown below.
 `pnpm test` and `pnpm test:coverage` use `jest.config.js`, which excludes
 `tests/integration/`. They must succeed without Trello credentials and must
 never make external requests. Integration suites use
-`jest.integration.config.js`; that configuration checks for required
-credentials before the suites run. Missing credentials in an explicitly
-requested integration run are an error, not a reason to silently skip tests.
+`jest.integration.config.js`. The `pnpm test:integration` runner checks the
+credentials and authorized workspace before starting Jest, then verifies
+workspace membership and test-board cleanup after all suites finish.
+Missing credentials or workspace drift in an explicitly requested integration
+run are errors, not reasons to silently skip tests.
 
 ## File structure
 
@@ -79,7 +81,8 @@ behavior cannot create request loops.
 pnpm test
 pnpm test:coverage
 
-# Explicit live suite; requires TRELLO_API_KEY and TRELLO_TOKEN
+# Explicit live suite; requires TRELLO_API_KEY, TRELLO_TOKEN, and
+# TRELLO_WORKSPACE_ID to identify the authorized test workspace
 pnpm test:integration
 ```
 
