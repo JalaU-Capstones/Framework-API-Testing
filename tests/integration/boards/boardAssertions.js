@@ -20,4 +20,10 @@ function expectJson(response) {
   );
 }
 
-module.exports = { BOARD_SCHEMA, LIST_SCHEMA, expectJson };
+function expectSuccess(response, schema = BOARD_SCHEMA) {
+  expect(response.status).toBe(200);
+  expectJson(response);
+  expect(response.data).toEqual(schema);
+}
+
+module.exports = { BOARD_SCHEMA, LIST_SCHEMA, expectJson, expectSuccess };

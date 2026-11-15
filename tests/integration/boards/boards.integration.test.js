@@ -1,7 +1,13 @@
 const { randomUUID } = require('node:crypto');
 const axios = require('axios');
+const { runBoardLifecycle } = require('./boardLifecycle');
 const configuration = require('../../../src/config/configuration');
-const { BOARD_SCHEMA, LIST_SCHEMA, expectJson } = require('./boardAssertions');
+const {
+  BOARD_SCHEMA,
+  LIST_SCHEMA,
+  expectJson,
+  expectSuccess,
+} = require('./boardAssertions');
 const trelloClient = require('../../../src/api/trelloClient');
 const { buildBoardPayload } = require('../../../src/utils/testDataFactory');
 const {
@@ -20,7 +26,7 @@ describe('POST /boards', () => {
     beforeAll(async () => {
       response = await trelloClient.post('/boards', null, ACCEPT_ANY_STATUS);
     });
-    afterAll(() => cleanupBoards([response && response.data.id]));
+    afterAll(() => cleanupBoards([response?.data?.id]));
     it('Should return status 400 when the board name is missing', () => {
       expect(response.status).toBe(400);
       expect(String(response.data)).not.toBe('');
@@ -42,12 +48,7 @@ describe('POST /boards', () => {
     afterAll(() => cleanupBoards([board && board.id]));
 
     it('Should return status 200 and JSON when a valid list name is provided', () => {
-      expect(response.status).toBe(200);
-      expectJson(response);
-    });
-
-    it('Should match the list schema when a list is created', () => {
-      expect(response.data).toEqual(LIST_SCHEMA);
+      expectSuccess(response, LIST_SCHEMA);
     });
 
     it('Should associate the named list with the board when it is created', () => {
@@ -73,16 +74,8 @@ describe('POST /boards', () => {
 
     afterAll(() => cleanupBoards([boardId]));
 
-    it('Should return status 200 and JSON when valid board data is provided', () => {
-      expect(response.status).toBe(200);
-      expectJson(response);
-    });
-
-    it('Should match the board schema when a board is created', () => {
-      expect(response.data).toEqual(BOARD_SCHEMA);
-    });
-
-    it('Should store the name and remain open when a board is created', () => {
+    it('Should return a valid open board when valid data is provided', () => {
+      expectSuccess(response);
       expect(response.data).toMatchObject({ name, desc: '', closed: false });
     });
   });
@@ -136,8 +129,7 @@ describe('GET /boards', () => {
     afterAll(() => cleanupBoards([board && board.id]));
 
     it('Should return status 200 and JSON when board lists are requested', () => {
-      expect(response.status).toBe(200);
-      expectJson(response);
+      expectSuccess(response, expect.any(Array));
     });
 
     it('Should return the created list when the board has one list', () => {
@@ -163,22 +155,37 @@ describe('GET /boards', () => {
 
     afterAll(() => cleanupBoards([board && board.id]));
 
-    it('Should return status 200 and JSON when an existing board is requested', () => {
-      expect(response.status).toBe(200);
-      expectJson(response);
-    });
-
-    it('Should match the board schema when an existing board is requested', () => {
-      expect(response.data).toEqual(BOARD_SCHEMA);
-    });
-
-    it('Should return the precondition values when the board ID exists', () => {
+    it('Should return the original board when its ID exists', () => {
+      expectSuccess(response);
       expect(response.data).toMatchObject({
         id: board.id,
         name,
         closed: false,
       });
     });
+  });
+});
+
+describe('BRD-10 - Board lifecycle E2E', () => {
+  it('Should complete the lifecycle when valid board data is provided', async () => {
+    const name = `SQE3 BRD-10 ${randomUUID()}`;
+    const result = await runBoardLifecycle(name);
+    const id = result.created.data.id;
+    for (const response of [result.created, result.retrieved]) {
+      expectSuccess(response);
+      expect(response.data).toMatchObject({ id, name, closed: false });
+    }
+    for (const response of [result.updated, result.persisted]) {
+      expectSuccess(response);
+      expect(response.data).toMatchObject({
+        id,
+        name: `${name} updated`,
+        desc: 'E2E updated description',
+      });
+    }
+    expect(result.removed.status).toBe(200);
+    expectJson(result.removed);
+    expect(result.missing.status).toBe(404);
   });
 });
 
@@ -213,11 +220,12 @@ describe('PUT /boards', () => {
     let persisted;
     const name = `Updated QA board ${randomUUID()}`;
     const description = 'Updated board description';
+    const expected = { name, desc: description };
 
     beforeAll(async () => {
       board = await createTestBoard({ name: `SQE3 BRD-03 ${randomUUID()}` });
       response = await trelloClient.put(`/boards/${board.id}`, null, {
-        params: { name, desc: description },
+        params: expected,
       });
       persisted = await trelloClient.get(`/boards/${board.id}`);
     });
@@ -225,26 +233,16 @@ describe('PUT /boards', () => {
     afterAll(() => cleanupBoards([board && board.id]));
 
     it('Should return status 200 and JSON when new board values are sent', () => {
-      expect(response.status).toBe(200);
-      expectJson(response);
+      expectSuccess(response);
     });
 
     it('Should return the updated board when name and description change', () => {
-      expect(response.data).toEqual(BOARD_SCHEMA);
-      expect(response.data).toMatchObject({
-        id: board.id,
-        name,
-        desc: description,
-      });
+      expect(response.data).toMatchObject({ id: board.id, ...expected });
     });
 
     it('Should persist the new values when the updated board is requested', () => {
       expect(persisted.status).toBe(200);
-      expect(persisted.data).toMatchObject({
-        id: board.id,
-        name,
-        desc: description,
-      });
+      expect(persisted.data).toMatchObject({ id: board.id, ...expected });
     });
   });
 });
