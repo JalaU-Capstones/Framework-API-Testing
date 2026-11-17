@@ -9,6 +9,10 @@ jest.mock('../../src/utils/logger', () => ({
   logTestEvent: jest.fn(),
 }));
 
+jest.mock('../../src/config/configuration', () => ({
+  trelloWorkspaceId: 'workspace-test-id',
+}));
+
 const trelloClient = require('../../src/api/trelloClient');
 const { logTestEvent } = require('../../src/utils/logger');
 const {
@@ -32,7 +36,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   trelloClient.delete.mockResolvedValue({ data: { deleted: true } });
   trelloClient.get.mockResolvedValue({ data: [{ id: 'list-123' }] });
-  trelloClient.post.mockResolvedValue({ data: { id: 'resource-123' } });
+  trelloClient.post.mockResolvedValue({
+    data: { id: 'resource-123', idOrganization: 'workspace-test-id' },
+  });
 });
 
 describe('shared Trello lifecycle hooks', () => {
@@ -47,10 +53,26 @@ describe('shared Trello lifecycle hooks', () => {
         name: 'Hook board',
         desc: 'Temporary test board',
         defaultLists: false,
+        idOrganization: 'workspace-test-id',
       },
     });
-    expect(result).toEqual({ id: 'resource-123' });
+    expect(result).toEqual({
+      id: 'resource-123',
+      idOrganization: 'workspace-test-id',
+    });
     expect(logTestEvent).toHaveBeenCalledTimes(2);
+  });
+
+  it('Should reject and clean up a board returned from another workspace', async () => {
+    trelloClient.post.mockResolvedValueOnce({
+      data: { id: 'misplaced-board', idOrganization: 'other-workspace' },
+    });
+
+    await expect(createTestBoard({ name: 'Hook board' })).rejects.toThrow(
+      'Created board does not belong to TRELLO_WORKSPACE_ID'
+    );
+
+    expect(trelloClient.delete).toHaveBeenCalledWith('/boards/misplaced-board');
   });
 
   it('Should reject a board when its name is blank', async () => {

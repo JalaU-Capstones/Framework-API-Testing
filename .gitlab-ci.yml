@@ -53,11 +53,12 @@ code_quality:
     - pnpm install --frozen-lockfile
     - pnpm lint
     - pnpm format:check
+    - pnpm check:lines
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
 
-unit_and_smoke_tests:
+offline_unit_tests:
   stage: test
   coverage: '/All files[^|]*\|[^|]*\s+([\d.]+)/'
   cache:
@@ -70,12 +71,6 @@ unit_and_smoke_tests:
     policy: pull
   script:
     - pnpm install --frozen-lockfile
-    - |
-      if [ -n "${TRELLO_API_KEY:-}" ] && [ -n "${TRELLO_TOKEN:-}" ]; then
-        echo "Trello credentials are available for opt-in integration checks."
-      else
-        echo "Trello credentials are not configured; running offline smoke tests."
-      fi
     - pnpm test:coverage
   artifacts:
     when: always

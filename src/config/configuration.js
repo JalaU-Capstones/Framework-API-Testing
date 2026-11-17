@@ -10,6 +10,9 @@ const configuration = Object.freeze({
   get trelloToken() {
     return process.env.TRELLO_TOKEN || '';
   },
+  get trelloWorkspaceId() {
+    return process.env.TRELLO_WORKSPACE_ID || '';
+  },
 });
 
 module.exports = configuration;

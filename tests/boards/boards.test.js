@@ -1,7 +1,7 @@
 const { buildBoardPayload } = require('../../src/utils/testDataFactory');
 
 describe('Boards payload fixtures', () => {
-  it('BRD-01 builds a board payload without default lists', () => {
+  it('Should build a board payload without lists when defaults are used', () => {
     expect(
       buildBoardPayload({
         name: 'SQE3 test board',
@@ -14,7 +14,7 @@ describe('Boards payload fixtures', () => {
     });
   });
 
-  it('allows default lists to be requested explicitly', () => {
+  it('Should include default lists when they are explicitly requested', () => {
     expect(
       buildBoardPayload({ name: 'Board with lists', defaultLists: true })
     ).toEqual({

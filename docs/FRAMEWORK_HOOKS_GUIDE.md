@@ -22,7 +22,11 @@ are ignored. Duplicate IDs are processed once. Invalid non-empty identifiers
 are rejected. Cleanup attempts every resource and rejects with an
 `AggregateError` if one or more deletions fail.
 
-## Example
+## Live integration example
+
+This example creates live Trello resources. Keep it in
+`tests/integration/boards/boards.integration.test.js` and run it only with
+`pnpm test:integration` after configuring authorized Trello credentials.
 
 ```js
 const {
@@ -56,3 +60,14 @@ Mock `src/api/trelloClient.js` in Jest unit tests. Verify request paths,
 payloads, validation, structured logging, and cleanup behavior without making
 network requests. Live integration tests require authorized disposable test
 resources and must use environment variables rather than committed secrets.
+
+Keep all resource operations in one test file per test type. Group `GET`,
+`POST`, `PUT`, and `DELETE` cases with method-level `describe` blocks; do not
+split them into verb-specific files. See
+[`TESTING_STRATEGY.md`](TESTING_STRATEGY.md) for the offline and live test
+commands, pipeline requirements, and rate-limit guidance.
+
+Test files must stay within the 250-line limit. Run `pnpm check:lines` or
+`make check-lines` to verify file sizes. If a suite grows, extract reusable
+fixtures and helpers while retaining a single test file per resource and test
+type.

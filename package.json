@@ -7,8 +7,10 @@
   "packageManager": "pnpm@12.19.0",
   "scripts": {
     "test": "jest --runInBand",
+    "test:integration": "node scripts/runIntegration.js",
     "test:coverage": "jest --runInBand --coverage",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/checkTestStructure.js",
+    "check:lines": "node scripts/check-file-lines.js",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{js,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{js,json,md,yml,yaml}\"",
