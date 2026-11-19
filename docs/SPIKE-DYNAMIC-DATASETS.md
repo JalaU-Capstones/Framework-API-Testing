@@ -13,13 +13,13 @@ and business rules.
 
 ## Approaches compared
 
-| Approach | Determinism | Coverage | Maintenance | Validation risk |
-| --- | --- | --- | --- | --- |
-| Manual JSON or CSV fixtures | High | Depends on author coverage | Moderate | Low if schema validation is automatic |
-| Parameterized Jest cases | High | Good for named branches | Moderate | Low if records use a typed shape |
-| Local factory generation | High with seeds | Good for boundary and randomized variations | Medium | Low when factory outputs have builders and validators |
-| Schema-driven generation | Configurable | Broad combinations and formats | Medium to high | Medium if schemas allow invalid values unexpectedly |
-| Controlled GenAI-assisted generation | Variable | Strong for discovery and edge-case ideation | High without provenance | High until every record is independently validated |
+| Approach                             | Determinism     | Coverage                                    | Maintenance             | Validation risk                                       |
+| ------------------------------------ | --------------- | ------------------------------------------- | ----------------------- | ----------------------------------------------------- |
+| Manual JSON or CSV fixtures          | High            | Depends on author coverage                  | Moderate                | Low if schema validation is automatic                 |
+| Parameterized Jest cases             | High            | Good for named branches                     | Moderate                | Low if records use a typed shape                      |
+| Local factory generation             | High with seeds | Good for boundary and randomized variations | Medium                  | Low when factory outputs have builders and validators |
+| Schema-driven generation             | Configurable    | Broad combinations and formats              | Medium to high          | Medium if schemas allow invalid values unexpectedly   |
+| Controlled GenAI-assisted generation | Variable        | Strong for discovery and edge-case ideation | High without provenance | High until every record is independently validated    |
 
 ## Dataset pipeline
 

@@ -14,11 +14,11 @@ The Week 4 logging requirement has three outcomes:
 
 ## Options
 
-| Option | Readability | Queryability | Parallel safety | Retention | Maintainability |
-| --- | --- | --- | --- | --- | --- |
-| Rotating text or JSON lines | High for operators; JSONL is machine-readable | Medium with line iteration or external tools | Good when each worker writes a process-local or append-only file | Simple rotation and cleanup | Low if schemas diverge |
-| SQLite database | Medium; requires a query or report view | High with indexed SQL queries | Moderate if access is serialized or a dedicated writer is used | Schema and migration cleanup required | Medium; storage semantics and migrations add complexity |
-| Hybrid JSONL plus report index | High in raw logs and high after normalized report generation | High for reporting after aggregation | Strong with unique run and worker identifiers | JSONL retention plus separate report retention policy | Medium; one schema and one report adapter are required |
+| Option                         | Readability                                                  | Queryability                                 | Parallel safety                                                  | Retention                                             | Maintainability                                         |
+| ------------------------------ | ------------------------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| Rotating text or JSON lines    | High for operators; JSONL is machine-readable                | Medium with line iteration or external tools | Good when each worker writes a process-local or append-only file | Simple rotation and cleanup                           | Low if schemas diverge                                  |
+| SQLite database                | Medium; requires a query or report view                      | High with indexed SQL queries                | Moderate if access is serialized or a dedicated writer is used   | Schema and migration cleanup required                 | Medium; storage semantics and migrations add complexity |
+| Hybrid JSONL plus report index | High in raw logs and high after normalized report generation | High for reporting after aggregation         | Strong with unique run and worker identifiers                    | JSONL retention plus separate report retention policy | Medium; one schema and one report adapter are required  |
 
 ## Parallelism analysis
 
