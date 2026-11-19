@@ -6,9 +6,11 @@ module.exports = {
   collectCoverageFrom: ['src/**/*.js'],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'cobertura'],
+  globalSetup: '<rootDir>/src/utils/jestLogSetup.js',
   reporters: [
     'default',
     ['jest-junit', { outputDirectory: 'reports', outputName: 'junit.xml' }],
+    '<rootDir>/src/utils/jestLogReporter.js',
   ],
   coverageThreshold: {
     global: {
