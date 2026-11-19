@@ -41,6 +41,14 @@ client consumes the provider for its base URL and request credentials.
 Configuration values must never contain committed secrets. Tests may set
 environment variables and load the client in an isolated module scope.
 
+The request client follows the same process-level Singleton rule. Jest suites
+must require `src/api/trelloClient.js` instead of constructing duplicate
+Axios clients. Resource hooks provide preconditions and postconditions; test
+suites own scenario assertions and test-context variables.
+
+See [`ADR-004-SINGLETON-CONTEXT-LIFECYCLE.md`](ADR-004-SINGLETON-CONTEXT-LIFECYCLE.md)
+for the lifecycle and context decision.
+
 ## Pattern selection guidance
 
 - Use the shared client for HTTP transport.
