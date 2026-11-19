@@ -25,15 +25,17 @@ Every entry is one JSON object on one line. Required fields are:
 - `testCaseId`
 - `details`
 
-The logger implementation must create a run directory once and open the active
-run file for append writes. Worker-specific metadata may be added at the
-Jest setup or test context boundary. Concurrent workers must use process-safe
-append operations and must not rewrite earlier records.
+Jest global setup creates a unique run identifier and log file under
+`reports/logs/`. Every worker appends complete JSON objects to that run file;
+each append uses append-only file semantics and never rewrites earlier
+records. The Jest reporter writes `run.started`, suite and test outcomes, and
+`run.completed` records before generating the report.
 
 Sensitive values must not be logged. Authentication credentials, environment
-secrets, authorization headers, and raw secret-bearing configuration are
-forbidden. The logger must support `debug`, `info`, `warn`, and `error`
-levels. Invalid levels must be rejected.
+secrets, authorization headers, API keys, tokens, and secret-bearing request
+or response bodies and parameters are redacted before serialization. The
+logger supports `debug`, `info`, `warn`, and `error` levels; invalid levels
+are rejected.
 
 Reporting is a separate read-only pipeline. A reporter parses completed JSONL
 files, validates the entry shape, and aggregates:
@@ -47,20 +49,32 @@ files, validates the entry shape, and aggregates:
 JSON remains the canonical machine-readable report. HTML or other formats may
 be added by report adapters and must not alter JSONL storage.
 
+The reporter writes `<runId>.json` and `<runId>.md` under `reports/summary/`.
+Retention applies only to completed runs. `TEST_LOG_MAX_AGE_DAYS` and
+`TEST_LOG_MAX_RETAINED_RUNS` configure the defaults of 30 days and 20 runs;
+`TEST_LOG_DIRECTORY` and `TEST_REPORT_DIRECTORY` override output locations.
+Retention values must be non-negative integers.
+
 Generated log and report directories are disposable and must be ignored by
 Git. Retention is configurable by run count and age, with cleanup only for
 closed runs.
 
 ## Conventions
 
-- Use lower-case dot-separated event names, such as `hook.started`,
-  `request.completed`, `assertion.failed`, and `dataset.record.failed`.
+- Use `debug` for diagnostic details, `info` for normal lifecycle and request
+  outcomes, `warn` for recoverable conditions, and `error` for failed
+  operations and test outcomes.
+- Use lower-case dot-separated event names. Resource actions follow
+  `<domain>.<action>`, such as `request.completed` or `test.failed`;
+  lifecycle transitions follow `<lifecycle>.<state>`, such as `run.started`,
+  `suite.completed`, and `hook.failed`.
 - Use `testCaseId` for one test name or stable test identifier.
 - Put expected or unexpected objects under `details`; do not embed free-form
   JSON in another JSON string.
 - Emit hook lifecycle events before and after an operation.
-- Log request outcomes without credentials or response bodies containing
-  secrets.
+- Do not log request parameters, request bodies, response bodies, or
+  authorization headers. The sanitizer redacts secret-bearing containers and
+  credential-shaped values before either file or console output.
 - Keep logging utilities outside resource assertion code.
 
 ## Consequences

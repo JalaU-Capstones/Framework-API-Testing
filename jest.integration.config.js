@@ -5,4 +5,6 @@ module.exports = {
   testPathIgnorePatterns: ['/node_modules/'],
   setupFiles: ['<rootDir>/tests/integration/requireTrelloCredentials.js'],
   collectCoverage: false,
+  globalSetup: '<rootDir>/src/utils/jestLogSetup.js',
+  reporters: ['default', '<rootDir>/src/utils/jestLogReporter.js'],
 };
