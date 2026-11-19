@@ -22,19 +22,25 @@ workspace membership and test-board cleanup after all suites finish.
 Missing credentials or workspace drift in an explicitly requested integration
 run are errors, not reasons to silently skip tests.
 
+Each Jest execution also writes append-only JSONL records under
+`reports/logs/` and produces JSON and Markdown run summaries under
+`reports/summary/`. The directories are disposable and Git-ignored. Set
+`TEST_LOG_MAX_AGE_DAYS` or `TEST_LOG_MAX_RETAINED_RUNS` to adjust completed-run
+retention.
+
 ## File structure
 
 Keep all tests for a resource and test type together:
 
-```text
-tests/
-|-- boards/
-|   `-- boards.test.js
-|-- cards/
-|   `-- cards.test.js
-`-- integration/
-    `-- cards/
-        `-- cards.integration.test.js
+```mermaid
+flowchart TD
+    tests["tests/"] --> boards["boards/"]
+    boards --> boardTests["boards.test.js"]
+    tests --> cards["cards/"]
+    cards --> cardTests["cards.test.js"]
+    tests --> integration["integration/"]
+    integration --> integrationCards["cards/"]
+    integrationCards --> cardIntegrationTests["cards.integration.test.js"]
 ```
 
 Use one file per resource for unit tests and, only when needed, one separate

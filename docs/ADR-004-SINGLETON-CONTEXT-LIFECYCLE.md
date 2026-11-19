@@ -29,22 +29,14 @@ The Singleton request manager is responsible for:
 The Singleton must not own Jest assertions, resource payload schemas,
 suite-specific state, or cleanup policy.
 
-The Singleton diagram is:
+The Singleton relationship is:
 
-```text
-Test / Jest suite
-       |
-       v
-src/hooks or resource module
-       |
-       v
-src/api/trelloClient.js (single exported Axios instance)
-       |
-       v
-src/config/configuration.js (single frozen configuration provider)
-       |
-       v
-Trello REST API
+```mermaid
+flowchart TD
+    testSuite["Test / Jest suite"] --> hooks["src/hooks or resource module"]
+    hooks --> client["src/api/trelloClient.js (single exported Axios instance)"]
+    client --> configuration["src/config/configuration.js (single frozen configuration provider)"]
+    configuration --> trello["Trello REST API"]
 ```
 
 ## Test context
