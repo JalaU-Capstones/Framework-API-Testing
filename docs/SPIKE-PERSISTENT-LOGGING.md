@@ -28,19 +28,18 @@ compatibility, and cleanup concerns. Direct writes to one text file can work
 with append-only writes, but a report can observe partial or interleaved
 records unless run identity and sequence metadata are captured.
 
-The framework should first write append-only structured JSONL files. It should
-use one file per Jest run and include stable fields for run identity, worker
-identity, suite, test case, event, timestamp, level, and details. A report
-generator should read only completed runs and aggregate records into stable
-JSON or HTML reports. This avoids shared database locks and keeps human logs
-inspectable.
+The framework writes append-only structured JSONL files, one file per Jest
+run, with stable fields for run identity, worker identity, suite, test case,
+event, timestamp, level, and details. The Jest reporter reads completed runs
+and aggregates records into JSON and Markdown reports. This avoids shared
+database locks and keeps human logs inspectable.
 
 ## Retention and cleanup
 
 Raw logs belong under `reports/logs/` and generated reports under
 `reports/summary/`. Git ignores generated reports and logs. Retain raw logs
-for a configurable number of days or runs. The cleanup command must run after
-report creation and must never remove active run files.
+for a configurable number of days and runs. Cleanup runs after report
+creation and removes only completed runs; active run files remain untouched.
 
 ## Recommendation
 
