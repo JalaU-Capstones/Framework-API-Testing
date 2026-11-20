@@ -20,74 +20,72 @@ function assertType(type) {
   }
 }
 
+// Module-scoped state: not reachable from outside this file.
+const state = { runId: null, datasetId: null, resources: emptyResources() };
+let instance = null;
+
 /**
  * Singleton holding the mutable, test-scoped state: run identity, dataset
  * identity and the IDs of every resource created through the hooks.
  * It stores data only; it never calls the API and never asserts.
  */
 class TestContext {
-  static #instance;
-
-  #runId = null;
-  #datasetId = null;
-  #resources = emptyResources();
-
   static getInstance() {
-    if (!TestContext.#instance) {
-      TestContext.#instance = new TestContext();
+    if (!instance) {
+      instance = new TestContext();
     }
-    return TestContext.#instance;
+    return instance;
   }
 
   get runId() {
-    return this.#runId;
+    return state.runId;
   }
 
   get datasetId() {
-    return this.#datasetId;
+    return state.datasetId;
   }
 
   begin({ datasetId = 'default' } = {}) {
     this.reset();
-    this.#runId = randomUUID();
-    this.#datasetId = datasetId;
+    state.runId = randomUUID();
+    state.datasetId = datasetId;
     return this;
   }
 
   reset() {
-    this.#runId = null;
-    this.#datasetId = null;
-    this.#resources = emptyResources();
+    state.runId = null;
+    state.datasetId = null;
+    state.resources = emptyResources();
   }
 
   uniqueName(prefix) {
-    const suffix = (this.#runId || 'no-run').slice(0, 8);
+    const suffix = (state.runId || 'no-run').slice(0, 8);
     return `${prefix} ${suffix}`;
   }
 
   track(type, id) {
     assertType(type);
-    if (typeof id === 'string' && id && !this.#resources[type].includes(id)) {
-      this.#resources[type].push(id);
+    if (typeof id === 'string' && id && !state.resources[type].includes(id)) {
+      state.resources[type].push(id);
     }
   }
 
   untrack(type, id) {
     assertType(type);
-    this.#resources[type] = this.#resources[type].filter((item) => item !== id);
+    state.resources[type] = state.resources[type].filter((item) => item !== id);
   }
 
   getResources(type) {
     assertType(type);
-    return [...this.#resources[type]];
+    return [...state.resources[type]];
   }
 
   snapshot() {
     return {
-      runId: this.#runId,
-      datasetId: this.#datasetId,
+      runId: state.runId,
+      datasetId: state.datasetId,
       resources: Object.fromEntries(
-        RESOURCE_TYPES.map((type) => [type, [...this.#resources[type]]])
+        RESOURCE_TYPES.map((type) => [type, [...state.resources[type]]])
       ),
     };
   }

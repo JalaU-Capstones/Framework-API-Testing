@@ -1,4 +1,4 @@
-﻿{
+{
   "root": true,
   "env": {
     "node": true,
@@ -8,7 +8,7 @@
   "extends": ["eslint:recommended", "plugin:prettier/recommended"],
   "plugins": ["check-file"],
   "parserOptions": {
-    "ecmaVersion": 2022
+    "ecmaVersion": 2021
   },
   "rules": {
     "check-file/filename-naming-convention": [
@@ -35,7 +35,7 @@
         "message": "Variables must be camelCase; UPPER_CASE is reserved for constants."
       },
       {
-        "selector": "VariableDeclarator[parent.kind!=\u0027const\u0027][id.name=/^[A-Z]/]",
+        "selector": "VariableDeclarator[parent.kind!='const'][id.name=/^[A-Z]/]",
         "message": "UPPER_CASE names are reserved for constants."
       },
       {
