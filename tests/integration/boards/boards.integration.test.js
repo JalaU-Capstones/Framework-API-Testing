@@ -1,5 +1,4 @@
 const { randomUUID } = require('node:crypto');
-const axios = require('axios');
 const {
   createBoardInWorkspace,
   runBoardLifecycle,
@@ -103,10 +102,10 @@ describe('GET /boards', () => {
       });
       const verified = await trelloClient.get(`/boards/${board.id}`);
       expect(verified.data.prefs.permissionLevel).toBe('private');
-      response = await axios.get(
-        `${configuration.trelloBaseUrl}/boards/${board.id}`,
-        ACCEPT_ANY_STATUS
-      );
+      response = await trelloClient.get(`/boards/${board.id}`, {
+        skipAuth: true,
+        ...ACCEPT_ANY_STATUS,
+      });
     });
     afterAll(() => cleanupBoards([board && board.id]));
     it('Should deny access when a private board is requested without credentials', () => {
