@@ -4,6 +4,8 @@ const configuration = require('../config/configuration');
 const {
   cleanupResources,
   executeHook,
+  releaseDeleted,
+  trackCreated,
   validateIdentifier,
   validateName,
 } = require('./hookUtils');
@@ -42,7 +44,7 @@ function createTestBoard({
           throw error;
         }
 
-        return data;
+        return trackCreated('boards', data);
       });
   });
 }
@@ -52,7 +54,7 @@ function deleteTestBoard(boardId) {
     validateIdentifier(boardId, 'boardId');
     return trelloClient
       .delete(`/boards/${encodeURIComponent(boardId)}`)
-      .then(({ data }) => data);
+      .then(({ data }) => releaseDeleted('boards', boardId, data));
   });
 }
 

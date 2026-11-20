@@ -1,6 +1,7 @@
 const trelloClient = require('../api/trelloClient');
 const {
   executeHook,
+  trackCreated,
   validateIdentifier,
   validateName,
 } = require('./hookUtils');
@@ -13,7 +14,7 @@ function createTestList({ boardId, name } = {}) {
       .post(`/boards/${encodeURIComponent(boardId)}/lists`, null, {
         params: { name },
       })
-      .then(({ data }) => data);
+      .then(({ data }) => trackCreated('lists', data));
   });
 }
 

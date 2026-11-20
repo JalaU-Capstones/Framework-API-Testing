@@ -1,4 +1,5 @@
 const { createTestLogEntry, logTestEvent } = require('../utils/logger');
+const { testContext } = require('../context/testContext');
 
 function logHookEvent(level, event, hookName, details = {}) {
   logTestEvent(
@@ -63,8 +64,22 @@ async function cleanupResources(resourceIds, deleteResource, resourceName) {
   return results.map((result) => result.value);
 }
 
+// Records a created resource in the test context and returns the API payload.
+function trackCreated(type, data) {
+  testContext.track(type, data?.id);
+  return data;
+}
+
+// Removes a deleted resource from the test context and returns the payload.
+function releaseDeleted(type, id, data) {
+  testContext.untrack(type, id);
+  return data;
+}
+
 module.exports = {
   cleanupResources,
+  releaseDeleted,
+  trackCreated,
   executeHook,
   validateIdentifier,
   validateName,
