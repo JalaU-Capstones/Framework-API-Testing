@@ -12,6 +12,7 @@ module.exports = {
     ['jest-junit', { outputDirectory: 'reports', outputName: 'junit.xml' }],
     '<rootDir>/src/utils/jestLogReporter.js',
   ],
+  setupFilesAfterEnv: ['<rootDir>/tests/setup/testLifecycle.js'],
   coverageThreshold: {
     global: {
       statements: 80,
