@@ -26,8 +26,15 @@ The Singleton request manager is responsible for:
 - transport-level error representation
 - access through one stable module export
 
+<<<<<<< HEAD
 The Singleton must not own Jest assertions, resource payload schemas,
 suite-specific state, or cleanup policy.
+=======
+| Case                  | Call                                                           |
+| --------------------- | -------------------------------------------------------------- |
+| BRD-09 no credentials | `trelloClient.get(path, { skipAuth: true })`                   |
+| CHK-06 invalid key    | `trelloClient.put(path, null, { params: { key: 'invalid' } })` |
+>>>>>>> 4222121 (docs(singleton): format ADR-004 and design patterns for quality checks)
 
 The Singleton relationship is:
 
