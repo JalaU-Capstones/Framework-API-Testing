@@ -1,0 +1,102 @@
+{
+  "dataset": "checkItems.create.valid",
+  "resource": "checkItems",
+  "operation": "POST /checklists/{idChecklist}/checkItems",
+  "records": [
+    {
+      "caseId": "ITEM-JSON-01",
+      "description": "valid: unchecked item",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": "QA item",
+        "checked": false
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checkItem",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checkItemInPreconditionChecklist",
+        "checkItemStateMatchesChecked",
+        "checklistItemCount:1"
+      ]
+    },
+    {
+      "caseId": "ITEM-JSON-02",
+      "description": "valid: checked item is complete",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": "Done item",
+        "checked": true
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checkItem",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checkItemStateMatchesChecked",
+        "checklistItemCount:1"
+      ]
+    },
+    {
+      "caseId": "ITEM-JSON-03",
+      "description": "valid: checked not sent defaults to incomplete",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": "Default item",
+        "checked": null
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checkItem",
+      "businessRules": ["checkItemStateMatchesChecked", "checklistItemCount:1"]
+    },
+    {
+      "caseId": "ITEM-JSON-04",
+      "description": "valid: pos top",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": "Top item",
+        "checked": false,
+        "pos": "top"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checkItem",
+      "businessRules": ["nameMatchesPayload", "checklistItemCount:1"]
+    },
+    {
+      "caseId": "ITEM-JSON-05",
+      "description": "valid: pos bottom",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": "Bottom item",
+        "checked": false,
+        "pos": "bottom"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checkItem",
+      "businessRules": ["nameMatchesPayload", "checklistItemCount:1"]
+    },
+    {
+      "caseId": "ITEM-JSON-06",
+      "description": "valid: name with commas and quotes",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": "Revisar login, registro y \"recordarme\"",
+        "checked": false
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checkItem",
+      "businessRules": ["nameMatchesPayload"]
+    },
+    {
+      "caseId": "ITEM-JSON-07",
+      "description": "valid: accents and ñ",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": "Validar contraseña y tildes áéíóú",
+        "checked": true
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checkItem",
+      "businessRules": ["nameMatchesPayload", "checkItemStateMatchesChecked"]
+    }
+  ]
+}
