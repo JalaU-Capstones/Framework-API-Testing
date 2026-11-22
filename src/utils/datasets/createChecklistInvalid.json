@@ -1,0 +1,138 @@
+{
+  "dataset": "checklists.create.valid",
+  "resource": "checklists",
+  "operation": "POST /checklists",
+  "records": [
+    {
+      "caseId": "CHK-JSON-01",
+      "description": "valid: minimal name",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "QA checklist"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checklist",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checklistOnPreconditionCard",
+        "checklistHasNoItems",
+        "cardChecklistCount:1"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-02",
+      "description": "valid: accents and ñ",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "Revisión de calidad ñandú"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checklist",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checklistOnPreconditionCard",
+        "checklistHasNoItems",
+        "cardChecklistCount:1"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-03",
+      "description": "valid: emoji",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "Release ✅ 🚀"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checklist",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checklistOnPreconditionCard",
+        "checklistHasNoItems",
+        "cardChecklistCount:1"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-04",
+      "description": "valid: HTML stored as literal text",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "<b>x</b><script>alert(1)</script>"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checklist",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checklistOnPreconditionCard",
+        "checklistHasNoItems",
+        "cardChecklistCount:1"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-05",
+      "description": "valid: SQL-like text stored literally",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "'; DROP TABLE checklists; --"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checklist",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checklistOnPreconditionCard",
+        "checklistHasNoItems",
+        "cardChecklistCount:1"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-06",
+      "description": "valid: pos top",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "Top checklist",
+        "pos": "top"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checklist",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checklistOnPreconditionCard",
+        "checklistHasNoItems",
+        "cardChecklistCount:1"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-07",
+      "description": "valid: pos bottom",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "Bottom checklist",
+        "pos": "bottom"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checklist",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checklistOnPreconditionCard",
+        "checklistHasNoItems",
+        "cardChecklistCount:1"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-08",
+      "description": "valid: numeric pos",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "Numeric pos",
+        "pos": 1024
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "checklist",
+      "businessRules": [
+        "nameMatchesPayload",
+        "checklistOnPreconditionCard",
+        "checklistHasNoItems",
+        "cardChecklistCount:1"
+      ]
+    }
+  ]
+}
