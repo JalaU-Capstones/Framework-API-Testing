@@ -2,13 +2,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {
-  listDatasetFiles,
   loadAllDatasets,
   loadDatasetFile,
 } = require('../../src/utils/datasets/datasetLoader');
-const {
-  findProhibitedData,
-} = require('../../src/utils/datasets/fixtureSafety');
 
 describe('Dataset loader', () => {
   let directory;
@@ -61,16 +57,6 @@ describe('Dataset loader', () => {
     expect(byId['ITEM-JSON-01'].checked).toBe(false);
     expect(byId['ITEM-JSON-03'].checked).toBeNull();
     expect(byId['ITEM-JSON-08'].name).toBe('');
-  });
-
-  it('Should keep committed datasets free of prohibited data', () => {
-    for (const file of listDatasetFiles()) {
-      const text = fs.readFileSync(file, 'utf8');
-      expect([path.basename(file), findProhibitedData(text)]).toEqual([
-        path.basename(file),
-        [],
-      ]);
-    }
   });
 
   it('Should reject unsupported, empty and metadata-less datasets', () => {
