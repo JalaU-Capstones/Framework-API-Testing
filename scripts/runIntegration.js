@@ -6,7 +6,7 @@ const configuration = require('../src/config/configuration');
 const projectRoot = path.resolve(__dirname, '..');
 const authorizedWorkspaceId = '681ccfdd90cead94ba5f912b';
 const authorizedWorkspaceName = 'sqe3grupo2';
-const testBoardName = /^(?:SQE3 BRD-|Board QA$|Labels API tests )/;
+const testBoardName = /^(?:SQE3 BRD-|SQE3 DDT-|Board QA$|Labels API tests )/;
 
 function writeLog(message) {
   process.stdout.write(`${message}\n`);
