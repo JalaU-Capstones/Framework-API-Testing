@@ -2,6 +2,7 @@ const trelloClient = require('../../../src/api/trelloClient');
 const { buildChecklistPayload } = require('../../../src/utils/testDataFactory');
 const { cleanupBoards } = require('../../../src/hooks');
 const { HOOK_NAME, createChecklistFixture } = require('./checklistFixture');
+const { describeDatasets } = require('../datasetSuite');
 
 jest.setTimeout(30000);
 
@@ -222,3 +223,6 @@ describe('DELETE /checklists', () => {
     });
   });
 });
+
+// Data-driven POST cases from src/utils/datasets (JSON + seeded factory).
+describeDatasets(['checklists', 'checkItems']);
