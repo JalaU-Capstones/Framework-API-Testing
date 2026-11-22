@@ -64,53 +64,53 @@ access. Configuration contains no committed credentials.
 
 ```mermaid
 flowchart LR
-    tests["Jest test layer"] --> hooks["Shared hooks layer"]
-    tests --> resources["Resource service layer"]
-    hooks --> utilities["Factory and utility layer"]
-    hooks --> transport["HTTP transport layer"]
-    resources --> transport
-    configuration["Environment configuration layer"] --> transport
-    transport --> api["Trello REST API"]
+    tests["Jest tests: offline and opt-in live"] --> hooks["Resource lifecycle hooks"]
+    tests --> cards["Cards resource service"]
+    tests --> context["Test context"]
+    hooks --> transport["Shared Axios client"]
+    hooks --> factories["Payload factories"]
+    hooks --> context
+    hooks --> logger["JSONL logger"]
+    cards --> transport
+    config["Environment configuration"] --> transport
+    config --> reporter["Jest log reporter"]
+    logger --> reporter
+    transport --> trello["Trello REST API"]
+    reporter --> reports["JSON and Markdown reports"]
 ```
 
-The arrows represent dependencies. Tests own scenario assertions; hooks own
-reusable resource setup and cleanup; factories build payloads without network
-access; resource services contain resource-specific operations. Only the
-transport layer owns the configured Axios instance. Configuration reads
-runtime values and never stores committed credentials. This diagram describes
-existing layer boundaries, not new Singleton or dataset behavior.
+The arrows show runtime dependencies, not a required call sequence. Tests own
+scenario assertions; hooks own reusable setup and cleanup; resource services
+own resource-specific operations. The context tracks temporary resource IDs,
+while factories build request payloads without network access. Only
+`src/api/trelloClient.js` creates the Axios instance. The reporter reads
+execution logs and writes JSON and Markdown summaries.
 
 ### Folder structure
 
-```text
-framework-api-testing/
-|-- .env.example                 # Variable names and safe placeholders
-|-- .eslintrc.json               # JavaScript lint and naming rules
-|-- .prettierrc                  # Formatting rules
-|-- .gitlab-ci.yml               # Offline quality pipeline
-|-- config/                      # Reserved for non-secret configuration
-|-- docs/                        # Architecture decisions and guides
-|-- scripts/                     # Local structure and quality checks
-|-- src/
-|   |-- api/                     # Shared HTTP transport
-|   |-- cards/                   # Card-specific service operations
-|   |-- config/                  # Environment-backed provider
-|   |-- hooks/                   # Reusable setup and cleanup
-|   `-- utils/                   # Factories and cross-cutting utilities
-|-- tests/
-|   |-- <resource>/              # Offline resource suites
-|   |-- hooks/                   # Hook unit suites
-|   |-- utils/                   # Utility unit suites
-|   `-- integration/<resource>/  # Opt-in live resource suites
-|-- jest.config.js               # Offline test configuration
-|-- jest.integration.config.js   # Live test configuration
-|-- Makefile                     # Local quality targets
-`-- package.json                 # Scripts and dependencies
+```mermaid
+flowchart TD
+    root["framework-api-testing/"] --> env[".env.example"]
+    root --> quality["ESLint, Prettier, Makefile and GitLab CI"]
+    root --> docs["docs/: ADRs and guides"]
+    root --> collections["collections/: Postman source"]
+    root --> projectConfig["config/: workspace settings"]
+    root --> scripts["scripts/: quality and live-run checks"]
+    root --> src["src/"]
+    src --> api["api/: HTTP transport"]
+    src --> config["config/: environment provider"]
+    src --> context["context/: test state"]
+    src --> cards["cards/: resource service"]
+    src --> hooks["hooks/: setup and cleanup"]
+    src --> utils["utils/: factories, logger and reporter"]
+    root --> tests["tests/"]
+    tests --> unit["resource and shared offline suites"]
+    tests --> live["integration/: opt-in live suites"]
 ```
 
-`src/constants/`, `src/models/`, and other resource modules in the decision
-table are extension points, not existing directories. Add them only when a
-specific resource needs them; do not create empty architectural layers.
+The diagram shows existing folders at this revision. `src/constants/`,
+`src/models/`, and other resource services in the decision table are possible
+extension points, not current directories. Add them only for a concrete need.
 
 ### Configuration and code quality
 
