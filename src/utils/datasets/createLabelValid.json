@@ -1,0 +1,92 @@
+{
+  "dataset": "labels.create.valid",
+  "resource": "labels",
+  "operation": "POST /labels",
+  "records": [
+    {
+      "caseId": "LABEL-JSON-01",
+      "description": "valid: name and color",
+      "payload": {
+        "idBoard": "{{boardId}}",
+        "name": "QA label",
+        "color": "green"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "label",
+      "businessRules": [
+        "nameMatchesPayload",
+        "labelColorMatchesPayload",
+        "labelOnPreconditionBoard",
+        "boardLabelCountDelta:1"
+      ]
+    },
+    {
+      "caseId": "LABEL-JSON-02",
+      "description": "valid: accents and ñ",
+      "payload": {
+        "idBoard": "{{boardId}}",
+        "name": "Prioridad baja ñ",
+        "color": "blue"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "label",
+      "businessRules": [
+        "nameMatchesPayload",
+        "labelColorMatchesPayload",
+        "boardLabelCountDelta:1"
+      ]
+    },
+    {
+      "caseId": "LABEL-JSON-03",
+      "description": "valid: emoji",
+      "payload": {
+        "idBoard": "{{boardId}}",
+        "name": "Bug 🐞",
+        "color": "red"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "label",
+      "businessRules": ["nameMatchesPayload", "labelColorMatchesPayload"]
+    },
+    {
+      "caseId": "LABEL-JSON-04",
+      "description": "valid: name with comma and quotes",
+      "payload": {
+        "idBoard": "{{boardId}}",
+        "name": "Bloqueado, \"urgente\"",
+        "color": "orange"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "label",
+      "businessRules": ["nameMatchesPayload"]
+    },
+    {
+      "caseId": "LABEL-JSON-05",
+      "description": "valid: HTML stored as literal text",
+      "payload": {
+        "idBoard": "{{boardId}}",
+        "name": "<i>label</i>",
+        "color": "sky"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "label",
+      "businessRules": ["nameMatchesPayload", "labelColorMatchesPayload"]
+    },
+    {
+      "caseId": "LABEL-JSON-06",
+      "description": "valid: empty name like Trello default labels",
+      "payload": {
+        "idBoard": "{{boardId}}",
+        "name": "",
+        "color": "purple"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "label",
+      "businessRules": [
+        "nameMatchesPayload",
+        "labelColorMatchesPayload",
+        "boardLabelCountDelta:1"
+      ]
+    }
+  ]
+}

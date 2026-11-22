@@ -1,0 +1,67 @@
+{
+  "dataset": "labels.create.invalid",
+  "resource": "labels",
+  "operation": "POST /labels",
+  "records": [
+    {
+      "caseId": "LABEL-JSON-07",
+      "description": "invalid: unsupported color",
+      "payload": {
+        "idBoard": "{{boardId}}",
+        "name": "Bad color",
+        "color": "magenta"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:color",
+        "noResourceCreated",
+        "boardLabelCountDelta:0"
+      ]
+    },
+    {
+      "caseId": "LABEL-JSON-08",
+      "description": "invalid: idBoard not sent",
+      "payload": {
+        "idBoard": null,
+        "name": "No board",
+        "color": "green"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:idBoard",
+        "noResourceCreated",
+        "boardLabelCountDelta:0"
+      ]
+    },
+    {
+      "caseId": "LABEL-JSON-09",
+      "description": "invalid: malformed idBoard",
+      "payload": {
+        "idBoard": "not-a-board",
+        "name": "Bad board",
+        "color": "green"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:idBoard",
+        "noResourceCreated",
+        "boardLabelCountDelta:0"
+      ]
+    },
+    {
+      "caseId": "LABEL-JSON-10",
+      "description": "invalid: well-formed but non-existent idBoard",
+      "payload": {
+        "idBoard": "000000000000000000000000",
+        "name": "Ghost board",
+        "color": "green"
+      },
+      "expectedStatus": [400, 404],
+      "expectedSchema": "error",
+      "businessRules": ["noResourceCreated", "boardLabelCountDelta:0"]
+    }
+  ]
+}
