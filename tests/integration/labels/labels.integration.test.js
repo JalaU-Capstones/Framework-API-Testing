@@ -173,3 +173,5 @@ describe('Labels end-to-end lifecycle', () => {
     expect([400, 404]).toContain(afterDeletion.status);
   });
 });
+
+require('../datasetSuite').describeDatasets(['labels']);

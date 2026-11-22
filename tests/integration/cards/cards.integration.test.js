@@ -220,3 +220,5 @@ describe('DELETE /cards', () => {
     });
   });
 });
+
+require('../datasetSuite').describeDatasets(['labels']);
