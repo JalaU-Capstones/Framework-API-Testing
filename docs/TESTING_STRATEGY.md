@@ -5,8 +5,8 @@
 The framework keeps fast, deterministic unit tests separate from tests that
 call the live Trello API.
 
-All currently checked-in suites are offline. Add live checks only when a
-workflow requires them, in the integration directory shown below.
+The default Jest suite is offline. Live suites are checked in under
+`tests/integration/` but run only when explicitly requested.
 
 | Test type                  | Purpose                                                                                                        | Network    | Credentials                         | Command                             | Execution                                                       |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- | ----------------------------------- | --------------------------------------------------------------- |
