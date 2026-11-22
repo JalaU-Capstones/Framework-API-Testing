@@ -17,8 +17,8 @@ lint/format checks, and Docker/CI support.
 
 ## Quick start
 
-Requirements: Node.js 20 or newer and pnpm 9 or newer. The repository pins
-pnpm in `package.json`; Corepack can provision the matching version.
+Requirements: Node.js 20 or newer. The project pins pnpm 12.19.0 in
+`package.json`; use Corepack to activate that version.
 
 ```sh
 corepack enable
@@ -43,17 +43,17 @@ credentials.
 
 ## Common commands
 
-| Command                                | Purpose                                            |
-| -------------------------------------- | -------------------------------------------------- |
-| `pnpm test` / `make test`              | Run offline Jest tests serially                    |
-| `pnpm test:coverage` / `make test-cov` | Run offline tests and create coverage reports      |
-| `pnpm test:integration`                | Run opt-in live tests; requires Trello credentials |
-| `pnpm lint` / `make lint`              | Check JavaScript with ESLint                       |
-| `pnpm lint:fix`                        | Automatically fix supported lint findings          |
-| `pnpm format` / `make format`          | Format project files with Prettier                 |
-| `pnpm format:check`                    | Check formatting without modifying files           |
-| `make check`                           | Run lint and tests                                 |
-| `make help`                            | List Make targets                                  |
+| Command                            | Purpose                                            |
+| ---------------------------------- | -------------------------------------------------- |
+| `pnpm test`                        | Run offline Jest tests serially                    |
+| `pnpm test:coverage` / `make test` | Run offline tests and create coverage reports      |
+| `pnpm test:integration`            | Run opt-in live tests; requires Trello credentials |
+| `pnpm lint` / `make lint`          | Check JavaScript with ESLint                       |
+| `pnpm lint:fix`                    | Automatically fix supported lint findings          |
+| `pnpm format` / `make format`      | Format project files with Prettier                 |
+| `pnpm format:check`                | Check formatting without modifying files           |
+| `make check`                       | Check formatting, lint, line limits and tests      |
+| `make help`                        | List Make targets                                  |
 
 ## Docker
 
@@ -71,41 +71,25 @@ Test coverage is written to `coverage/` on the host. Equivalent shortcuts are
 
 ## Architecture
 
+The current structure follows the [architecture decision and diagrams](docs/SPIKE_AND_ADR_ARCHITECTURE.md#adr-001-modular-layered-architecture):
+
 ```text
-.
-|-- .gitlab/
-|   |-- dependabot.yml
-|   `-- merge_request_templates/
-|-- collections/                 # Versioned Postman source collection
-|-- config/                      # Workspace and test configuration
-|-- docs/                        # Architecture and team conventions
-|-- src/
-|   |-- api/
-|   |   `-- trelloClient.js      # Shared Axios client and auth parameters
-|   |-- config/
-|   |   `-- configuration.js    # Environment-backed configuration provider
-|   |-- hooks/                   # Shared resource lifecycle hooks
-|   `-- utils/
-|       |-- logger.js
-|       `-- testDataFactory.js
-|-- tests/
-|   |-- boards/
-|   |-- cards/
-|   |-- checklists/
-|   |-- hooks/
-|   |-- labels/
-|   |-- utils/
-|   `-- smoke.test.js
-|-- jest.config.js
-|-- .gitlab-ci.yml
-|-- Dockerfile
-|-- docker-compose.yml
-|-- LICENSE
-|-- Makefile
-|-- package.json
-|-- pnpm-lock.yaml
-`-- pnpm-workspace.yaml
+src/
+|-- api/       # Shared Axios transport
+|-- cards/     # Card-specific service
+|-- config/    # Environment-backed configuration
+|-- context/   # Per-test resource tracking
+|-- hooks/     # Reusable setup and cleanup
+`-- utils/     # Factories, logging and reporting
+
+tests/
+|-- boards/, cards/, checklists/, labels/  # Offline resource suites
+|-- context/, hooks/, lifecycle/, singleton/, utils/  # Framework suites
+`-- integration/  # Opt-in live resource suites
 ```
+
+The repository also contains `collections/`, `config/`, `docs/`, and `scripts/`.
+The diagrams distinguish existing folders from planned extension points.
 
 Architecture and team references:
 
