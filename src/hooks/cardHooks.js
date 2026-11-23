@@ -2,8 +2,8 @@ const trelloClient = require('../api/trelloClient');
 const { buildCardPayload } = require('../utils/testDataFactory');
 const {
   cleanupResources,
+  deleteTrackedResource,
   executeHook,
-  releaseDeleted,
   trackCreated,
   validateIdentifier,
   validateName,
@@ -38,9 +38,11 @@ function createTestCard({
 function deleteTestCard(cardId) {
   return executeHook('deleteTestCard', () => {
     validateIdentifier(cardId, 'cardId');
-    return trelloClient
-      .delete(`/cards/${encodeURIComponent(cardId)}`)
-      .then(({ data }) => releaseDeleted('cards', cardId, data));
+    return deleteTrackedResource(
+      'cards',
+      cardId,
+      `/cards/${encodeURIComponent(cardId)}`
+    );
   });
 }
 
