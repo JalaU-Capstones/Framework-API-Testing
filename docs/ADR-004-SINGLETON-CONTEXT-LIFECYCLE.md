@@ -26,17 +26,13 @@ The Singleton request manager is responsible for:
 - transport-level error representation
 - access through one stable module export
 
-<<<<<<< HEAD
 The Singleton must not own Jest assertions, resource payload schemas,
 suite-specific state, or cleanup policy.
-=======
 
 | Case                  | Call                                                           |
 | --------------------- | -------------------------------------------------------------- |
 | BRD-09 no credentials | `trelloClient.get(path, { skipAuth: true })`                   |
 | CHK-06 invalid key    | `trelloClient.put(path, null, { params: { key: 'invalid' } })` |
-
-> > > > > > > 4222121 (docs(singleton): format ADR-004 and design patterns for quality checks)
 
 The Singleton relationship is:
 
@@ -83,6 +79,13 @@ Postconditions run cleanup in `afterEach`, `afterAll`, or an equivalent
 guaranteed teardown path. Cleanup must attempt every created resource, isolate
 cleanup failures, and log hook failures before rethrowing or aggregating.
 Assertions must not be hidden inside hooks.
+
+The integration runner validates only `TRELLO_WORKSPACE_ID`, including that
+the accessible workspace has a non-empty trimmed name. It snapshots existing
+test-prefixed boards there and cleans only new test-prefixed boards in that
+workspace. Resource deletes and final verification reads retry transient
+network/socket failures with a bounded backoff; unrelated workspaces and
+pre-existing boards are not cleanup targets.
 
 When a suite creates dependencies, cleanup order must be reverse of creation
 where Trello resource ownership requires it, for example remove dependent

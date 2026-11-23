@@ -19,7 +19,8 @@ assertions in tests.
 deleting, and cleaning up temporary Trello resources. For example,
 `createTestBoard` creates a board through `trelloClient`, while
 `cleanupBoards` deduplicates IDs, attempts every requested deletion, and
-reports aggregate failures.
+reports aggregate failures. Cleanup operations treat already-removed resources
+as complete and retry transient network/socket errors with bounded backoff.
 
 Use hooks for setup and teardown shared across suites. Do not put assertions
 about a particular test case in a shared lifecycle operation.
@@ -45,6 +46,11 @@ The request client follows the same process-level Singleton rule. Jest suites
 must require `src/api/trelloClient.js` instead of constructing duplicate
 Axios clients. Resource hooks provide preconditions and postconditions; test
 suites own scenario assertions and test-context variables.
+
+Live integration preflight validates the configured workspace directly,
+including a non-empty workspace name. Final leak cleanup is limited to newly
+created test-prefixed boards inside that workspace; baseline boards, ordinary
+boards, and boards in other workspaces are preserved.
 
 See [`ADR-004-SINGLETON-CONTEXT-LIFECYCLE.md`](ADR-004-SINGLETON-CONTEXT-LIFECYCLE.md)
 for the lifecycle and context decision.
