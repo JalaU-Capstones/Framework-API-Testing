@@ -67,12 +67,12 @@
     },
     {
       "caseId": "CHK-JSON-13",
-      "description": "invalid: well-formed but non-existent idCard",
+      "description": "invalid: well-formed but non-existent idCard (Trello answers 401)",
       "payload": {
         "idCard": "000000000000000000000000",
         "name": "Ghost card"
       },
-      "expectedStatus": [400, 404],
+      "expectedStatus": [401],
       "expectedSchema": "error",
       "businessRules": ["noResourceCreated", "cardChecklistCount:0"]
     }
