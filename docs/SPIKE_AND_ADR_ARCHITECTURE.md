@@ -115,6 +115,9 @@ extension points, not current directories. Add them only for a concrete need.
 ### Configuration and code quality
 
 `.env.example` lists the Trello base URL, API key, token, and workspace ID.
+The live runner requires the configured workspace to be accessible and its
+name to be non-empty after trimming. It scopes cleanup to new test-prefixed
+boards in that workspace and preserves baseline boards and other workspaces.
 `src/config/configuration.js` loads local `.env` values and provides defaults
 for non-secret settings. `.env` is Git-ignored; never commit credentials or
 real tokens. CI must use protected and masked variables for any opt-in live
