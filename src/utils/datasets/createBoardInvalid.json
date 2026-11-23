@@ -1,0 +1,52 @@
+{
+  "dataset": "boards.create.invalid",
+  "resource": "boards",
+  "operation": "POST /boards",
+  "records": [
+    {
+      "caseId": "BOARD-JSON-09",
+      "description": "invalid: name not sent",
+      "payload": {
+        "name": null,
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "private"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": ["errorMentions:name", "noResourceCreated"]
+    },
+    {
+      "caseId": "BOARD-JSON-10",
+      "description": "invalid: empty name",
+      "payload": {
+        "name": "",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "private"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": ["errorMentions:name", "noResourceCreated"]
+    },
+    {
+      "caseId": "BOARD-JSON-11",
+      "description": "invalid: unsupported permission level",
+      "payload": {
+        "name": "SQE3 DDT-BOARD-JSON-11",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "galaxy"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:prefs_permissionLevel",
+        "noResourceCreated"
+      ]
+    }
+  ]
+}

@@ -246,3 +246,4 @@ describe('PUT /boards', () => {
     });
   });
 });
+require('../datasetSuite').describeDatasets(['boards']);
