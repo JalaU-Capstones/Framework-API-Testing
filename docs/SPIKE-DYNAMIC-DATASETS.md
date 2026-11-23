@@ -68,6 +68,11 @@ loop. Tests must set isolated preconditions before each record and cleanup
 resources in `afterEach` or `afterAll`. The suite must not depend on earlier
 records.
 
+The live card dataset case `CARD-JSON-13` validates Trello's status-400
+`{"message":"invalid date","error":"ERROR"}` response. Both expected values
+are exact, rather than requiring the response to repeat the `due` field name;
+other invalid-field records continue to require their field-specific errors.
+
 ## Recommendation
 
 Use local seeded factories as the primary dynamic generator, JSON or CSV
