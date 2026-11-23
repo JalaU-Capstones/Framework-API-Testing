@@ -17,8 +17,11 @@ The default Jest suite is offline. Live suites are checked in under
 `tests/integration/`. They must succeed without Trello credentials and must
 never make external requests. Integration suites use
 `jest.integration.config.js`. The `pnpm test:integration` runner checks the
-credentials and authorized workspace before starting Jest, then verifies
-workspace membership and test-board cleanup after all suites finish.
+non-empty credentials, verifies the configured workspace is accessible and
+its name is non-empty, then records existing test-prefixed boards in that
+workspace before starting Jest. After all suites finish, it deletes and
+verifies only newly created test-prefixed boards in that workspace. Other
+workspaces and unrelated pre-existing boards do not affect cleanup.
 Missing credentials or workspace drift in an explicitly requested integration
 run are errors, not reasons to silently skip tests.
 
@@ -80,6 +83,14 @@ Trello rate limits also apply to live requests. Keep suites focused, reuse
 resources only when isolation remains reliable, and ensure cleanup and retry
 behavior cannot create request loops.
 
+Live integration resources use the reserved `SQE3 BRD-`, `SQE3 DDT-`, and
+`SQE3 TEST-` board-name prefixes. The runner snapshots matching IDs before the
+run so existing boards with these prefixes are preserved. Hooks track resource
+IDs and clean children before boards; final workspace cleanup is a safety net
+for boards whose creation or deletion response was interrupted. Only transient
+network/socket errors and retryable server responses receive a bounded retry
+with backoff.
+
 ## Commands
 
 ```sh
@@ -87,8 +98,8 @@ behavior cannot create request loops.
 pnpm test
 pnpm test:coverage
 
-# Explicit live suite; requires TRELLO_API_KEY, TRELLO_TOKEN, and
-# TRELLO_WORKSPACE_ID to identify the authorized test workspace
+# Explicit live suite; requires non-empty credentials and an accessible
+# TRELLO_WORKSPACE_ID whose Trello workspace has a non-empty name
 pnpm test:integration
 ```
 
