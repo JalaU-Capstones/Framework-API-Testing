@@ -25,7 +25,7 @@ const configuration = Object.freeze({
     return process.env.TRELLO_TOKEN || '';
   },
   get trelloWorkspaceId() {
-    return process.env.TRELLO_WORKSPACE_ID || '';
+    return process.env.TRELLO_WORKSPACE_ID?.trim() || '';
   },
   get testLogDirectory() {
     return process.env.TEST_LOG_DIRECTORY || 'reports/logs';
