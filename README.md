@@ -104,16 +104,24 @@ Architecture and team references:
 
 ## Environment variables
 
-| Variable              | Description                                                 |
-| --------------------- | ----------------------------------------------------------- |
-| `TRELLO_BASE_URL`     | Trello API base URL; defaults to `https://api.trello.com/1` |
-| `TRELLO_API_KEY`      | Trello API key                                              |
-| `TRELLO_TOKEN`        | Trello API token                                            |
-| `TRELLO_WORKSPACE_ID` | Authorized test workspace identifier                        |
+| Variable              | Description                                                     |
+| --------------------- | --------------------------------------------------------------- |
+| `TRELLO_BASE_URL`     | Trello API base URL; defaults to `https://api.trello.com/1`     |
+| `TRELLO_API_KEY`      | Trello API key                                                  |
+| `TRELLO_TOKEN`        | Trello API token                                                |
+| `TRELLO_WORKSPACE_ID` | Accessible test workspace ID; its Trello name must be non-empty |
+
+The live integration runner verifies that this exact workspace is accessible
+and has a name whose trimmed value is non-empty. Other account workspaces and
+ordinary pre-existing boards are ignored. Cleanup is restricted to newly
+created boards in the configured workspace with the reserved `SQE3 BRD-`,
+`SQE3 DDT-`, or `SQE3 TEST-` test prefixes; pre-existing matching boards are
+preserved. Cleanup and the final verification retry transient network/socket
+failures a bounded number of times.
 
 Use protected/masked GitLab CI variables for any future live integration
-checks. The current smoke tests only verify local client setup and make no
-network requests.
+checks. The default unit and smoke tests only verify local client setup and
+make no network requests.
 
 ## Team and module ownership
 
@@ -124,8 +132,8 @@ network requests.
 | Laura Figueredo  | [@lau.figueredo](https://gitlab.com/lau.figueredo)                 | Checklists                |
 | Rodys Rodriguez  | [@RERSDEV](https://gitlab.com/RERSDEV)                             | Boards                    |
 
-Module owners coordinate cross-module changes and help maintain test-data
-setup and cleanup in the shared Trello `Grupo 2` workspace.
+Module owners coordinate cross-module changes and use only the workspace
+explicitly configured for authorized live testing.
 
 ## Git and review workflow
 
