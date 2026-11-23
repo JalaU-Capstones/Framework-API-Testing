@@ -23,8 +23,9 @@ Reviewers should check the following:
   identify a follow-up that preserves the centralized client boundary.
 - Test isolation: unit tests mock the shared client and remain offline. Live
   Trello tests belong under `tests/integration/`, require authorized
-  credentials, clean up disposable resources, and do not run in the default
-  CI test job.
+  credentials and an accessible configured workspace with a non-empty name,
+  clean up only run-created test-prefixed resources within that workspace,
+  preserve pre-existing data, and do not run in the default CI test job.
 - Coverage and behavior: tests verify expected results, relevant error cases,
   and resource cleanup. Avoid relying on real accounts or production data.
 - Structure and naming: use camelCase JavaScript filenames and identifiers.

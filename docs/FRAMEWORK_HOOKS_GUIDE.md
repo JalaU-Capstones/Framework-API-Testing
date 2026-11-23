@@ -20,13 +20,16 @@ after structured logging.
 Optional resource ID arrays may include `null` or `undefined`; these entries
 are ignored. Duplicate IDs are processed once. Invalid non-empty identifiers
 are rejected. Cleanup attempts every resource and rejects with an
-`AggregateError` if one or more deletions fail.
+`AggregateError` if one or more deletions fail. Deletes are safe to repeat for
+already-removed resources and retry transient network/socket errors a bounded
+number of times.
 
 ## Live integration example
 
 This example creates live Trello resources. Keep it in
 `tests/integration/boards/boards.integration.test.js` and run it only with
-`pnpm test:integration` after configuring authorized Trello credentials.
+`pnpm test:integration` after configuring non-empty credentials and an
+accessible `TRELLO_WORKSPACE_ID` whose workspace has a non-empty name.
 
 ```js
 const {
@@ -60,6 +63,9 @@ Mock `src/api/trelloClient.js` in Jest unit tests. Verify request paths,
 payloads, validation, structured logging, and cleanup behavior without making
 network requests. Live integration tests require authorized disposable test
 resources and must use environment variables rather than committed secrets.
+The integration runner preserves pre-existing boards and limits final cleanup
+to newly created `SQE3 BRD-`, `SQE3 DDT-`, or `SQE3 TEST-` boards in the
+configured workspace.
 
 Keep all resource operations in one test file per test type. Group `GET`,
 `POST`, `PUT`, and `DELETE` cases with method-level `describe` blocks; do not
