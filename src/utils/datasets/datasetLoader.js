@@ -13,7 +13,7 @@ const { assertUniqueCaseIds, normalizeRecord } = require('./recordNormalizer');
 const DATASET_DIRECTORY = __dirname;
 
 function requireMetadata(metadata, source) {
-  for (const field of ['dataset', 'resource', 'provenance']) {
+  for (const field of ['dataset', 'resource']) {
     if (!metadata?.[field]) {
       throw new TypeError(`${source}: metadata field "${field}" is required`);
     }

@@ -1,138 +1,80 @@
 {
-  "dataset": "checklists.create.valid",
+  "dataset": "checklists.create.invalid",
   "resource": "checklists",
   "operation": "POST /checklists",
   "records": [
     {
-      "caseId": "CHK-JSON-01",
-      "description": "valid: minimal name",
+      "caseId": "CHK-JSON-09",
+      "description": "invalid: text pos",
       "payload": {
         "idCard": "{{cardId}}",
-        "name": "QA checklist"
+        "name": "Bad pos",
+        "pos": "sideways"
       },
-      "expectedStatus": 200,
-      "expectedSchema": "checklist",
+      "expectedStatus": 400,
+      "expectedSchema": "error",
       "businessRules": [
-        "nameMatchesPayload",
-        "checklistOnPreconditionCard",
-        "checklistHasNoItems",
-        "cardChecklistCount:1"
+        "errorMentions:pos",
+        "noResourceCreated",
+        "cardChecklistCount:0"
       ]
     },
     {
-      "caseId": "CHK-JSON-02",
-      "description": "valid: accents and ñ",
+      "caseId": "CHK-JSON-10",
+      "description": "invalid: negative pos",
       "payload": {
         "idCard": "{{cardId}}",
-        "name": "Revisión de calidad ñandú"
+        "name": "Negative pos",
+        "pos": -5
       },
-      "expectedStatus": 200,
-      "expectedSchema": "checklist",
+      "expectedStatus": 400,
+      "expectedSchema": "error",
       "businessRules": [
-        "nameMatchesPayload",
-        "checklistOnPreconditionCard",
-        "checklistHasNoItems",
-        "cardChecklistCount:1"
+        "errorMentions:pos",
+        "noResourceCreated",
+        "cardChecklistCount:0"
       ]
     },
     {
-      "caseId": "CHK-JSON-03",
-      "description": "valid: emoji",
+      "caseId": "CHK-JSON-11",
+      "description": "invalid: idCard not sent",
       "payload": {
-        "idCard": "{{cardId}}",
-        "name": "Release ✅ 🚀"
+        "idCard": null,
+        "name": "No card"
       },
-      "expectedStatus": 200,
-      "expectedSchema": "checklist",
+      "expectedStatus": 400,
+      "expectedSchema": "error",
       "businessRules": [
-        "nameMatchesPayload",
-        "checklistOnPreconditionCard",
-        "checklistHasNoItems",
-        "cardChecklistCount:1"
+        "errorMentions:idCard",
+        "noResourceCreated",
+        "cardChecklistCount:0"
       ]
     },
     {
-      "caseId": "CHK-JSON-04",
-      "description": "valid: HTML stored as literal text",
+      "caseId": "CHK-JSON-12",
+      "description": "invalid: malformed idCard",
       "payload": {
-        "idCard": "{{cardId}}",
-        "name": "<b>x</b><script>alert(1)</script>"
+        "idCard": "not-a-card",
+        "name": "Bad card"
       },
-      "expectedStatus": 200,
-      "expectedSchema": "checklist",
+      "expectedStatus": 400,
+      "expectedSchema": "error",
       "businessRules": [
-        "nameMatchesPayload",
-        "checklistOnPreconditionCard",
-        "checklistHasNoItems",
-        "cardChecklistCount:1"
+        "errorMentions:idCard",
+        "noResourceCreated",
+        "cardChecklistCount:0"
       ]
     },
     {
-      "caseId": "CHK-JSON-05",
-      "description": "valid: SQL-like text stored literally",
+      "caseId": "CHK-JSON-13",
+      "description": "invalid: well-formed but non-existent idCard",
       "payload": {
-        "idCard": "{{cardId}}",
-        "name": "'; DROP TABLE checklists; --"
+        "idCard": "000000000000000000000000",
+        "name": "Ghost card"
       },
-      "expectedStatus": 200,
-      "expectedSchema": "checklist",
-      "businessRules": [
-        "nameMatchesPayload",
-        "checklistOnPreconditionCard",
-        "checklistHasNoItems",
-        "cardChecklistCount:1"
-      ]
-    },
-    {
-      "caseId": "CHK-JSON-06",
-      "description": "valid: pos top",
-      "payload": {
-        "idCard": "{{cardId}}",
-        "name": "Top checklist",
-        "pos": "top"
-      },
-      "expectedStatus": 200,
-      "expectedSchema": "checklist",
-      "businessRules": [
-        "nameMatchesPayload",
-        "checklistOnPreconditionCard",
-        "checklistHasNoItems",
-        "cardChecklistCount:1"
-      ]
-    },
-    {
-      "caseId": "CHK-JSON-07",
-      "description": "valid: pos bottom",
-      "payload": {
-        "idCard": "{{cardId}}",
-        "name": "Bottom checklist",
-        "pos": "bottom"
-      },
-      "expectedStatus": 200,
-      "expectedSchema": "checklist",
-      "businessRules": [
-        "nameMatchesPayload",
-        "checklistOnPreconditionCard",
-        "checklistHasNoItems",
-        "cardChecklistCount:1"
-      ]
-    },
-    {
-      "caseId": "CHK-JSON-08",
-      "description": "valid: numeric pos",
-      "payload": {
-        "idCard": "{{cardId}}",
-        "name": "Numeric pos",
-        "pos": 1024
-      },
-      "expectedStatus": 200,
-      "expectedSchema": "checklist",
-      "businessRules": [
-        "nameMatchesPayload",
-        "checklistOnPreconditionCard",
-        "checklistHasNoItems",
-        "cardChecklistCount:1"
-      ]
+      "expectedStatus": [400, 404],
+      "expectedSchema": "error",
+      "businessRules": ["noResourceCreated", "cardChecklistCount:0"]
     }
   ]
 }
