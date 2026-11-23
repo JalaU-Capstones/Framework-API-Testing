@@ -30,7 +30,7 @@
       "expectedStatus": 400,
       "expectedSchema": "error",
       "businessRules": [
-        "errorMentions:idBoard",
+        "errorMentions:invalid id",
         "noResourceCreated",
         "boardLabelCountDelta:0"
       ]
@@ -46,7 +46,7 @@
       "expectedStatus": 400,
       "expectedSchema": "error",
       "businessRules": [
-        "errorMentions:idBoard",
+        "errorMentions:invalid id",
         "noResourceCreated",
         "boardLabelCountDelta:0"
       ]

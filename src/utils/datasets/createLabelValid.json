@@ -78,7 +78,7 @@
       "payload": {
         "idBoard": "{{boardId}}",
         "name": "",
-        "color": "purple"
+        "color": "sky"
       },
       "expectedStatus": 200,
       "expectedSchema": "label",
