@@ -25,7 +25,7 @@ async function withCleanupOnFailure(setup) {
 function setupBoardWithList({ name, listName } = {}) {
   return withCleanupOnFailure(async () => {
     const board = await createTestBoard({
-      name: name || testContext.uniqueName('Board QA'),
+      name: name || testContext.uniqueName('SQE3 TEST-Board QA'),
     });
     const list = await createTestList({
       boardId: board.id,
