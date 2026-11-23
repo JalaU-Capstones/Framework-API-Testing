@@ -26,7 +26,7 @@ let board;
 
 beforeAll(async () => {
   board = await labelContext.createBoard({
-    name: `Labels API tests ${RUN_ID}`,
+    name: `SQE3 TEST-Labels API tests ${RUN_ID}`,
     description: 'Temporary Labels integration test board',
   });
 });
