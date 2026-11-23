@@ -52,6 +52,11 @@ The suite must execute one independent Jest case per record. For each record:
 6. Assert every declared business rule.
 7. Perform cleanup even if the assertion fails.
 
+Invalid cases assert the behavior Trello actually returns without weakening
+other field validation. For example, `CARD-JSON-13` expects status 400 and the
+JSON `message` and `error` values `invalid date` and `ERROR`; Trello does not
+include the literal field name `due` in that error.
+
 Mocked unit suites remain deterministic and never call Trello. Live suites
 remain opt-in and use disposable resources.
 

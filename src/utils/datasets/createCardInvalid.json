@@ -46,7 +46,8 @@
       "expectedStatus": 400,
       "expectedSchema": "error",
       "businessRules": [
-        "errorMentions:due",
+        "errorMessageEquals:invalid date",
+        "errorCodeEquals:ERROR",
         "noResourceCreated",
         "listCardCount:0"
       ]
