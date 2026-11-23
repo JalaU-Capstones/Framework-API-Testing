@@ -3,8 +3,8 @@ const { buildBoardPayload } = require('../utils/testDataFactory');
 const configuration = require('../config/configuration');
 const {
   cleanupResources,
+  deleteTrackedResource,
   executeHook,
-  releaseDeleted,
   trackCreated,
   validateIdentifier,
   validateName,
@@ -52,9 +52,11 @@ function createTestBoard({
 function deleteTestBoard(boardId) {
   return executeHook('deleteTestBoard', () => {
     validateIdentifier(boardId, 'boardId');
-    return trelloClient
-      .delete(`/boards/${encodeURIComponent(boardId)}`)
-      .then(({ data }) => releaseDeleted('boards', boardId, data));
+    return deleteTrackedResource(
+      'boards',
+      boardId,
+      `/boards/${encodeURIComponent(boardId)}`
+    );
   });
 }
 

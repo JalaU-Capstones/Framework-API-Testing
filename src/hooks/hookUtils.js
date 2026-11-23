@@ -1,5 +1,7 @@
 const { createTestLogEntry, logTestEvent } = require('../utils/logger');
 const { testContext } = require('../context/testContext');
+const trelloClient = require('../api/trelloClient');
+const { retryTransientRequest } = require('../utils/retry');
 
 function logHookEvent(level, event, hookName, details = {}) {
   logTestEvent(
@@ -76,8 +78,23 @@ function releaseDeleted(type, id, data) {
   return data;
 }
 
+async function deleteTrackedResource(type, id, path) {
+  try {
+    const { data } = await retryTransientRequest(() =>
+      trelloClient.delete(path)
+    );
+    return releaseDeleted(type, id, data);
+  } catch (error) {
+    if (error.response?.status === 404) {
+      return releaseDeleted(type, id, null);
+    }
+    throw error;
+  }
+}
+
 module.exports = {
   cleanupResources,
+  deleteTrackedResource,
   releaseDeleted,
   trackCreated,
   executeHook,
