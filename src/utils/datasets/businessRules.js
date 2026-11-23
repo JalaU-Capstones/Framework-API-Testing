@@ -21,6 +21,14 @@ const SHARED_RULES = {
     errorText(response.data).toLowerCase().includes(field.toLowerCase())
       ? null
       : `error body does not mention "${field}": ${JSON.stringify(response.data)}`,
+  errorMessageEquals: ({ response }, expected) =>
+    response.data?.message === expected
+      ? null
+      : `error message: expected ${JSON.stringify(expected)}, received ${JSON.stringify(response.data?.message)}`,
+  errorCodeEquals: ({ response }, expected) =>
+    response.data?.error === expected
+      ? null
+      : `error code: expected ${JSON.stringify(expected)}, received ${JSON.stringify(response.data?.error)}`,
 };
 
 const BUSINESS_RULES = Object.freeze({ ...SHARED_RULES, ...RESOURCE_RULES });

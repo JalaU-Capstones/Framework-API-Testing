@@ -97,4 +97,33 @@ describe('Business rules', () => {
       evaluateBusinessRules(rules, { response: { data: { id: 'k1' } } })
     ).toHaveLength(2);
   });
+
+  it('Should match Trello invalid-date errors without requiring the field name', () => {
+    const rules = [
+      'errorMessageEquals:invalid date',
+      'errorCodeEquals:ERROR',
+      'noResourceCreated',
+    ];
+    const response = {
+      status: 400,
+      data: { message: 'invalid date', error: 'ERROR' },
+    };
+
+    expect(evaluateBusinessRules(rules, { response })).toEqual([]);
+    expect(
+      evaluateBusinessRules(rules, {
+        response: { ...response, data: { message: 'invalid due date' } },
+      })
+    ).toEqual([
+      {
+        rule: 'errorMessageEquals:invalid date',
+        message:
+          'error message: expected "invalid date", received "invalid due date"',
+      },
+      {
+        rule: 'errorCodeEquals:ERROR',
+        message: 'error code: expected "ERROR", received undefined',
+      },
+    ]);
+  });
 });
