@@ -221,4 +221,4 @@ describe('DELETE /cards', () => {
   });
 });
 
-require('../datasetSuite').describeDatasets(['labels']);
+require('../datasetSuite').describeDatasets(['cards']);
