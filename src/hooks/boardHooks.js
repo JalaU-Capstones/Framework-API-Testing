@@ -3,7 +3,9 @@ const { buildBoardPayload } = require('../utils/testDataFactory');
 const configuration = require('../config/configuration');
 const {
   cleanupResources,
+  deleteTrackedResource,
   executeHook,
+  trackCreated,
   validateIdentifier,
   validateName,
 } = require('./hookUtils');
@@ -42,7 +44,7 @@ function createTestBoard({
           throw error;
         }
 
-        return data;
+        return trackCreated('boards', data);
       });
   });
 }
@@ -50,9 +52,11 @@ function createTestBoard({
 function deleteTestBoard(boardId) {
   return executeHook('deleteTestBoard', () => {
     validateIdentifier(boardId, 'boardId');
-    return trelloClient
-      .delete(`/boards/${encodeURIComponent(boardId)}`)
-      .then(({ data }) => data);
+    return deleteTrackedResource(
+      'boards',
+      boardId,
+      `/boards/${encodeURIComponent(boardId)}`
+    );
   });
 }
 

@@ -1,0 +1,80 @@
+{
+  "dataset": "checklists.create.invalid",
+  "resource": "checklists",
+  "operation": "POST /checklists",
+  "records": [
+    {
+      "caseId": "CHK-JSON-09",
+      "description": "invalid: text pos",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "Bad pos",
+        "pos": "sideways"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:pos",
+        "noResourceCreated",
+        "cardChecklistCount:0"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-10",
+      "description": "invalid: negative pos",
+      "payload": {
+        "idCard": "{{cardId}}",
+        "name": "Negative pos",
+        "pos": -5
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:pos",
+        "noResourceCreated",
+        "cardChecklistCount:0"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-11",
+      "description": "invalid: idCard not sent",
+      "payload": {
+        "idCard": null,
+        "name": "No card"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:idCard",
+        "noResourceCreated",
+        "cardChecklistCount:0"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-12",
+      "description": "invalid: malformed idCard",
+      "payload": {
+        "idCard": "not-a-card",
+        "name": "Bad card"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:idCard",
+        "noResourceCreated",
+        "cardChecklistCount:0"
+      ]
+    },
+    {
+      "caseId": "CHK-JSON-13",
+      "description": "invalid: well-formed but non-existent idCard (Trello answers 401)",
+      "payload": {
+        "idCard": "000000000000000000000000",
+        "name": "Ghost card"
+      },
+      "expectedStatus": [401],
+      "expectedSchema": "error",
+      "businessRules": ["noResourceCreated", "cardChecklistCount:0"]
+    }
+  ]
+}

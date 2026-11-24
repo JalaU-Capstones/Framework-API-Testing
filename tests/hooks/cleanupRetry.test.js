@@ -1,0 +1,41 @@
+jest.mock('../../src/api/trelloClient', () => ({
+  delete: jest.fn(),
+}));
+
+jest.mock('../../src/utils/logger', () => ({
+  createTestLogEntry: jest.fn((entry) => entry),
+  logTestEvent: jest.fn(),
+}));
+
+jest.mock('../../src/config/configuration', () => ({
+  trelloWorkspaceId: 'workspace-test-id',
+}));
+
+const trelloClient = require('../../src/api/trelloClient');
+const { deleteTestBoard } = require('../../src/hooks');
+
+describe('Cleanup retry behavior', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('Should retry a transient deletion failure', async () => {
+    trelloClient.delete
+      .mockRejectedValueOnce(
+        Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' })
+      )
+      .mockResolvedValueOnce({ data: { id: 'board-1' } });
+
+    await expect(deleteTestBoard('board-1')).resolves.toEqual({
+      id: 'board-1',
+    });
+    expect(trelloClient.delete).toHaveBeenCalledTimes(2);
+  });
+
+  it('Should treat an already-deleted resource as successful cleanup', async () => {
+    trelloClient.delete.mockRejectedValue({
+      response: { status: 404 },
+    });
+
+    await expect(deleteTestBoard('board-1')).resolves.toBeNull();
+    expect(trelloClient.delete).toHaveBeenCalledTimes(1);
+  });
+});

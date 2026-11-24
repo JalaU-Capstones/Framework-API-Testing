@@ -1,20 +1,32 @@
 const axios = require('axios');
 const configuration = require('../config/configuration');
 
+// Singleton request manager: Node caches this module, so every consumer that
+// requires it receives the same Axios instance. This is the only file allowed
+// to import axios.
 const trelloClient = axios.create({
   baseURL: configuration.trelloBaseUrl,
 });
 
-trelloClient.interceptors.request.use((config) => {
-  config.params = { ...config.params };
+function credentialParams() {
+  const credentials = {};
 
   if (configuration.trelloApiKey) {
-    config.params.key = configuration.trelloApiKey;
+    credentials.key = configuration.trelloApiKey;
   }
 
   if (configuration.trelloToken) {
-    config.params.token = configuration.trelloToken;
+    credentials.token = configuration.trelloToken;
   }
+
+  return credentials;
+}
+
+// Credentials are read per request. A caller can override `key`/`token` through
+// `params`, or omit them entirely with `{ skipAuth: true }` (negative tests).
+trelloClient.interceptors.request.use((config) => {
+  const credentials = config.skipAuth ? {} : credentialParams();
+  config.params = { ...credentials, ...config.params };
 
   return config;
 });

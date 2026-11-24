@@ -2,14 +2,20 @@ const trelloClient = require('../../../src/api/trelloClient');
 const configuration = require('../../../src/config/configuration');
 const { cleanupBoards } = require('../../../src/hooks');
 const { buildBoardPayload } = require('../../../src/utils/testDataFactory');
+const { testContext } = require('../../../src/context/testContext');
 
 function createBoardInWorkspace(name) {
-  return trelloClient.post('/boards', null, {
-    params: {
-      ...buildBoardPayload({ name }),
-      idOrganization: configuration.trelloWorkspaceId,
-    },
-  });
+  return trelloClient
+    .post('/boards', null, {
+      params: {
+        ...buildBoardPayload({ name }),
+        idOrganization: configuration.trelloWorkspaceId,
+      },
+    })
+    .then((response) => {
+      testContext.track('boards', response.data?.id);
+      return response;
+    });
 }
 
 async function runBoardLifecycle(name) {
@@ -26,6 +32,9 @@ async function runBoardLifecycle(name) {
     const persisted = await trelloClient.get(path);
     const removed = await trelloClient.delete(path);
     deleted = removed.status === 200;
+    if (deleted) {
+      testContext.untrack('boards', boardId);
+    }
     const missing = await trelloClient.get(path, {
       validateStatus: () => true,
     });

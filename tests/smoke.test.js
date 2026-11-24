@@ -74,6 +74,14 @@ describe('Trello API client setup', () => {
     ).toBe('workspace-123');
   });
 
+  it('treats a whitespace-only Trello workspace ID as missing', () => {
+    expect(
+      loadWorkspaceIdWithEnvironment({
+        TRELLO_WORKSPACE_ID: '   ',
+      })
+    ).toBe('');
+  });
+
   it('adds Trello credentials to request query parameters without mutating input', () => {
     const trelloClient = loadClientWithEnvironment();
     const requestInterceptor =

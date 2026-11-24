@@ -1,0 +1,97 @@
+{
+  "dataset": "cards.create.invalid",
+  "resource": "cards",
+  "operation": "POST /cards",
+  "records": [
+    {
+      "caseId": "CARD-JSON-11",
+      "description": "invalid: text pos",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "Bad pos",
+        "pos": "sideways"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:pos",
+        "noResourceCreated",
+        "listCardCount:0"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-12",
+      "description": "invalid: negative pos",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "Negative pos",
+        "pos": -1
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:pos",
+        "noResourceCreated",
+        "listCardCount:0"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-13",
+      "description": "invalid: due is not a date",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "Bad due",
+        "due": "not-a-date"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMessageEquals:invalid date",
+        "errorCodeEquals:ERROR",
+        "noResourceCreated",
+        "listCardCount:0"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-14",
+      "description": "invalid: idList not sent",
+      "payload": {
+        "idList": null,
+        "name": "No list"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:idList",
+        "noResourceCreated",
+        "listCardCount:0"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-15",
+      "description": "invalid: malformed idList",
+      "payload": {
+        "idList": "not-a-valid-id",
+        "name": "Bad list"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:idList",
+        "noResourceCreated",
+        "listCardCount:0"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-16",
+      "description": "invalid: well-formed but non-existent idList",
+      "payload": {
+        "idList": "000000000000000000000000",
+        "name": "Ghost list"
+      },
+      "expectedStatus": [400, 404],
+      "expectedSchema": "error",
+      "businessRules": ["noResourceCreated", "listCardCount:0"]
+    }
+  ]
+}

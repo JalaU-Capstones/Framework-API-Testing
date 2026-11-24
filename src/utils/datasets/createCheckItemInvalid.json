@@ -1,0 +1,56 @@
+{
+  "dataset": "checkItems.create.invalid",
+  "resource": "checkItems",
+  "operation": "POST /checklists/{idChecklist}/checkItems",
+  "records": [
+    {
+      "caseId": "ITEM-JSON-08",
+      "description": "invalid: empty name",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": "",
+        "checked": false
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:name",
+        "noResourceCreated",
+        "checklistItemCount:0"
+      ]
+    },
+    {
+      "caseId": "ITEM-JSON-09",
+      "description": "invalid: name not sent",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": null,
+        "checked": false
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:name",
+        "noResourceCreated",
+        "checklistItemCount:0"
+      ]
+    },
+    {
+      "caseId": "ITEM-JSON-10",
+      "description": "invalid: text pos",
+      "payload": {
+        "idChecklist": "{{checklistId}}",
+        "name": "Bad pos item",
+        "checked": false,
+        "pos": "sideways"
+      },
+      "expectedStatus": 400,
+      "expectedSchema": "error",
+      "businessRules": [
+        "errorMentions:pos",
+        "noResourceCreated",
+        "checklistItemCount:0"
+      ]
+    }
+  ]
+}

@@ -83,7 +83,9 @@ Unit tests should mock `src/api/trelloClient.js` and run without network access.
 `pnpm test` and `pnpm test:coverage` must remain safe without Trello secrets.
 Run live suites explicitly with `pnpm test:integration`; use temporary test
 resources only in authorized integration environments and clean them up through
-shared hooks. See [`TESTING_STRATEGY.md`](TESTING_STRATEGY.md) for the full
+shared hooks. Live runs require an accessible configured workspace with a
+non-empty name; use the reserved test board prefixes and never clean resources
+outside that workspace. See [`TESTING_STRATEGY.md`](TESTING_STRATEGY.md) for the full
 test and pipeline policy.
 
 ## Plain text requirement

@@ -2,7 +2,9 @@ const trelloClient = require('../api/trelloClient');
 const { buildChecklistPayload } = require('../utils/testDataFactory');
 const {
   cleanupResources,
+  deleteTrackedResource,
   executeHook,
+  trackCreated,
   validateIdentifier,
   validateName,
 } = require('./hookUtils');
@@ -14,16 +16,18 @@ function createTestChecklist({ name, cardId } = {}) {
     const payload = buildChecklistPayload({ name, idCard: cardId });
     return trelloClient
       .post('/checklists', null, { params: payload })
-      .then(({ data }) => data);
+      .then(({ data }) => trackCreated('checklists', data));
   });
 }
 
 function deleteTestChecklist(checklistId) {
   return executeHook('deleteTestChecklist', () => {
     validateIdentifier(checklistId, 'checklistId');
-    return trelloClient
-      .delete(`/checklists/${encodeURIComponent(checklistId)}`)
-      .then(({ data }) => data);
+    return deleteTrackedResource(
+      'checklists',
+      checklistId,
+      `/checklists/${encodeURIComponent(checklistId)}`
+    );
   });
 }
 

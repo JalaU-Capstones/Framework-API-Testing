@@ -1,0 +1,184 @@
+{
+  "dataset": "cards.create.valid",
+  "resource": "cards",
+  "operation": "POST /cards",
+  "records": [
+    {
+      "caseId": "CARD-JSON-01",
+      "description": "valid: minimal card",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "QA card"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-02",
+      "description": "valid: accents and ñ",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "Tarjeta con tildes áéíóú y Ñ"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-03",
+      "description": "valid: emoji",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "Deploy 🚀 listo ✅"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-04",
+      "description": "valid: HTML stored as literal text",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "<script>alert(1)</script>"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-05",
+      "description": "valid: SQL-like text stored literally",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "'; DROP TABLE cards; --"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-06",
+      "description": "valid: empty name",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": ""
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-07",
+      "description": "valid: description with line breaks",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "Card with desc",
+        "desc": "Line 1\nLine 2\n- item"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-08",
+      "description": "valid: pos top",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "Top card",
+        "pos": "top"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-09",
+      "description": "valid: ISO due date",
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "Due card",
+        "due": "2027-01-15T12:00:00.000Z"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1",
+        "cardDueMatchesPayload"
+      ]
+    },
+    {
+      "caseId": "CARD-JSON-10",
+      "description": "valid: existing board label",
+      "preconditions": ["label"],
+      "payload": {
+        "idList": "{{listId}}",
+        "name": "Labeled card",
+        "idLabels": ["{{labelId}}"]
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "card",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "cardInPreconditionList",
+        "listCardCount:1",
+        "cardLabelsMatchPayload"
+      ]
+    }
+  ]
+}

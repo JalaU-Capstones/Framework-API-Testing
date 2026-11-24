@@ -22,7 +22,7 @@ The current framework already has a shared Axios client in
 [`src/api/trelloClient.js`](../src/api/trelloClient.js), payload builders in
 [`src/utils/testDataFactory.js`](../src/utils/testDataFactory.js), structured
 logging in [`src/utils/logger.js`](../src/utils/logger.js), and tests grouped
-by resource. A central hooks layer provides the missing reusable lifecycle
+by resource. A central hooks layer provides a reusable lifecycle
 boundary without moving request assertions into a large shared object.
 
 ## ADR-001: Modular layered architecture
@@ -59,6 +59,76 @@ Use a modular layered architecture with these responsibilities:
 Module code calls the shared API client. Shared hooks own lifecycle operations.
 Tests own assertions. Test data factories build payloads without network
 access. Configuration contains no committed credentials.
+
+### Runtime architecture
+
+```mermaid
+flowchart LR
+    tests["Jest tests: offline and opt-in live"] --> hooks["Resource lifecycle hooks"]
+    tests --> cards["Cards resource service"]
+    tests --> context["Test context"]
+    hooks --> transport["Shared Axios client"]
+    hooks --> factories["Payload factories"]
+    hooks --> context
+    hooks --> logger["JSONL logger"]
+    cards --> transport
+    config["Environment configuration"] --> transport
+    config --> reporter["Jest log reporter"]
+    logger --> reporter
+    transport --> trello["Trello REST API"]
+    reporter --> reports["JSON and Markdown reports"]
+```
+
+The arrows show runtime dependencies, not a required call sequence. Tests own
+scenario assertions; hooks own reusable setup and cleanup; resource services
+own resource-specific operations. The context tracks temporary resource IDs,
+while factories build request payloads without network access. Only
+`src/api/trelloClient.js` creates the Axios instance. The reporter reads
+execution logs and writes JSON and Markdown summaries.
+
+### Folder structure
+
+```mermaid
+flowchart TD
+    root["framework-api-testing/"] --> env[".env.example"]
+    root --> quality["ESLint, Prettier, Makefile and GitLab CI"]
+    root --> docs["docs/: ADRs and guides"]
+    root --> collections["collections/: Postman source"]
+    root --> projectConfig["config/: workspace settings"]
+    root --> scripts["scripts/: quality and live-run checks"]
+    root --> src["src/"]
+    src --> api["api/: HTTP transport"]
+    src --> config["config/: environment provider"]
+    src --> context["context/: test state"]
+    src --> cards["cards/: resource service"]
+    src --> hooks["hooks/: setup and cleanup"]
+    src --> utils["utils/: factories, logger and reporter"]
+    root --> tests["tests/"]
+    tests --> unit["resource and shared offline suites"]
+    tests --> live["integration/: opt-in live suites"]
+```
+
+The diagram shows existing folders at this revision. `src/constants/`,
+`src/models/`, and other resource services in the decision table are possible
+extension points, not current directories. Add them only for a concrete need.
+
+### Configuration and code quality
+
+`.env.example` lists the Trello base URL, API key, token, and workspace ID.
+The live runner requires the configured workspace to be accessible and its
+name to be non-empty after trimming. It scopes cleanup to new test-prefixed
+boards in that workspace and preserves baseline boards and other workspaces.
+`src/config/configuration.js` loads local `.env` values and provides defaults
+for non-secret settings. `.env` is Git-ignored; never commit credentials or
+real tokens. CI must use protected and masked variables for any opt-in live
+run. The standard offline suite needs no Trello credentials.
+
+`package.json` connects ESLint and the test-structure checker through
+`pnpm lint`. `.eslintrc.json` enforces JavaScript naming and unused-variable
+rules and integrates Prettier. `.prettierrc` defines the shared format.
+`make check` runs format, lint, line-limit, and offline test gates in order;
+`pnpm format:check` verifies documentation formatting without rewriting it.
+The Wiki is a separate repository and needs a separate formatting check.
 
 Each resource has one unit test file named
 `tests/<resource>/<resource>.test.js`. Group that resource's `GET`, `POST`,

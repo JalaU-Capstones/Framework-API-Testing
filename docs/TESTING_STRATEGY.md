@@ -5,8 +5,8 @@
 The framework keeps fast, deterministic unit tests separate from tests that
 call the live Trello API.
 
-All currently checked-in suites are offline. Add live checks only when a
-workflow requires them, in the integration directory shown below.
+The default Jest suite is offline. Live suites are checked in under
+`tests/integration/` but run only when explicitly requested.
 
 | Test type                  | Purpose                                                                                                        | Network    | Credentials                         | Command                             | Execution                                                       |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- | ----------------------------------- | --------------------------------------------------------------- |
@@ -17,24 +17,33 @@ workflow requires them, in the integration directory shown below.
 `tests/integration/`. They must succeed without Trello credentials and must
 never make external requests. Integration suites use
 `jest.integration.config.js`. The `pnpm test:integration` runner checks the
-credentials and authorized workspace before starting Jest, then verifies
-workspace membership and test-board cleanup after all suites finish.
+non-empty credentials, verifies the configured workspace is accessible and
+its name is non-empty, then records existing test-prefixed boards in that
+workspace before starting Jest. After all suites finish, it deletes and
+verifies only newly created test-prefixed boards in that workspace. Other
+workspaces and unrelated pre-existing boards do not affect cleanup.
 Missing credentials or workspace drift in an explicitly requested integration
 run are errors, not reasons to silently skip tests.
+
+Each Jest execution also writes append-only JSONL records under
+`reports/logs/` and produces JSON and Markdown run summaries under
+`reports/summary/`. The directories are disposable and Git-ignored. Set
+`TEST_LOG_MAX_AGE_DAYS` or `TEST_LOG_MAX_RETAINED_RUNS` to adjust completed-run
+retention.
 
 ## File structure
 
 Keep all tests for a resource and test type together:
 
-```text
-tests/
-|-- boards/
-|   `-- boards.test.js
-|-- cards/
-|   `-- cards.test.js
-`-- integration/
-    `-- cards/
-        `-- cards.integration.test.js
+```mermaid
+flowchart TD
+    tests["tests/"] --> boards["boards/"]
+    boards --> boardTests["boards.test.js"]
+    tests --> cards["cards/"]
+    cards --> cardTests["cards.test.js"]
+    tests --> integration["integration/"]
+    integration --> integrationCards["cards/"]
+    integrationCards --> cardIntegrationTests["cards.integration.test.js"]
 ```
 
 Use one file per resource for unit tests and, only when needed, one separate
@@ -74,6 +83,14 @@ Trello rate limits also apply to live requests. Keep suites focused, reuse
 resources only when isolation remains reliable, and ensure cleanup and retry
 behavior cannot create request loops.
 
+Live integration resources use the reserved `SQE3 BRD-`, `SQE3 DDT-`, and
+`SQE3 TEST-` board-name prefixes. The runner snapshots matching IDs before the
+run so existing boards with these prefixes are preserved. Hooks track resource
+IDs and clean children before boards; final workspace cleanup is a safety net
+for boards whose creation or deletion response was interrupted. Only transient
+network/socket errors and retryable server responses receive a bounded retry
+with backoff.
+
 ## Commands
 
 ```sh
@@ -81,8 +98,8 @@ behavior cannot create request loops.
 pnpm test
 pnpm test:coverage
 
-# Explicit live suite; requires TRELLO_API_KEY, TRELLO_TOKEN, and
-# TRELLO_WORKSPACE_ID to identify the authorized test workspace
+# Explicit live suite; requires non-empty credentials and an accessible
+# TRELLO_WORKSPACE_ID whose Trello workspace has a non-empty name
 pnpm test:integration
 ```
 

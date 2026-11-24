@@ -1,9 +1,8 @@
-const axios = require('axios');
 const trelloClient = require('../../../src/api/trelloClient');
-const configuration = require('../../../src/config/configuration');
 const { buildChecklistPayload } = require('../../../src/utils/testDataFactory');
 const { cleanupBoards } = require('../../../src/hooks');
 const { HOOK_NAME, createChecklistFixture } = require('./checklistFixture');
+const { describeDatasets } = require('../datasetSuite');
 
 jest.setTimeout(30000);
 
@@ -184,9 +183,9 @@ describe('PUT /checklists', () => {
     beforeAll(async () => {
       fx = await createChecklistFixture();
       const path = `/checklists/${fx.checklist.id}`;
-      // axios directly: trelloClient would replace the invalid key.
-      res = await axios.put(`${configuration.trelloBaseUrl}${path}`, null, {
-        params: { key: 'invalid', token: configuration.trelloToken, name: 'X' },
+      // The shared client keeps a caller-provided key and adds the real token.
+      res = await trelloClient.put(path, null, {
+        params: { key: 'invalid', name: 'X' },
         ...ACCEPT_ANY_STATUS,
       });
       after = await trelloClient.get(path);
@@ -224,3 +223,6 @@ describe('DELETE /checklists', () => {
     });
   });
 });
+
+// Data-driven POST cases from src/utils/datasets (JSON + seeded factory).
+describeDatasets(['checklists', 'checkItems']);

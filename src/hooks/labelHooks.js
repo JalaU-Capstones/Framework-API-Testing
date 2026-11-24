@@ -2,7 +2,9 @@ const trelloClient = require('../api/trelloClient');
 const { buildLabelPayload } = require('../utils/testDataFactory');
 const {
   cleanupResources,
+  deleteTrackedResource,
   executeHook,
+  trackCreated,
   validateIdentifier,
   validateName,
 } = require('./hookUtils');
@@ -14,16 +16,18 @@ function createTestLabel({ name, boardId, color = 'green' } = {}) {
     const payload = buildLabelPayload({ name, idBoard: boardId, color });
     return trelloClient
       .post('/labels', null, { params: payload })
-      .then(({ data }) => data);
+      .then(({ data }) => trackCreated('labels', data));
   });
 }
 
 function deleteTestLabel(labelId) {
   return executeHook('deleteTestLabel', () => {
     validateIdentifier(labelId, 'labelId');
-    return trelloClient
-      .delete(`/labels/${encodeURIComponent(labelId)}`)
-      .then(({ data }) => data);
+    return deleteTrackedResource(
+      'labels',
+      labelId,
+      `/labels/${encodeURIComponent(labelId)}`
+    );
   });
 }
 

@@ -1,0 +1,143 @@
+{
+  "dataset": "boards.create.valid",
+  "resource": "boards",
+  "operation": "POST /boards",
+  "records": [
+    {
+      "caseId": "BOARD-JSON-01",
+      "description": "valid: private board without default lists or labels",
+      "payload": {
+        "name": "SQE3 DDT-BOARD-JSON-01",
+        "desc": "Created from JSON",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "private"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "board",
+      "businessRules": [
+        "nameMatchesPayload",
+        "descMatchesPayload",
+        "isOpen",
+        "boardInWorkspace",
+        "boardPermissionMatchesPayload",
+        "boardListCount:0",
+        "boardLabelCount:0"
+      ]
+    },
+    {
+      "caseId": "BOARD-JSON-02",
+      "description": "valid: default lists create the three standard lists",
+      "payload": {
+        "name": "SQE3 DDT-BOARD-JSON-02",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": true,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "private"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "board",
+      "businessRules": [
+        "nameMatchesPayload",
+        "isOpen",
+        "boardInWorkspace",
+        "boardListCount:3"
+      ]
+    },
+    {
+      "caseId": "BOARD-JSON-03",
+      "description": "valid: default labels create the six standard labels",
+      "payload": {
+        "name": "SQE3 DDT-BOARD-JSON-03",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": true,
+        "prefs_permissionLevel": "private"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "board",
+      "businessRules": [
+        "nameMatchesPayload",
+        "boardInWorkspace",
+        "boardLabelCount:6"
+      ]
+    },
+    {
+      "caseId": "BOARD-JSON-04",
+      "description": "valid: workspace-visible board",
+      "payload": {
+        "name": "SQE3 DDT-BOARD-JSON-04",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "org"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "board",
+      "businessRules": [
+        "nameMatchesPayload",
+        "boardInWorkspace",
+        "boardPermissionMatchesPayload"
+      ]
+    },
+    {
+      "caseId": "BOARD-JSON-05",
+      "description": "valid: description with comma and quotes",
+      "payload": {
+        "name": "SQE3 DDT-BOARD-JSON-05",
+        "desc": "Desc, with \"quotes\" and commas",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "private"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "board",
+      "businessRules": ["descMatchesPayload", "boardInWorkspace"]
+    },
+    {
+      "caseId": "BOARD-JSON-06",
+      "description": "valid: name with accents and ñ",
+      "payload": {
+        "name": "SQE3 DDT-BOARD-JSON-06 Señal áéíóú",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "private"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "board",
+      "businessRules": ["nameMatchesPayload", "boardInWorkspace"]
+    },
+    {
+      "caseId": "BOARD-JSON-07",
+      "description": "valid: HTML in name stored as literal text",
+      "payload": {
+        "name": "SQE3 DDT-BOARD-JSON-07 <b>bold</b>",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "private"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "board",
+      "businessRules": ["nameMatchesPayload", "boardInWorkspace"]
+    },
+    {
+      "caseId": "BOARD-JSON-08",
+      "description": "valid: explicit empty description",
+      "payload": {
+        "name": "SQE3 DDT-BOARD-JSON-08",
+        "desc": "",
+        "idOrganization": "{{workspaceId}}",
+        "defaultLists": false,
+        "defaultLabels": false,
+        "prefs_permissionLevel": "private"
+      },
+      "expectedStatus": 200,
+      "expectedSchema": "board",
+      "businessRules": ["descMatchesPayload", "boardInWorkspace"]
+    }
+  ]
+}
