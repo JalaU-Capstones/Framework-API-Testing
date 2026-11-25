@@ -123,6 +123,32 @@ Use protected/masked GitLab CI variables for any future live integration
 checks. The default unit and smoke tests only verify local client setup and
 make no network requests.
 
+## Postman/Newman collection
+
+The Postman collection requires all three credentials above. Newman does not
+load `.env` automatically, so load it into the shell and pass the values as
+runtime variables:
+
+```sh
+set -a
+. ./.env
+set +a
+newman run collections/trello-api-sqe3-group2.postman_collection.json \
+  --env-var "TRELLO_API_KEY=$TRELLO_API_KEY" \
+  --env-var "TRELLO_TOKEN=$TRELLO_TOKEN" \
+  --env-var "TRELLO_WORKSPACE_ID=$TRELLO_WORKSPACE_ID" \
+  --reporters cli
+```
+
+The collection also accepts these values through Newman environment/global
+variables. It fails before sending requests if a credential is missing or
+still a placeholder. It snapshots the target workspace's boards and the
+member's workspaces, confines created boards to `TRELLO_WORKSPACE_ID`, removes
+each test's fixtures, and checks at final teardown that the original board and
+workspace IDs are unchanged. Individual test folders can be run with
+`--folder Cards`, `--folder Boards`, `--folder Labels`, or
+`--folder Checklists`; each test case creates and removes its own fixtures.
+
 ## Team and module ownership
 
 | Team member      | GitLab                                                             | Module / responsibility   |

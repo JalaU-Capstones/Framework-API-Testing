@@ -107,11 +107,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/me?key={{apiKey}}&token={{apiToken}}",
+              "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "members",
                 "me"
               ],
               "query": [
@@ -162,19 +163,29 @@
                   "}",
                   "/**",
                   " * Creates a Trello board.",
-                  " * @param {{name: string}} params Board name.",
+                  " * @param {{name: string, workspaceId?: string}} params Board name and optional workspace ID (defaults to TRELLO_WORKSPACE_ID).",
                   " * @returns {Promise<{code: number, body: object|string}>} The created board response.",
                   " * @throws {Error} Rejects if name is missing or the request fails.",
                   " */",
                   "function hook_createBoard(params) {",
-                  "  console.log(\"[HOOK] createBoard\", params && params.name);",
                   "  if (!params || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"name is required\"));",
-                  "  return eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"))({ method: \"POST\", path: \"/boards\", query: { name: params.name, defaultLists: false } });",
+                  "  const workspaceId = params.workspaceId || pm.collectionVariables.get(\"TRELLO_WORKSPACE_ID\");",
+                  "  if (!workspaceId) return Promise.reject(new Error(\"workspaceId is required\"));",
+                  "  const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));",
+                  "  const track = eval(pm.collectionVariables.get(\"hook_trackCreatedId\"));",
+                  "  return send({ method: \"POST\", path: \"/boards\", query: { name: params.name, defaultLists: false, idOrganization: workspaceId } }).then(result => {",
+                  "    if (result.code >= 200 && result.code < 300 && result.body && result.body.id) track({ key: \"createdBoardIds\", id: result.body.id });",
+                  "    return result;",
+                  "  });",
                   "}",
                   "function hook_createList(params) {",
-                  "  console.log(\"[HOOK] createList\", params && params.name);",
                   "  if (!params || !params.boardId || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"boardId and name are required\"));",
-                  "  return eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"))({ method: \"POST\", path: \"/boards/\" + encodeURIComponent(params.boardId) + \"/lists\", query: { name: params.name } });",
+                  "  const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));",
+                  "  const track = eval(pm.collectionVariables.get(\"hook_trackCreatedId\"));",
+                  "  return send({ method: \"POST\", path: \"/boards/\" + encodeURIComponent(params.boardId) + \"/lists\", query: { name: params.name } }).then(result => {",
+                  "    if (result.code >= 200 && result.code < 300 && result.body && result.body.id) track({ key: \"createdListIds\", id: result.body.id });",
+                  "    return result;",
+                  "  });",
                   "}",
                   "/**",
                   " * Retrieves a Trello board.",
@@ -231,11 +242,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/me?key={{apiKey}}&token={{apiToken}}",
+              "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "members",
                 "me"
               ],
               "query": [
@@ -380,11 +392,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/me?key={{apiKey}}&token={{apiToken}}",
+              "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "members",
                 "me"
               ],
               "query": [
@@ -498,11 +511,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/me?key={{apiKey}}&token={{apiToken}}",
+              "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "members",
                 "me"
               ],
               "query": [
@@ -550,11 +564,12 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/me?key={{apiKey}}&token={{apiToken}}",
+              "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "members",
                 "me"
               ],
               "query": [
@@ -581,7 +596,8 @@
                 "exec": [
                   "pm.test(\"Hook board creation returns 200\", () => pm.response.to.have.status(200));",
                   "const board = pm.response.json();",
-                  "pm.collectionVariables.set(\"boardId\", board.id);"
+                  "pm.collectionVariables.set(\"boardId\", board.id);",
+                  "eval(pm.collectionVariables.get(\"hook_trackCreatedId\"))({ key: \"createdBoardIds\", id: board.id });"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -593,7 +609,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/boards?key={{apiKey}}&token={{apiToken}}&name=QA test board Hook&defaultLists=false",
+              "raw": "{{baseUrl}}/boards?key={{apiKey}}&token={{apiToken}}&name=QA test board Hook&defaultLists=false&idOrganization={{TRELLO_WORKSPACE_ID}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -616,6 +632,10 @@
                 {
                   "key": "defaultLists",
                   "value": "false"
+                },
+                {
+                  "key": "idOrganization",
+                  "value": "{{TRELLO_WORKSPACE_ID}}"
                 }
               ]
             }
@@ -781,9 +801,11 @@
               "script": {
                 "exec": [
                   "pm.test(\"Hook board deletion returns 200\", () => pm.response.to.have.status(200));",
-                  "[\"boardId\", \"local_list_id\", \"cardId\", \"checklistId\"]",
-                  "    .filter((key) => key !== \"checklistId\")",
-                  "    .forEach((key) => pm.collectionVariables.unset(key));"
+                  "const deletedBoardId = pm.collectionVariables.get(\"boardId\");",
+                  "if (pm.response.code >= 200 && pm.response.code < 300 && deletedBoardId) {",
+                  "  eval(pm.collectionVariables.get(\"hook_untrackCreatedId\"))({ key: \"createdBoardIds\", id: deletedBoardId });",
+                  "}",
+                  "[\"boardId\", \"setupBoardId\", \"listId\", \"local_list_id\", \"cardId\", \"checklistId\", \"labelId\", \"tempLabelId\"].forEach(key => pm.collectionVariables.unset(key));"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -820,6 +842,17 @@
         {
           "name": "HOOK - Get CheckList",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set(\"checklistId\", \"ffffffffffffffffffffffff\");"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1500,6 +1533,46 @@
             "description": "**Purpose:** Verifies the crear una tarjeta sin el id de la lista.\n\n**Method & URL:** `POST {{baseUrl}}/cards?key={{apiKey}}&token={{apiToken}}&name=Card%20without%20list`\n\n**Required parameters:** `key`, `token`\n\n**Optional parameters:** `name` is supplied; `idList` is intentionally omitted.\n\n**Expected status code:** 400 Bad Request\n\n**Notes:** Omit `idList` to test the missing-parameter error."
           },
           "response": []
+        },
+        {
+          "name": "Cleanup: Remove generated fixtures (Cards)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Final cleanup request is authenticated\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "key",
+                  "value": "{{apiKey}}"
+                },
+                {
+                  "key": "token",
+                  "value": "{{apiToken}}"
+                }
+              ]
+            },
+            "description": "Cleans fixtures left by the Cards test folder and verifies workspace isolation."
+          },
+          "response": []
         }
       ],
       "variable": [
@@ -1555,7 +1628,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/boards?key={{apiKey}}&token={{apiToken}}&name=QA test board",
+              "raw": "{{baseUrl}}/boards?key={{apiKey}}&token={{apiToken}}&name=QA test board&idOrganization={{TRELLO_WORKSPACE_ID}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1574,6 +1647,10 @@
                 {
                   "key": "name",
                   "value": "QA test board"
+                },
+                {
+                  "key": "idOrganization",
+                  "value": "{{TRELLO_WORKSPACE_ID}}"
                 }
               ]
             },
@@ -1911,7 +1988,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/boards?key={{apiKey}}&token={{apiToken}}",
+              "raw": "{{baseUrl}}/boards?key={{apiKey}}&token={{apiToken}}&idOrganization={{TRELLO_WORKSPACE_ID}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1926,6 +2003,10 @@
                 {
                   "key": "token",
                   "value": "{{apiToken}}"
+                },
+                {
+                  "key": "idOrganization",
+                  "value": "{{TRELLO_WORKSPACE_ID}}"
                 }
               ]
             },
@@ -2063,6 +2144,10 @@
                   "        return send({ method: \"DELETE\", path: \"/boards/\" + encodeURIComponent(boardId) });",
                   "    }).then(({ code }) => {",
                   "        pm.test(\"E2E - Eliminar tablero (200)\", () => pm.expect(code).to.eql(200));",
+                  "        if (code !== 200) throw new Error(\"Board deletion returned \" + code);",
+                  "        return getBoard({ boardId });",
+                  "    }).then(({ code }) => {",
+                  "        pm.test(\"E2E - Tablero eliminado (404)\", () => pm.expect(code).to.eql(404));",
                   "    }).catch((error) => pm.test(\"E2E board lifecycle completed\", () => { throw error; }));",
                   "}",
                   ""
@@ -2077,7 +2162,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/boards?key={{apiKey}}&token={{apiToken}}&name=E2E QA board",
+              "raw": "{{baseUrl}}/boards?key={{apiKey}}&token={{apiToken}}&name=E2E QA board&idOrganization={{TRELLO_WORKSPACE_ID}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2096,10 +2181,54 @@
                 {
                   "key": "name",
                   "value": "E2E QA board"
+                },
+                {
+                  "key": "idOrganization",
+                  "value": "{{TRELLO_WORKSPACE_ID}}"
                 }
               ]
             },
             "description": "**Purpose:** Verifies the ejecutar el ciclo de vida e2e de un tablero.\n\n**Method & URL:** `POST {{baseUrl}}/boards?key={{apiKey}}&token={{apiToken}}&name=E2E%20QA%20board`\n\n**Required parameters:** `key`, `token`, `name`\n\n**Optional parameters:** Board options such as `desc` and `defaultLists`.\n\n**Expected status code:** 200 OK\n\n**Notes:** Placeholder request only; add orchestration and cleanup tests later."
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup: Remove generated fixtures (Boards)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Final cleanup request is authenticated\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "key",
+                  "value": "{{apiKey}}"
+                },
+                {
+                  "key": "token",
+                  "value": "{{apiToken}}"
+                }
+              ]
+            },
+            "description": "Cleans fixtures left by the Boards test folder and verifies workspace isolation."
           },
           "response": []
         }
@@ -2866,6 +2995,46 @@
             "description": "\n\n**Hooks used:** hook_deleteBoard"
           },
           "response": []
+        },
+        {
+          "name": "Cleanup: Remove generated fixtures (Labels)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Final cleanup request is authenticated\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "key",
+                  "value": "{{apiKey}}"
+                },
+                {
+                  "key": "token",
+                  "value": "{{apiToken}}"
+                }
+              ]
+            },
+            "description": "Cleans fixtures left by the Labels test folder and verifies workspace isolation."
+          },
+          "response": []
         }
       ],
       "description": "### Known deviations from the test matrix\n- **LBL-04:** Trello Labels does not support `GET /labels/:id/:field`. The test uses `GET /labels/:id?fields=name` instead. Same intent, documented endpoint.",
@@ -2900,17 +3069,15 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "try {",
-                  "    const cardResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
-                  "    if (cardResponse.code !== 200) {",
-                  "        throw new Error(\"Create Card returned \" + cardResponse.code + \": \" + cardResponse.text());",
-                  "    }",
-                  "    let cardId = cardResponse.json().id;",
-                  "    console.log(\"Card Id Is:\", cardId);",
-                  "    pm.collectionVariables.set(\"cardId\", cardId);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "(function () {",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: false }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3026,17 +3193,15 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "try {",
-                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
-                  "    if (checklistResponse.code !== 200) {",
-                  "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
-                  "    }",
-                  "    let checklistId = checklistResponse.json().id;",
-                  "    console.log(\"Checklist Id Is:\", checklistId);",
-                  "    pm.collectionVariables.set(\"checklistId\", checklistId);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "(function () {",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: true }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3203,17 +3368,15 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "try {",
-                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
-                  "    if (checklistResponse.code !== 200) {",
-                  "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
-                  "    }",
-                  "    let checklistId = checklistResponse.json().id;",
-                  "    console.log(\"Checklist Id Is:\", checklistId);",
-                  "    pm.collectionVariables.set(\"checklistId\", checklistId);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "(function () {",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: true }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3269,8 +3432,16 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "// Pre condition: a well-formed id (24 hex characters) that does not belong to any checklist",
-                  "pm.collectionVariables.set(\"invalidChecklistId\", \"000000000000000000000000\");"
+                  "(function () {",
+                  "  pm.collectionVariables.set(\"invalidChecklistId\", \"ffffffffffffffffffffffff\");",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: false }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3333,17 +3504,15 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "try {",
-                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
-                  "    if (checklistResponse.code !== 200) {",
-                  "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
-                  "    }",
-                  "    let checklistId = checklistResponse.json().id;",
-                  "    console.log(\"Checklist Id Is:\", checklistId);",
-                  "    pm.collectionVariables.set(\"checklistId\", checklistId);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "(function () {",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: true }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3442,21 +3611,15 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "try {",
-                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
-                  "    if (checklistResponse.code !== 200) {",
-                  "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
-                  "    }",
-                  "    const created = checklistResponse.json();",
-                  "    console.log(\"Checklist Id Is:\", created.id);",
-                  "    console.log(\"Card Id Is:\", created.idCard);",
-                  "    console.log(\"Board Id Is:\", created.idBoard);",
-                  "    pm.collectionVariables.set(\"checklistId\", created.id);",
-                  "    pm.collectionVariables.set(\"cardId\", created.idCard);",
-                  "    pm.collectionVariables.set(\"boardId\", created.idBoard);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "(function () {",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: true }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3548,20 +3711,15 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "try {",
-                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
-                  "    if (checklistResponse.code !== 200) {",
-                  "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
-                  "    }",
-                  "    const created = checklistResponse.json();",
-                  "    console.log(\"Checklist Id Is:\", created.id);",
-                  "    console.log(\"Board Id Is:\", created.idBoard);",
-                  "    pm.collectionVariables.set(\"checklistId\", created.id);",
-                  "    pm.collectionVariables.set(\"cardId\", created.idCard);",
-                  "    pm.collectionVariables.set(\"boardId\", created.idBoard);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "(function () {",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: true }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3660,17 +3818,15 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "try {",
-                  "    const checklistResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"checklistId\"), idCard: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
-                  "    if (checklistResponse.code !== 200) {",
-                  "        throw new Error(\"Create Checklist returned \" + checklistResponse.code + \": \" + checklistResponse.text());",
-                  "    }",
-                  "    let checklistId = checklistResponse.json().id;",
-                  "    console.log(\"Checklist Id Is:\", checklistId);",
-                  "    pm.collectionVariables.set(\"checklistId\", checklistId);",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "(function () {",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: true }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3723,20 +3879,16 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "try {",
-                  "    const cardResponse = { code: 200, json: () => ({ id: pm.collectionVariables.get(\"cardId\"), idBoard: pm.collectionVariables.get(\"boardId\") }) };",
-                  "    if (cardResponse.code !== 200) {",
-                  "        throw new Error(\"Create Card returned \" + cardResponse.code + \": \" + cardResponse.text());",
-                  "    }",
-                  "    const created = cardResponse.json();",
-                  "    pm.collectionVariables.set(\"cardId\", created.id);",
-                  "    pm.collectionVariables.set(\"boardId\", created.idBoard);",
-                  "",
-                  "    // Boundary data: long name (no se imprime en la Console a propósito)",
-                  "    pm.collectionVariables.set(\"maxLengthName\", \"A\".repeat(1024));",
-                  "} catch (err) {",
-                  "    console.error(err);",
-                  "}"
+                  "(function () {",
+                  "  pm.collectionVariables.set(\"maxLengthName\", \"A\".repeat(1024));",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: false }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -3820,7 +3972,17 @@
             {
               "listen": "prerequest",
               "script": {
-                "exec": [],
+                "exec": [
+                  "(function () {",
+                  "  const prepare = eval(pm.collectionVariables.get(\"hook_prepareChecklistFixture\"));",
+                  "  prepare({ withChecklist: false }).catch(error => {",
+                  "    pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
+                  "    console.error(\"[CHECKLIST FIXTURE] Setup failed\", error.message || error);",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "    throw error;",
+                  "  });",
+                  "})();"
+                ],
                 "type": "text/javascript",
                 "packages": {},
                 "requests": {
@@ -3961,6 +4123,46 @@
             "description": "**Purpose:** Verifies the ejecutar el flujo completo e2e de gestión de checklist y sus items.\n\n**Method & URL:** `POST {{baseUrl}}/checklists?key={{apiKey}}&token={{apiToken}}&idCard={{cardId}}&name=E2E%20QA%20checklist`\n\n**Required parameters:** `key`, `token`, `idCard`, `name`\n\n**Optional parameters:** None.\n\n**Expected status code:** 200 OK\n\n**Notes:** Placeholder request only; add checklist/item orchestration and cleanup tests later."
           },
           "response": []
+        },
+        {
+          "name": "Cleanup: Remove generated fixtures (Checklists)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Final cleanup request is authenticated\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "key",
+                  "value": "{{apiKey}}"
+                },
+                {
+                  "key": "token",
+                  "value": "{{apiToken}}"
+                }
+              ]
+            },
+            "description": "Cleans fixtures left by the Checklists test folder and verifies workspace isolation."
+          },
+          "response": []
         }
       ],
       "variable": [
@@ -3992,15 +4194,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "(function () {",
-              "const boardIds = Array.from(new Set([pm.collectionVariables.get(\"setupBoardId\"), pm.collectionVariables.get(\"boardId\")].filter(Boolean)));",
-              "const cleanupBoards = eval(pm.collectionVariables.get(\"hook_cleanupBoards\"));",
-              "cleanupBoards({ boardIds: boardIds }).then((results) => {",
-              "  pm.test(\"All generated fixture boards were cleaned up\", () => results.forEach((result) => pm.expect([200, 404]).to.include(result.code)));",
-              "}).catch((error) => pm.test(\"Fixture cleanup completed\", () => { throw error; })).then(() => {",
-              "  [\"boardId\", \"setupBoardId\", \"listId\", \"local_list_id\", \"cardId\", \"checklistId\", \"labelId\", \"tempLabelId\"].forEach((key) => pm.collectionVariables.unset(key));",
-              "});",
-              "})();"
+              "pm.test(\"Final cleanup request is authenticated\", () => pm.response.to.have.status(200));"
             ]
           }
         }
@@ -4009,11 +4203,12 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/me?key={{apiKey}}&token={{apiToken}}",
+          "raw": "{{baseUrl}}/members/me?key={{apiKey}}&token={{apiToken}}",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
+            "members",
             "me"
           ],
           "query": [
@@ -4040,73 +4235,96 @@
         "packages": {},
         "requests": {},
         "exec": [
-          "(function () {",
-          "const globals = [\"baseUrl\", \"apiKey\", \"apiToken\"];",
-          "globals.forEach((name) => {",
-          "  const value = pm.globals.get(name);",
-          "  if (value) pm.collectionVariables.set(name, value);",
-          "});",
+          "(async function () {",
+          "  const isUsable = value => {",
+          "    if (typeof value !== \"string\" || !value.trim()) return false;",
+          "    const normalized = value.trim();",
+          "    return !/^<YOUR_[^>]+>$/i.test(normalized) && !/^your_.+_here$/i.test(normalized);",
+          "  };",
+          "  const resolve = (credential, alias) => [",
+          "    pm.environment.get(credential), pm.globals.get(credential),",
+          "    pm.environment.get(alias), pm.globals.get(alias),",
+          "    pm.collectionVariables.get(credential), pm.collectionVariables.get(alias)",
+          "  ].find(isUsable);",
+          "  const values = {",
+          "    TRELLO_API_KEY: resolve(\"TRELLO_API_KEY\", \"apiKey\"),",
+          "    TRELLO_TOKEN: resolve(\"TRELLO_TOKEN\", \"apiToken\"),",
+          "    TRELLO_WORKSPACE_ID: resolve(\"TRELLO_WORKSPACE_ID\", \"workspaceId\") || resolve(\"TRELLO_WORKSPACE_ID\", \"idOrganization\")",
+          "  };",
+          "  const missing = Object.keys(values).filter(key => !values[key]);",
+          "  if (missing.length) {",
+          "    pm.execution.skipRequest();",
+          "    throw new Error(\"Missing required Trello configuration: \" + missing.join(\", \"));",
+          "  }",
+          "  Object.keys(values).forEach(key => pm.collectionVariables.set(key, values[key]));",
+          "  pm.collectionVariables.set(\"apiKey\", values.TRELLO_API_KEY);",
+          "  pm.collectionVariables.set(\"apiToken\", values.TRELLO_TOKEN);",
+          "  pm.collectionVariables.set(\"workspaceId\", values.TRELLO_WORKSPACE_ID);",
+          "  pm.collectionVariables.set(\"idOrganization\", values.TRELLO_WORKSPACE_ID);",
+          "  const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));",
+          "  if (!pm.collectionVariables.get(\"workspaceSnapshotTaken\")) {",
+          "    const [boards, organizations] = await Promise.all([",
+          "      send({ method: \"GET\", path: \"/organizations/\" + encodeURIComponent(values.TRELLO_WORKSPACE_ID) + \"/boards\", query: { fields: \"id\" } }),",
+          "      send({ method: \"GET\", path: \"/members/me/organizations\", query: { fields: \"id\" } })",
+          "    ]);",
+          "    if (boards.code !== 200 || !Array.isArray(boards.body)) throw new Error(\"Unable to snapshot boards in TRELLO_WORKSPACE_ID (HTTP \" + boards.code + \")\");",
+          "    if (organizations.code !== 200 || !Array.isArray(organizations.body)) throw new Error(\"Unable to snapshot member workspaces (HTTP \" + organizations.code + \")\");",
+          "    const organizationIds = organizations.body.map(organization => organization.id);",
+          "    if (!organizationIds.includes(values.TRELLO_WORKSPACE_ID)) throw new Error(\"TRELLO_WORKSPACE_ID is not an accessible member workspace\");",
+          "    pm.collectionVariables.set(\"initialWorkspaceBoardIds\", JSON.stringify(boards.body.map(board => board.id).sort()));",
+          "    pm.collectionVariables.set(\"initialOrganizationIds\", JSON.stringify(organizationIds.sort()));",
+          "    pm.collectionVariables.set(\"workspaceSnapshotTaken\", \"true\");",
+          "  }",
           "",
-          "const requestName = pm.info.requestName || \"\";",
-          "const isCardRequest = requestName.startsWith(\"CARD-\") || requestName === \"Hook: Create List\";",
-          "const isBoardRequest = requestName.startsWith(\"BRD-\");",
-          "const isLabelRequest = requestName.startsWith(\"LBL-\");",
-          "const isChecklistRequest = requestName.startsWith(\"CHK-\");",
-          "if (!isCardRequest && !isBoardRequest && !isLabelRequest && !isChecklistRequest) return;",
+          "  const requestName = pm.info.requestName || \"\";",
+          "  const isCardRequest = requestName.startsWith(\"CARD-\") || requestName === \"Hook: Create List\";",
+          "  const isBoardRequest = requestName.startsWith(\"BRD-\");",
+          "  const isLabelRequest = requestName.startsWith(\"LBL-\");",
+          "  const isChecklistRequest = requestName.startsWith(\"CHK-\");",
+          "  const cleanup = eval(pm.collectionVariables.get(\"hook_cleanupTrackedFixtures\"));",
+          "  if (requestName.startsWith(\"Cleanup: Remove generated fixtures\")) {",
+          "    await cleanup();",
+          "    return;",
+          "  }",
+          "  if (!isCardRequest && !isBoardRequest && !isLabelRequest && !isChecklistRequest) return;",
+          "  await cleanup();",
+          "  if (isChecklistRequest) return;",
           "",
-          "const previousBoardIds = Array.from(new Set([pm.collectionVariables.get(\"setupBoardId\"), pm.collectionVariables.get(\"boardId\")].filter(Boolean)));",
-          "const cleanupBoards = eval(pm.collectionVariables.get(\"hook_cleanupBoards\"));",
-          "const createBoard = eval(pm.collectionVariables.get(\"hook_createBoard\"));",
-          "const createList = eval(pm.collectionVariables.get(\"hook_createList\"));",
-          "const createCard = eval(pm.collectionVariables.get(\"hook_createCard\"));",
-          "const createChecklist = eval(pm.collectionVariables.get(\"hook_createChecklist\"));",
-          "const createLabel = eval(pm.collectionVariables.get(\"hook_createLabel\"));",
-          "const fixtureName = \"Newman \" + requestName + \" \" + Date.now();",
-          "",
-          "const prepareFixture = () => {",
-          "  pm.collectionVariables.unset(\"fixtureSetupError\");",
-          "  pm.collectionVariables.unset(\"setupBoardId\");",
-          "  [\"listId\", \"local_list_id\", \"cardId\", \"checklistId\", \"labelId\", \"tempLabelId\", \"privateBoardId\"].forEach((key) => pm.collectionVariables.unset(key));",
-          "  return createBoard({ name: fixtureName }).then((result) => {",
-          "  if (result.code !== 200 || !result.body || !result.body.id) throw new Error(\"Board fixture creation failed: \" + result.code);",
-          "  const boardId = result.body.id;",
+          "  const createBoard = eval(pm.collectionVariables.get(\"hook_createBoard\"));",
+          "  const createList = eval(pm.collectionVariables.get(\"hook_createList\"));",
+          "  const createCard = eval(pm.collectionVariables.get(\"hook_createCard\"));",
+          "  const createLabel = eval(pm.collectionVariables.get(\"hook_createLabel\"));",
+          "  const fixtureName = \"Newman \" + requestName + \" \" + Date.now();",
+          "  const boardResult = await createBoard({ name: fixtureName, workspaceId: values.TRELLO_WORKSPACE_ID });",
+          "  if (boardResult.code !== 200 || !boardResult.body || !boardResult.body.id) throw new Error(\"Board fixture creation failed: \" + boardResult.code);",
+          "  const boardId = boardResult.body.id;",
           "  pm.collectionVariables.set(\"boardId\", boardId);",
           "  pm.collectionVariables.set(\"setupBoardId\", boardId);",
+          "  if (requestName.startsWith(\"LBL-Teardown\")) pm.collectionVariables.set(\"labelsTempBoardCreated\", \"true\");",
           "  if (requestName.startsWith(\"BRD-09\")) pm.collectionVariables.set(\"privateBoardId\", boardId);",
           "  if (requestName.startsWith(\"BRD-08\")) pm.collectionVariables.set(\"invalidBoardId\", \"000000000000000000000000\");",
-          "  if (isLabelRequest && requestName.startsWith(\"LBL-Teardown\")) pm.collectionVariables.set(\"labelsTempBoardCreated\", \"true\");",
-          "  const needsLabel = [\"LBL-02\", \"LBL-03\", \"LBL-04\", \"LBL-05\"].some((prefix) => requestName.startsWith(prefix));",
-          "  if (needsLabel) return createLabel({ boardId: boardId, name: fixtureName + \" label\", color: \"blue\" }).then((labelResult) => {",
-          "    if (labelResult.code !== 200 || !labelResult.body || !labelResult.body.id) throw new Error(\"Label fixture creation failed: \" + labelResult.code);",
-          "    pm.collectionVariables.set(\"labelId\", labelResult.body.id);",
-          "    pm.collectionVariables.set(\"tempLabelId\", labelResult.body.id);",
-          "  });",
-          "  if (!isCardRequest && !isChecklistRequest) return null;",
-          "  return createList({ boardId: boardId, name: fixtureName + \" list\" }).then((listResult) => {",
-          "    if (listResult.code !== 200 || !listResult.body || !listResult.body.id) throw new Error(\"List fixture creation failed: \" + listResult.code);",
-          "    const listId = listResult.body.id;",
-          "    pm.collectionVariables.set(\"listId\", listId);",
-          "    pm.collectionVariables.set(\"local_list_id\", listId);",
-          "    const cardName = requestName.startsWith(\"CARD-04\") ? \"QA test card updated\" : \"QA test card\";",
-          "    return createCard({ listId: listId, name: cardName, desc: \"Descripcion actualizada\" }).then((cardResult) => {",
-          "      if (cardResult.code !== 200 || !cardResult.body || !cardResult.body.id) throw new Error(\"Card fixture creation failed: \" + cardResult.code);",
-          "      const card = cardResult.body;",
-          "      pm.collectionVariables.set(\"cardId\", card.id);",
-          "      const needsChecklist = [\"CHK-02\", \"CHK-03\", \"CHK-05\", \"CHK-06\", \"CHK-07\", \"CHK-08\"].some((prefix) => requestName.startsWith(prefix));",
-          "      if (!isChecklistRequest || !needsChecklist) return null;",
-          "      return createChecklist({ cardId: card.id, name: \"QA test checklist Hook\" }).then((checklistResult) => {",
-          "        if (checklistResult.code !== 200 || !checklistResult.body || !checklistResult.body.id) throw new Error(\"Checklist fixture creation failed: \" + checklistResult.code);",
-          "        pm.collectionVariables.set(\"checklistId\", checklistResult.body.id);",
-          "      });",
-          "    });",
-          "  });",
-          "  });",
-          "};",
-          "cleanupBoards({ boardIds: previousBoardIds }).then(prepareFixture).catch((error) => {",
+          "  const needsLabel = [\"LBL-02\", \"LBL-03\", \"LBL-04\", \"LBL-05\"].some(prefix => requestName.startsWith(prefix));",
+          "  if (needsLabel) {",
+          "    const result = await createLabel({ boardId, name: fixtureName + \" label\", color: \"blue\" });",
+          "    if (result.code !== 200 || !result.body || !result.body.id) throw new Error(\"Label fixture creation failed: \" + result.code);",
+          "    pm.collectionVariables.set(\"labelId\", result.body.id);",
+          "    pm.collectionVariables.set(\"tempLabelId\", result.body.id);",
+          "  }",
+          "  if (!isCardRequest) return;",
+          "  const listResult = await createList({ boardId, name: fixtureName + \" list\" });",
+          "  if (listResult.code !== 200 || !listResult.body || !listResult.body.id) throw new Error(\"List fixture creation failed: \" + listResult.code);",
+          "  pm.collectionVariables.set(\"listId\", listResult.body.id);",
+          "  pm.collectionVariables.set(\"local_list_id\", listResult.body.id);",
+          "  const cardName = requestName.startsWith(\"CARD-04\") ? \"QA test card updated\" : \"QA test card\";",
+          "  const cardResult = await createCard({ listId: listResult.body.id, name: cardName, desc: \"Descripcion actualizada\" });",
+          "  if (cardResult.code !== 200 || !cardResult.body || !cardResult.body.id) throw new Error(\"Card fixture creation failed: \" + cardResult.code);",
+          "  pm.collectionVariables.set(\"cardId\", cardResult.body.id);",
+          "})().catch(error => {",
           "  pm.collectionVariables.set(\"fixtureSetupError\", error.message || String(error));",
-          "  console.error(\"[FIXTURE] Setup failed for \" + requestName, error);",
-          "});",
-          "})();"
+          "  console.error(\"[FIXTURE] Setup failed for \" + (pm.info.requestName || \"\"), error.message || error);",
+          "  if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+          "  throw error;",
+          "});"
         ]
       }
     },
@@ -4118,14 +4336,53 @@
         "requests": {},
         "exec": [
           "(function () {",
-          "const requestName = pm.info.requestName || \"\";",
-          "const isModuleRequest = /^(CARD-|BRD-|LBL-|CHK-)/.test(requestName) || requestName === \"Hook: Create List\";",
-          "if (!isModuleRequest) return;",
+          "  const requestName = pm.info.requestName || \"\";",
+          "  const rawPath = pm.request.url.path || [];",
+          "  const path = (Array.isArray(rawPath) ? rawPath : String(rawPath).split(\"/\")).flatMap(part => String(part).split(\"/\")).filter(Boolean);",
+          "  const method = pm.request.method;",
+          "  if (method === \"POST\" && pm.response.code >= 200 && pm.response.code < 300) {",
+          "    let body;",
+          "    try { body = pm.response.json(); } catch (_) { body = null; }",
+          "    if (body && body.id) {",
+          "      const track = eval(pm.collectionVariables.get(\"hook_trackCreatedId\"));",
+          "      const endpoint = path[path.length - 1];",
+          "      if (endpoint === \"boards\") track({ key: \"createdBoardIds\", id: body.id });",
+          "      else if (endpoint === \"lists\") track({ key: \"createdListIds\", id: body.id });",
+          "      else if (endpoint === \"cards\") track({ key: \"createdCardIds\", id: body.id });",
+          "      else if (endpoint === \"labels\") track({ key: \"createdLabelIds\", id: body.id });",
+          "      else if (endpoint === \"checklists\") track({ key: \"createdChecklistIds\", id: body.id });",
+          "    }",
+          "  }",
           "",
-          "const setupError = pm.collectionVariables.get(\"fixtureSetupError\");",
-          "pm.test(\"Fixture setup completed\", () => {",
-          "  if (setupError) throw new Error(setupError);",
-          "});",
+          "  const isModuleRequest = /^(CARD-|BRD-|LBL-|CHK-)/.test(requestName) || requestName === \"Hook: Create List\";",
+          "",
+          "  if (requestName.startsWith(\"Cleanup: Remove generated fixtures\")) {",
+          "    const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));",
+          "    Promise.all([",
+          "      send({ method: \"GET\", path: \"/organizations/\" + encodeURIComponent(pm.collectionVariables.get(\"TRELLO_WORKSPACE_ID\")) + \"/boards\", query: { fields: \"id\" } }),",
+          "      send({ method: \"GET\", path: \"/members/me/organizations\", query: { fields: \"id\" } })",
+          "    ]).then(([boards, organizations]) => {",
+          "      const boardIds = boards.body.map(board => board.id).sort();",
+          "      const organizationIds = organizations.body.map(organization => organization.id).sort();",
+          "      pm.test(\"Generated fixtures are fully cleaned and workspace boards are unchanged\", () => {",
+          "        pm.expect(boards.code).to.eql(200);",
+          "        pm.expect(boardIds).to.eql(JSON.parse(pm.collectionVariables.get(\"initialWorkspaceBoardIds\") || \"[]\"));",
+          "        [\"createdBoardIds\", \"createdListIds\", \"createdCardIds\", \"createdLabelIds\", \"createdChecklistIds\"].forEach(key => {",
+          "          pm.expect(JSON.parse(pm.collectionVariables.get(key) || \"[]\")).to.eql([]);",
+          "        });",
+          "      });",
+          "      pm.test(\"No Trello workspaces were created\", () => {",
+          "        pm.expect(organizations.code).to.eql(200);",
+          "        pm.expect(organizationIds).to.eql(JSON.parse(pm.collectionVariables.get(\"initialOrganizationIds\") || \"[]\"));",
+          "      });",
+          "    }).catch(error => pm.test(\"Final fixture cleanup and verification\", () => { throw error; }));",
+          "    return;",
+          "  }",
+          "  if (!isModuleRequest) return;",
+          "  const setupError = pm.collectionVariables.get(\"fixtureSetupError\");",
+          "  pm.test(\"Fixture setup completed\", () => {",
+          "    if (setupError) throw new Error(setupError);",
+          "  });",
           "})();"
         ]
       }
@@ -4182,7 +4439,7 @@
     },
     {
       "key": "hook_createBoard",
-      "value": "(/**\n * Creates a Trello board.\n * @param {{name: string}} params Board name.\n * @returns {Promise<{code: number, body: object|string}>} The created board response.\n * @throws {Error} Rejects if name is missing or the request fails.\n */\nfunction hook_createBoard(params) {\n  console.log(\"[HOOK] createBoard\", params && params.name);\n  if (!params || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"name is required\"));\n  return eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"))({ method: \"POST\", path: \"/boards\", query: { name: params.name } });\n})"
+      "value": "(\nfunction hook_createBoard(params) {\n  if (!params || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"name is required\"));\n  const workspaceId = params.workspaceId || pm.collectionVariables.get(\"TRELLO_WORKSPACE_ID\");\n  if (!workspaceId) return Promise.reject(new Error(\"workspaceId is required\"));\n  const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));\n  const track = eval(pm.collectionVariables.get(\"hook_trackCreatedId\"));\n  return send({ method: \"POST\", path: \"/boards\", query: { name: params.name, defaultLists: false, idOrganization: workspaceId } }).then(result => {\n    if (result.code >= 200 && result.code < 300 && result.body && result.body.id) track({ key: \"createdBoardIds\", id: result.body.id });\n    return result;\n  });\n})"
     },
     {
       "key": "hook_getBoard",
@@ -4198,7 +4455,7 @@
     },
     {
       "key": "hook_createCard",
-      "value": "(/**\n * Creates a Trello card.\n * @param {{listId: string, name: string, desc?: string}} params List ID, card name, and optional description.\n * @returns {Promise<{code: number, body: object|string}>} The created card response.\n * @throws {Error} Rejects if listId/name is missing or the request fails.\n */\nfunction hook_createCard(params) {\n  console.log(\"[HOOK] createCard\", params && params.name);\n  if (!params || !params.listId || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"listId and name are required\"));\n  return eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"))({ method: \"POST\", path: \"/cards\", query: { idList: params.listId, name: params.name, desc: params.desc } });\n})"
+      "value": "(\nfunction hook_createCard(params) {\n  if (!params || !params.listId || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"Required creation parameters are missing\"));\n  const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));\n  const track = eval(pm.collectionVariables.get(\"hook_trackCreatedId\"));\n  return send({ method: \"POST\", path: \"/cards\", query: { idList: params.listId, name: params.name, desc: params.desc } }).then(result => {\n    if (result.code >= 200 && result.code < 300 && result.body && result.body.id) track({ key: \"createdCardIds\", id: result.body.id });\n    return result;\n  });\n})"
     },
     {
       "key": "hook_getCard",
@@ -4218,7 +4475,7 @@
     },
     {
       "key": "hook_createLabel",
-      "value": "(/**\n * Creates a Trello label.\n * @param {{boardId: string, name: string, color?: string|null}} params Label fields.\n * @returns {Promise<{code: number, body: object|string}>} The created label response.\n * @throws {Error} Rejects if parameters/color are invalid or the request fails.\n */\nfunction hook_createLabel(params) {\n  console.log(\"[HOOK] createLabel\", params && params.name);\n  try { const build = eval(pm.collectionVariables.get(\"hook_buildLabelPayload\")); const payload = build(params); return eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"))({ method: \"POST\", path: \"/labels\", query: payload }); }\n  catch (error) { return Promise.reject(error); }\n})"
+      "value": "(\nfunction hook_createLabel(params) {\n  try {\n    const payload = eval(pm.collectionVariables.get(\"hook_buildLabelPayload\"))(params);\n    const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));\n    const track = eval(pm.collectionVariables.get(\"hook_trackCreatedId\"));\n    return send({ method: \"POST\", path: \"/labels\", query: payload }).then(result => {\n      if (result.code >= 200 && result.code < 300 && result.body && result.body.id) track({ key: \"createdLabelIds\", id: result.body.id });\n      return result;\n    });\n  } catch (error) { return Promise.reject(error); }\n})"
     },
     {
       "key": "hook_getLabel",
@@ -4238,7 +4495,7 @@
     },
     {
       "key": "hook_createChecklist",
-      "value": "(/**\n * Creates a Trello checklist.\n * @param {{cardId: string, name: string}} params Card ID and checklist name.\n * @returns {Promise<{code: number, body: object|string}>} The created checklist response.\n * @throws {Error} Rejects if cardId/name is missing or the request fails.\n */\nfunction hook_createChecklist(params) {\n  console.log(\"[HOOK] createChecklist\", params && params.name);\n  if (!params || !params.cardId || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"cardId and name are required\"));\n  return eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"))({ method: \"POST\", path: \"/checklists\", query: { idCard: params.cardId, name: params.name } });\n})"
+      "value": "(\nfunction hook_createChecklist(params) {\n  if (!params || !params.cardId || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"Required creation parameters are missing\"));\n  const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));\n  const track = eval(pm.collectionVariables.get(\"hook_trackCreatedId\"));\n  return send({ method: \"POST\", path: \"/checklists\", query: { idCard: params.cardId, name: params.name } }).then(result => {\n    if (result.code >= 200 && result.code < 300 && result.body && result.body.id) track({ key: \"createdChecklistIds\", id: result.body.id });\n    return result;\n  });\n})"
     },
     {
       "key": "hook_getChecklist",
@@ -4262,11 +4519,96 @@
     },
     {
       "key": "hook_createList",
-      "value": ""
+      "value": "(\nfunction hook_createList(params) {\n  if (!params || !params.boardId || typeof params.name !== \"string\" || !params.name.trim()) return Promise.reject(new Error(\"boardId and name are required\"));\n  const send = eval(pm.collectionVariables.get(\"hook_sendTrelloRequest\"));\n  const track = eval(pm.collectionVariables.get(\"hook_trackCreatedId\"));\n  return send({ method: \"POST\", path: \"/boards/\" + encodeURIComponent(params.boardId) + \"/lists\", query: { name: params.name } }).then(result => {\n    if (result.code >= 200 && result.code < 300 && result.body && result.body.id) track({ key: \"createdListIds\", id: result.body.id });\n    return result;\n  });\n})"
     },
     {
       "key": "boardId",
       "value": ""
+    },
+    {
+      "key": "TRELLO_API_KEY",
+      "value": "<YOUR_TRELLO_API_KEY>",
+      "type": "string"
+    },
+    {
+      "key": "TRELLO_TOKEN",
+      "value": "<YOUR_TRELLO_API_TOKEN>",
+      "type": "string"
+    },
+    {
+      "key": "TRELLO_WORKSPACE_ID",
+      "value": "<YOUR_TRELLO_WORKSPACE_ID>",
+      "type": "string"
+    },
+    {
+      "key": "workspaceId",
+      "value": "<YOUR_TRELLO_WORKSPACE_ID>",
+      "type": "string"
+    },
+    {
+      "key": "idOrganization",
+      "value": "<YOUR_TRELLO_WORKSPACE_ID>",
+      "type": "string"
+    },
+    {
+      "key": "createdBoardIds",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "createdCardIds",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "createdLabelIds",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "createdChecklistIds",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "initialWorkspaceBoardIds",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "initialOrganizationIds",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "workspaceSnapshotTaken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "hook_trackCreatedId",
+      "value": "(\nfunction hook_trackCreatedId(params) {\n  if (!params || !params.key || !params.id) return;\n  const raw = pm.collectionVariables.get(params.key) || \"[]\";\n  const ids = JSON.parse(raw);\n  if (!ids.includes(params.id)) ids.push(params.id);\n  pm.collectionVariables.set(params.key, JSON.stringify(ids));\n})",
+      "type": "string"
+    },
+    {
+      "key": "hook_untrackCreatedId",
+      "value": "(\nfunction hook_untrackCreatedId(params) {\n  if (!params || !params.key || !params.id) return;\n  const ids = JSON.parse(pm.collectionVariables.get(params.key) || \"[]\");\n  pm.collectionVariables.set(params.key, JSON.stringify(ids.filter(id => id !== params.id)));\n})",
+      "type": "string"
+    },
+    {
+      "key": "hook_cleanupTrackedFixtures",
+      "value": "(\nfunction hook_cleanupTrackedFixtures() {\n  const clean = (key, hookName, argumentName) => {\n    const ids = JSON.parse(pm.collectionVariables.get(key) || \"[]\");\n    if (!ids.length) return Promise.resolve([]);\n    const cleanup = eval(pm.collectionVariables.get(hookName));\n    return cleanup({ [argumentName]: ids }).then(results => {\n      pm.collectionVariables.set(key, \"[]\");\n      return results;\n    });\n  };\n  return clean(\"createdChecklistIds\", \"hook_cleanupChecklists\", \"checklistIds\")\n    .then(() => clean(\"createdLabelIds\", \"hook_cleanupLabels\", \"labelIds\"))\n    .then(() => clean(\"createdCardIds\", \"hook_cleanupCards\", \"cardIds\"))\n    .then(() => clean(\"createdBoardIds\", \"hook_cleanupBoards\", \"boardIds\"))\n    .then(() => {\n      pm.collectionVariables.set(\"createdListIds\", \"[]\");\n      [\"boardId\", \"setupBoardId\", \"listId\", \"local_list_id\", \"cardId\", \"checklistId\", \"labelId\", \"tempLabelId\", \"privateBoardId\", \"labelsTempBoardCreated\"].forEach(key => pm.collectionVariables.unset(key));\n    });\n})",
+      "type": "string"
+    },
+    {
+      "key": "hook_prepareChecklistFixture",
+      "value": "(\nfunction hook_prepareChecklistFixture(params) {\n  const suffix = Date.now();\n  const createBoard = eval(pm.collectionVariables.get(\"hook_createBoard\"));\n  const createList = eval(pm.collectionVariables.get(\"hook_createList\"));\n  const createCard = eval(pm.collectionVariables.get(\"hook_createCard\"));\n  const createChecklist = eval(pm.collectionVariables.get(\"hook_createChecklist\"));\n  return createBoard({ name: \"Newman \" + pm.info.requestName + \" \" + suffix })\n    .then(board => {\n      if (board.code !== 200 || !board.body || !board.body.id) throw new Error(\"Checklist fixture board creation failed: \" + board.code);\n      pm.collectionVariables.set(\"boardId\", board.body.id);\n      pm.collectionVariables.set(\"setupBoardId\", board.body.id);\n      return createList({ boardId: board.body.id, name: \"Checklist fixture list \" + suffix });\n    })\n    .then(list => {\n      if (list.code !== 200 || !list.body || !list.body.id) throw new Error(\"Checklist fixture list creation failed: \" + list.code);\n      pm.collectionVariables.set(\"listId\", list.body.id);\n      pm.collectionVariables.set(\"local_list_id\", list.body.id);\n      return createCard({ listId: list.body.id, name: \"Checklist fixture card \" + suffix });\n    })\n    .then(card => {\n      if (card.code !== 200 || !card.body || !card.body.id) throw new Error(\"Checklist fixture card creation failed: \" + card.code);\n      pm.collectionVariables.set(\"cardId\", card.body.id);\n      if (!params || !params.withChecklist) return null;\n      return createChecklist({ cardId: card.body.id, name: \"QA test checklist Hook\" }).then(checklist => {\n        if (checklist.code !== 200 || !checklist.body || !checklist.body.id) throw new Error(\"Checklist fixture creation failed: \" + checklist.code);\n        pm.collectionVariables.set(\"checklistId\", checklist.body.id);\n      });\n    });\n})",
+      "type": "string"
+    },
+    {
+      "key": "createdListIds",
+      "value": "[]",
+      "type": "string"
     }
   ]
 }
