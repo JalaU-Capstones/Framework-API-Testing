@@ -3,7 +3,7 @@ const {
   resolvePayload,
 } = require('../../src/utils/datasets/payloadTemplate');
 
-describe('Payload templates', () => {
+describe('[type:unit][area:datasets][importance:medium][suite:regression] Payload templates', () => {
   it('Should list placeholders in nested values', () => {
     expect(
       listPlaceholders({ idCard: '{{cardId}}', tags: ['{{boardId}}'], n: 1 })
