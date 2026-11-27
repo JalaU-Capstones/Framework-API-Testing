@@ -13,7 +13,7 @@ const checklistResult = {
   related: { cardChecklists: [{ id: 'k1' }] },
 };
 
-describe('Business rules', () => {
+describe('[type:unit][area:utils][importance:medium][suite:regression] Business rules', () => {
   it('Should split rule names and arguments', () => {
     expect(parseRule('cardChecklistCount:1')).toEqual({
       name: 'cardChecklistCount',
