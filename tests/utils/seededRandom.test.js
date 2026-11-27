@@ -1,6 +1,6 @@
 const { createSeededRandom } = require('../../src/utils/datasets/seededRandom');
 
-describe('Seeded random generator', () => {
+describe('[type:unit][area:datasets][importance:medium][suite:regression] Seeded random generator', () => {
   const draw = (random) => [
     random.next(),
     random.integer(1, 9),
