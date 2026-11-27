@@ -14,7 +14,7 @@ jest.mock('../../src/config/configuration', () => ({
 const trelloClient = require('../../src/api/trelloClient');
 const { deleteTestBoard } = require('../../src/hooks');
 
-describe('Cleanup retry behavior', () => {
+describe('[type:unit][area:hooks][importance:high][suite:regression][suite:cleanup] Cleanup retry behavior', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('Should retry a transient deletion failure', async () => {

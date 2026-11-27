@@ -41,7 +41,7 @@ beforeEach(() => {
   });
 });
 
-describe('shared Trello lifecycle hooks', () => {
+describe('[type:unit][area:hooks][importance:high][suite:regression][suite:lifecycle] shared Trello lifecycle hooks', () => {
   it('Should create a test board when valid fields are provided', async () => {
     const result = await createTestBoard({
       name: 'Hook board',
