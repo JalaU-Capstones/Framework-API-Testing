@@ -40,8 +40,8 @@ beforeAll(async () => {
 
 afterAll(() => cleanupTrackedResources());
 
-describe('POST /cards', () => {
-  describe('CARD-01 - Create a card with valid data', () => {
+describe('[type:integration][area:cards][importance:high][suite:regression][suite:crud] POST /cards', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression] CARD-01 - Create a card with valid data', () => {
     let response;
     const name = testContext.uniqueName('SQE3 CARD-01');
 
@@ -71,7 +71,7 @@ describe('POST /cards', () => {
     });
   });
 
-  describe('CARD-10 - Create a card without idList', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression][suite:negative] CARD-10 - Create a card without idList', () => {
     it('Should return status 400 when the list ID is missing', async () => {
       const response = await trelloClient.post('/cards', null, {
         params: { name: 'Card without list' },
@@ -84,8 +84,8 @@ describe('POST /cards', () => {
   });
 });
 
-describe('GET /cards', () => {
-  describe('CARD-02 - Get an existing card by its ID', () => {
+describe('[type:integration][area:cards][importance:high][suite:regression][suite:crud] GET /cards', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression] CARD-02 - Get an existing card by its ID', () => {
     it('Should return the original card when its ID exists', async () => {
       const response = await trelloClient.get(cardPath());
 
@@ -100,7 +100,7 @@ describe('GET /cards', () => {
     });
   });
 
-  describe('CARD-04 - Get a single field of a card', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression] CARD-04 - Get a single field of a card', () => {
     it('Should return only the requested name field when the field is name', async () => {
       const response = await trelloClient.get(`${cardPath()}/name`);
 
@@ -109,7 +109,7 @@ describe('GET /cards', () => {
     });
   });
 
-  describe('CARD-05 - Get the actions of a card', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression] CARD-05 - Get the actions of a card', () => {
     it('Should return the creation action when the card has just been created', async () => {
       const response = await trelloClient.get(`${cardPath()}/actions`, {
         params: { filter: 'all' },
@@ -124,7 +124,7 @@ describe('GET /cards', () => {
     });
   });
 
-  describe('CARD-06 - Get the board of a card', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression] CARD-06 - Get the board of a card', () => {
     it('Should return the board that contains the card', async () => {
       const response = await trelloClient.get(`${cardPath()}/board`);
 
@@ -133,7 +133,7 @@ describe('GET /cards', () => {
     });
   });
 
-  describe('CARD-07 - Get the list of a card', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression] CARD-07 - Get the list of a card', () => {
     it('Should return the list that contains the card', async () => {
       const response = await trelloClient.get(`${cardPath()}/list`);
 
@@ -145,7 +145,7 @@ describe('GET /cards', () => {
     });
   });
 
-  describe('CARD-09 - Get a card with a non-existent ID', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression][suite:negative] CARD-09 - Get a card with a non-existent ID', () => {
     it('Should return status 404 and no card when the card ID does not exist', async () => {
       const response = await trelloClient.get(
         `/cards/${MISSING_CARD_ID}`,
@@ -159,8 +159,8 @@ describe('GET /cards', () => {
   });
 });
 
-describe('PUT /cards', () => {
-  describe('CARD-03 - Update the name and description of a card', () => {
+describe('[type:integration][area:cards][importance:high][suite:regression][suite:crud] PUT /cards', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression] CARD-03 - Update the name and description of a card', () => {
     let card;
     let response;
     let persisted;
@@ -195,8 +195,8 @@ describe('PUT /cards', () => {
   });
 });
 
-describe('DELETE /cards', () => {
-  describe('CARD-08 - Delete an existing card', () => {
+describe('[type:integration][area:cards][importance:high][suite:regression][suite:crud] DELETE /cards', () => {
+  describe('[type:integration][area:cards][importance:high][suite:regression] CARD-08 - Delete an existing card', () => {
     let card;
     let response;
     let lookup;
