@@ -31,7 +31,7 @@ afterEach(() => {
   delete process.env.JEST_LOG_STARTED_AT;
 });
 
-describe('Persistent logger infrastructure', () => {
+describe('[type:unit][area:logging][importance:low][suite:regression] Persistent logger infrastructure', () => {
   it('initializes a run and writes a run-started JSONL record', async () => {
     const setup = require('../../src/utils/jestLogSetup');
 
