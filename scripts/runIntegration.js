@@ -15,7 +15,39 @@ function writeError(message) {
   process.stderr.write(`${message}\n`);
 }
 
+function getTestArguments(argumentsList) {
+  if (argumentsList.length === 0) {
+    return [];
+  }
+
+  if (
+    argumentsList.length === 2 &&
+    argumentsList[0] === '--testNamePattern' &&
+    argumentsList[1]
+  ) {
+    return argumentsList;
+  }
+
+  if (
+    argumentsList.length === 1 &&
+    /^--testNamePattern=.+$/.test(argumentsList[0])
+  ) {
+    return argumentsList;
+  }
+
+  return null;
+}
+
 async function main() {
+  const testArguments = getTestArguments(process.argv.slice(2));
+  if (!testArguments) {
+    writeError(
+      'The safe integration runner accepts only the --testNamePattern filter.'
+    );
+    process.exitCode = 2;
+    return;
+  }
+
   let baselineBoardIds;
   try {
     require('../tests/integration/requireTrelloCredentials');
@@ -32,7 +64,14 @@ async function main() {
 
   const tests = spawnSync(
     'pnpm',
-    ['exec', 'jest', '--config', 'jest.integration.config.js', '--runInBand'],
+    [
+      'exec',
+      'jest',
+      '--config',
+      'jest.integration.config.js',
+      '--runInBand',
+      ...testArguments,
+    ],
     { cwd: projectRoot, stdio: 'inherit' }
   );
   const testExitCode = tests.error || tests.status === null ? 1 : tests.status;
@@ -61,3 +100,5 @@ if (require.main === module) {
     process.exitCode = 1;
   });
 }
+
+module.exports = { getTestArguments };
