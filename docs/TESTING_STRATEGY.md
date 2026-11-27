@@ -104,5 +104,9 @@ pnpm test:integration
 ```
 
 See [`CODING_CONVENTIONS.md`](CODING_CONVENTIONS.md) for test naming and
+[`TEST_ORGANIZATION_AND_NAMING_CONVENTIONS.md`](TEST_ORGANIZATION_AND_NAMING_CONVENTIONS.md)
+for test tags and file organization. See
+[`TEST_EXECUTION_GUIDE.md`](TEST_EXECUTION_GUIDE.md) for type, area, priority,
+suite, and exclusion filters, and
 [`FRAMEWORK_HOOKS_GUIDE.md`](FRAMEWORK_HOOKS_GUIDE.md) for resource lifecycle
 and cleanup helpers.
