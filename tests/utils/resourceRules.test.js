@@ -5,7 +5,7 @@ const {
 const failing = (rules, result) =>
   evaluateBusinessRules(rules, result).map(({ rule }) => rule);
 
-describe('Board rules', () => {
+describe('[type:unit][area:utils][importance:medium][suite:regression] Board rules', () => {
   const result = {
     payload: { prefs_permissionLevel: 'private' },
     variables: { workspaceId: 'w1' },
@@ -29,7 +29,7 @@ describe('Board rules', () => {
   });
 });
 
-describe('Card rules', () => {
+describe('[type:unit][area:utils][importance:medium][suite:regression] Card rules', () => {
   const result = {
     payload: { idLabels: ['b', 'a'], due: '2027-01-15T12:00:00Z' },
     variables: { listId: 'l1', boardId: 'b1' },
@@ -67,7 +67,7 @@ describe('Card rules', () => {
   });
 });
 
-describe('Label rules', () => {
+describe('[type:unit][area:utils][importance:medium][suite:regression] Label rules', () => {
   const result = {
     payload: { color: 'green' },
     variables: { boardId: 'b1', baselineLabelCount: 6 },
