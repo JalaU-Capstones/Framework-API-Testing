@@ -1,18 +1,8 @@
 const trelloClient = require('../api/trelloClient');
 const configuration = require('../config/configuration');
-const { cleanupBoards } = require('../hooks');
 const { retryTransientRequest } = require('./retry');
 
-const testBoardName = /^SQE3 (?:BRD|DDT|TEST)-/;
-
-function isRunOwnedBoard(board, workspaceId) {
-  return (
-    board?.idOrganization === workspaceId &&
-    typeof board.name === 'string' &&
-    testBoardName.test(board.name)
-  );
-}
-
+// Read-only helpers. Nothing in this module deletes anything.
 async function getConfiguredWorkspace() {
   const workspaceId = configuration.trelloWorkspaceId?.trim();
   if (!workspaceId) {
@@ -57,7 +47,7 @@ async function getWorkspaceBoards(workspaceId) {
       {
         params: {
           filter: 'all',
-          fields: 'id,name,idOrganization',
+          fields: 'id,name,idOrganization,closed',
         },
       }
     )
@@ -68,62 +58,4 @@ async function getWorkspaceBoards(workspaceId) {
   return boards;
 }
 
-async function captureBaselineTestBoards() {
-  const workspace = await getConfiguredWorkspace();
-  const boards = await getWorkspaceBoards(workspace.id);
-  return {
-    workspace,
-    boardIds: boards
-      .filter((board) => isRunOwnedBoard(board, workspace.id))
-      .map((board) => board.id),
-  };
-}
-
-async function verifyWorkspaceCleanliness(baselineBoardIds = []) {
-  const workspace = await getConfiguredWorkspace();
-  const baseline = new Set(baselineBoardIds);
-  const boards = await getWorkspaceBoards(workspace.id);
-  const leakedBoards = boards.filter(
-    (board) => isRunOwnedBoard(board, workspace.id) && !baseline.has(board.id)
-  );
-  let cleanupError;
-
-  if (leakedBoards.length > 0) {
-    try {
-      await cleanupBoards(leakedBoards.map((board) => board.id));
-    } catch (error) {
-      cleanupError = error;
-    }
-  }
-
-  const remainingBoards = (await getWorkspaceBoards(workspace.id)).filter(
-    (board) => isRunOwnedBoard(board, workspace.id) && !baseline.has(board.id)
-  );
-  if (cleanupError || remainingBoards.length > 0) {
-    const errors = cleanupError ? [cleanupError] : [];
-    if (remainingBoards.length > 0) {
-      errors.push(
-        new Error(
-          `${remainingBoards.length} test-prefixed board(s) remain in the configured workspace`
-        )
-      );
-    }
-    throw new AggregateError(
-      errors,
-      `Workspace cleanup verification failed: ${errors.map(({ message }) => message).join('; ')}`
-    );
-  }
-
-  return {
-    workspace,
-    preservedTestBoardCount: baseline.size,
-  };
-}
-
-module.exports = {
-  captureBaselineTestBoards,
-  getConfiguredWorkspace,
-  getWorkspaceBoards,
-  isRunOwnedBoard,
-  verifyWorkspaceCleanliness,
-};
+module.exports = { getConfiguredWorkspace, getWorkspaceBoards };
