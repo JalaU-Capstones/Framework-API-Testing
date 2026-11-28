@@ -30,23 +30,33 @@ function checkResourceDirectory(directory, expectedFile) {
 }
 
 for (const entry of fs.readdirSync(testsDirectory, { withFileTypes: true })) {
-  if (
-    entry.isDirectory() &&
-    !sharedDirectories.has(entry.name) &&
-    entry.name !== 'integration'
-  ) {
-    checkResourceDirectory(
-      path.join(testsDirectory, entry.name),
-      `${entry.name}.test.js`
-    );
+  if (!entry.isDirectory() || sharedDirectories.has(entry.name)) {
+    continue;
   }
+
+  const directory = path.join(testsDirectory, entry.name);
+
+  // Unit tests can be split into multiple files by responsibility.
+  if (entry.name === 'unit') {
+    const testFiles = testFilesIn(directory);
+
+    if (testFiles.length === 0) {
+      errors.push('tests/unit must contain at least one *.test.js file');
+    }
+
+    continue;
+  }
+
+  checkResourceDirectory(directory, `${entry.name}.test.js`);
 }
 
 const integrationDirectory = path.join(testsDirectory, 'integration');
+
 if (fs.existsSync(integrationDirectory)) {
   const misplacedIntegrationTests = testFilesIn(integrationDirectory).filter(
     (file) => path.dirname(file) === '.'
   );
+
   if (misplacedIntegrationTests.length > 0) {
     errors.push(
       'Live integration test files must be grouped under tests/integration/<resource>/'
