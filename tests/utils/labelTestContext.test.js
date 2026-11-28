@@ -5,7 +5,7 @@ const {
 describe('[type:unit][area:context][importance:high][suite:regression] Labels integration test context', () => {
   it('uses injected hooks and cleans every tracked resource once', async () => {
     const hooks = {
-      cleanupBoards: jest.fn().mockResolvedValue([]),
+      cleanupOwnedBoards: jest.fn().mockResolvedValue([]),
       cleanupLabels: jest.fn().mockResolvedValue([]),
       createTestBoard: jest
         .fn()
@@ -29,12 +29,14 @@ describe('[type:unit][area:context][importance:high][suite:regression] Labels in
       color: 'blue',
     });
     expect(hooks.cleanupLabels).toHaveBeenCalledWith(['unexpected-label']);
-    expect(hooks.cleanupBoards).toHaveBeenCalledWith(['board-1']);
+    expect(hooks.cleanupOwnedBoards).toHaveBeenCalledWith(['board-1']);
   });
 
   it('reports cleanup failures after attempting both resource cleanups', async () => {
     const hooks = {
-      cleanupBoards: jest.fn().mockRejectedValue(new Error('board cleanup')),
+      cleanupOwnedBoards: jest
+        .fn()
+        .mockRejectedValue(new Error('board cleanup')),
       cleanupLabels: jest.fn().mockRejectedValue(new Error('label cleanup')),
       createTestBoard: jest.fn().mockResolvedValue({ id: 'board-1' }),
       createTestLabel: jest.fn().mockResolvedValue({ id: 'label-1' }),
@@ -51,7 +53,7 @@ describe('[type:unit][area:context][importance:high][suite:regression] Labels in
         expect.objectContaining({ message: 'board cleanup' }),
       ],
     });
-    expect(hooks.cleanupBoards).toHaveBeenCalledTimes(1);
+    expect(hooks.cleanupOwnedBoards).toHaveBeenCalledTimes(1);
     expect(hooks.cleanupLabels).toHaveBeenCalledTimes(1);
   });
 });
