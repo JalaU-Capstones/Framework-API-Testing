@@ -46,8 +46,10 @@ credentials.
 | Command                            | Purpose                                            |
 | ---------------------------------- | -------------------------------------------------- |
 | `pnpm test`                        | Run offline Jest tests serially                    |
+| `pnpm test:filter`                 | Run tagged tests (unit tests by default)           |
 | `pnpm test:coverage` / `make test` | Run offline tests and create coverage reports      |
 | `pnpm test:integration`            | Run opt-in live tests; requires Trello credentials |
+| `pnpm test:integration:filter`     | Run selected live tests through the safe runner    |
 | `pnpm lint` / `make lint`          | Check JavaScript with ESLint                       |
 | `pnpm lint:fix`                    | Automatically fix supported lint findings          |
 | `pnpm format` / `make format`      | Format project files with Prettier                 |
@@ -98,6 +100,8 @@ Architecture and team references:
 - [Coding Conventions](docs/CODING_CONVENTIONS.md)
 - [Code Review Guidelines](docs/CODE_REVIEW_GUIDELINES.md)
 - [Testing Strategy](docs/TESTING_STRATEGY.md)
+- [Test Organization and Naming Conventions](docs/TEST_ORGANIZATION_AND_NAMING_CONVENTIONS.md)
+- [Test Execution Guide](docs/TEST_EXECUTION_GUIDE.md)
 - [Commit Conventions](docs/COMMIT_CONVENTIONS.md)
 - [Framework Hooks Guide](docs/FRAMEWORK_HOOKS_GUIDE.md)
 - [Branching Strategy](docs/BRANCHING_STRATEGY.md)
@@ -185,6 +189,9 @@ explicitly configured for authorized live testing.
 
 See [docs/BRANCHING_STRATEGY.md](docs/BRANCHING_STRATEGY.md) and the GitLab
 Merge Request template for the detailed process.
+
+See the [test execution guide](docs/TEST_EXECUTION_GUIDE.md) for tag filters,
+combined selections, exclusions, direct Jest commands, and Make targets.
 
 ## Coding standards
 

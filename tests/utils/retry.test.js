@@ -1,6 +1,6 @@
 const { retryTransientRequest } = require('../../src/utils/retry');
 
-describe('Transient request retry', () => {
+describe('[type:unit][area:api][importance:high][suite:regression] Transient request retry', () => {
   it('Should retry a socket hang up with bounded attempts', async () => {
     const operation = jest
       .fn()

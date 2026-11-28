@@ -2,7 +2,7 @@ const {
   createLabelTestContext,
 } = require('../integration/labels/labelTestContext');
 
-describe('Labels integration test context', () => {
+describe('[type:unit][area:context][importance:high][suite:regression] Labels integration test context', () => {
   it('uses injected hooks and cleans every tracked resource once', async () => {
     const hooks = {
       cleanupBoards: jest.fn().mockResolvedValue([]),

@@ -25,8 +25,8 @@ const expectJson = (res) =>
   );
 const asText = (res) => JSON.stringify(res.data);
 
-describe('POST /checklists', () => {
-  describe('CHK-01 - Create a checklist with valid data', () => {
+describe('[type:integration][area:checklists][importance:high][suite:regression][suite:crud] POST /checklists', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression] CHK-01 - Create a checklist with valid data', () => {
     let fx, res;
     beforeAll(async () => {
       fx = await createChecklistFixture({ withChecklist: false });
@@ -54,7 +54,7 @@ describe('POST /checklists', () => {
       });
     });
   });
-  describe('CHK-09 - Create a checklist without idCard', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression][suite:negative] CHK-09 - Create a checklist without idCard', () => {
     let res;
     beforeAll(async () => {
       res = await trelloClient.post('/checklists', null, {
@@ -67,7 +67,7 @@ describe('POST /checklists', () => {
       expect(res.data).toMatch(/idcard/i);
     });
   });
-  describe('CHK-10 - Create a check item in a checklist', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression] CHK-10 - Create a check item in a checklist', () => {
     let fx, res;
     beforeAll(async () => {
       fx = await createChecklistFixture();
@@ -90,8 +90,8 @@ describe('POST /checklists', () => {
   });
 });
 
-describe('GET /checklists', () => {
-  describe('CHK-02 - Get an existing checklist by its ID', () => {
+describe('[type:integration][area:checklists][importance:high][suite:regression][suite:crud] GET /checklists', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression] CHK-02 - Get an existing checklist by its ID', () => {
     let fx, res;
     beforeAll(async () => {
       fx = await createChecklistFixture();
@@ -117,7 +117,7 @@ describe('GET /checklists', () => {
       });
     });
   });
-  describe('CHK-04 - Get a checklist with a non-existent ID', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression][suite:negative] CHK-04 - Get a checklist with a non-existent ID', () => {
     let res;
     beforeAll(async () => {
       res = await trelloClient.get(MISSING_URL, ACCEPT_ANY_STATUS);
@@ -128,7 +128,7 @@ describe('GET /checklists', () => {
       expect(asText(res)).not.toContain('checkItems');
     });
   });
-  describe('CHK-07 - List the check items of a checklist without items', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression][suite:negative] CHK-07 - List the check items of a checklist without items', () => {
     let fx, res;
     beforeAll(async () => {
       fx = await createChecklistFixture();
@@ -141,7 +141,7 @@ describe('GET /checklists', () => {
       expect(res.data).toEqual([]);
     });
   });
-  describe('CHK-08 - Get an invalid field of a checklist', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression][suite:negative] CHK-08 - Get an invalid field of a checklist', () => {
     let fx, res;
     beforeAll(async () => {
       fx = await createChecklistFixture();
@@ -156,8 +156,8 @@ describe('GET /checklists', () => {
   });
 });
 
-describe('PUT /checklists', () => {
-  describe('CHK-03 - Update the name of an existing checklist', () => {
+describe('[type:integration][area:checklists][importance:high][suite:regression][suite:crud] PUT /checklists', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression] CHK-03 - Update the name of an existing checklist', () => {
     let fx, res, after;
     beforeAll(async () => {
       fx = await createChecklistFixture();
@@ -178,7 +178,7 @@ describe('PUT /checklists', () => {
       expect(after.data.name).toBe('Updated');
     });
   });
-  describe('CHK-06 - Reject a checklist update with an invalid key', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression][suite:negative] CHK-06 - Reject a checklist update with an invalid key', () => {
     let fx, res, after;
     beforeAll(async () => {
       fx = await createChecklistFixture();
@@ -202,8 +202,8 @@ describe('PUT /checklists', () => {
   });
 });
 
-describe('DELETE /checklists', () => {
-  describe('CHK-05 - Delete an existing checklist', () => {
+describe('[type:integration][area:checklists][importance:high][suite:regression][suite:crud] DELETE /checklists', () => {
+  describe('[type:integration][area:checklists][importance:high][suite:regression] CHK-05 - Delete an existing checklist', () => {
     let fx, res, after;
     beforeAll(async () => {
       fx = await createChecklistFixture();

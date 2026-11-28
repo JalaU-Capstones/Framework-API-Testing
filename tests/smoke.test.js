@@ -50,7 +50,7 @@ function loadWorkspaceIdWithEnvironment(overrides = {}) {
   return workspaceId;
 }
 
-describe('Trello API client setup', () => {
+describe('[type:unit][area:api][importance:critical][suite:smoke] Trello API client setup', () => {
   it('uses the default base URL when no URL is configured', () => {
     const trelloClient = loadClientWithEnvironment();
 

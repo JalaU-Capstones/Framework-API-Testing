@@ -22,7 +22,7 @@ beforeEach(() => {
   trelloClient.delete.mockResolvedValue({ data: { deleted: true } });
 });
 
-describe('Labels payload fixtures', () => {
+describe('[type:unit][area:labels][importance:high][suite:regression][suite:crud] Labels payload fixtures', () => {
   it('Should build a label payload with the default color', () => {
     expect(
       buildLabelPayload({ name: 'Regression', idBoard: 'board-123' })
@@ -48,7 +48,7 @@ describe('Labels payload fixtures', () => {
   });
 });
 
-describe('Labels lifecycle hooks', () => {
+describe('[type:unit][area:labels][importance:high][suite:regression][suite:crud][suite:lifecycle] Labels lifecycle hooks', () => {
   it('Should create a label on the requested board when valid fields are provided', async () => {
     await createTestLabel({
       name: 'Regression',

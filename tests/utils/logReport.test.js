@@ -59,7 +59,7 @@ afterEach(() => {
   fs.rmSync(rootDirectory, { recursive: true, force: true });
 });
 
-describe('Persistent log reports', () => {
+describe('[type:unit][area:logging][importance:low][suite:regression] Persistent log reports', () => {
   it('aggregates run, suite, test, and failure data', () => {
     const records = [
       entry('run.started'),

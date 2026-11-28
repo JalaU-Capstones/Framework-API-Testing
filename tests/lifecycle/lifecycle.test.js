@@ -31,7 +31,7 @@ beforeEach(() => {
   });
 });
 
-describe('Hooks tracking in the test context', () => {
+describe('[type:unit][area:lifecycle][importance:high][suite:regression] Hooks tracking in the test context', () => {
   it('Should track every resource created by the hooks', async () => {
     const board = await hooks.createTestBoard({ name: 'B' });
     const list = await hooks.createTestList({ boardId: board.id, name: 'L' });
@@ -78,7 +78,7 @@ describe('Hooks tracking in the test context', () => {
   });
 });
 
-describe('Case lifecycle', () => {
+describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:lifecycle] Case lifecycle', () => {
   it('Should start a case with a fresh run and dataset identity', () => {
     const previousRun = testContext.runId;
     testContext.track('boards', 'old-board');
@@ -90,7 +90,7 @@ describe('Case lifecycle', () => {
   });
 });
 
-describe('Postcondition cleanup', () => {
+describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:cleanup] Postcondition cleanup', () => {
   it('Should delete tracked resources children first and reset the context', async () => {
     const board = await hooks.createTestBoard({ name: 'B' });
     const card = await hooks.createTestCard({ name: 'C', listId: 'l' });
@@ -140,7 +140,7 @@ describe('Postcondition cleanup', () => {
   });
 });
 
-describe('Precondition hooks', () => {
+describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:cleanup] Precondition hooks', () => {
   it('Should create a board with a list for the case', async () => {
     const { board, list } = await hooks.setupBoardWithList({});
 

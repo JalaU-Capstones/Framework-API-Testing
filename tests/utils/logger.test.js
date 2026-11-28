@@ -28,7 +28,7 @@ function createTemporaryDirectory(prefix) {
   return directory;
 }
 
-describe('Structured test logger', () => {
+describe('[type:unit][area:logging][importance:low][suite:regression] Structured test logger', () => {
   it('creates a timestamped structured entry with default metadata', () => {
     const entry = createTestLogEntry({
       event: 'request.completed',

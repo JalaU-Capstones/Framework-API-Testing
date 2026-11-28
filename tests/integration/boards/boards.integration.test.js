@@ -22,8 +22,8 @@ jest.setTimeout(30000);
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const workspaceId = configuration.trelloWorkspaceId;
 
-describe('POST /boards', () => {
-  describe('BRD-07 - Create a board without name', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:crud] POST /boards', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression][suite:negative] BRD-07 - Create a board without name', () => {
     let response;
     beforeAll(async () => {
       response = await trelloClient.post('/boards', null, ACCEPT_ANY_STATUS);
@@ -35,7 +35,7 @@ describe('POST /boards', () => {
     });
   });
 
-  describe('BRD-05 - Create a list inside a board', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-05 - Create a list inside a board', () => {
     let board;
     let response;
     const name = `SQE3 BRD-05 list ${randomUUID()}`;
@@ -62,7 +62,7 @@ describe('POST /boards', () => {
     });
   });
 
-  describe('BRD-01 - Create a board with valid data', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-01 - Create a board with valid data', () => {
     let response;
     const name = `SQE3 BRD-01 ${randomUUID()}`;
 
@@ -80,8 +80,8 @@ describe('POST /boards', () => {
   });
 });
 
-describe('GET /boards', () => {
-  describe('BRD-08 - Get a board with a non-existent ID', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:crud] GET /boards', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression][suite:negative] BRD-08 - Get a board with a non-existent ID', () => {
     it('Should reject the lookup when the board ID does not exist', async () => {
       const response = await trelloClient.get(
         '/boards/000000000000000000000000',
@@ -92,7 +92,7 @@ describe('GET /boards', () => {
     });
   });
 
-  describe('BRD-09 - Get a private board without authentication', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression][suite:negative] BRD-09 - Get a private board without authentication', () => {
     let board;
     let response;
     beforeAll(async () => {
@@ -114,7 +114,7 @@ describe('GET /boards', () => {
     });
   });
 
-  describe('BRD-04 - Get the lists of a board', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-04 - Get the lists of a board', () => {
     let board;
     let list;
     let response;
@@ -142,7 +142,7 @@ describe('GET /boards', () => {
     });
   });
 
-  describe('BRD-02 - Get an existing board by its ID', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-02 - Get an existing board by its ID', () => {
     let board;
     let response;
     const name = `SQE3 BRD-02 ${randomUUID()}`;
@@ -165,7 +165,7 @@ describe('GET /boards', () => {
   });
 });
 
-describe('BRD-10 - Board lifecycle E2E', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:e2e][suite:lifecycle] BRD-10 - Board lifecycle E2E', () => {
   it('Should complete the lifecycle when valid board data is provided', async () => {
     const name = `SQE3 BRD-10 ${randomUUID()}`;
     const result = await runBoardLifecycle(name);
@@ -189,8 +189,8 @@ describe('BRD-10 - Board lifecycle E2E', () => {
   });
 });
 
-describe('DELETE /boards', () => {
-  describe('BRD-06 - Delete an existing board', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:crud] DELETE /boards', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-06 - Delete an existing board', () => {
     let board;
     let response;
     let deleted = false;
@@ -213,8 +213,8 @@ describe('DELETE /boards', () => {
   });
 });
 
-describe('PUT /boards', () => {
-  describe('BRD-03 - Update the name and description of a board', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:crud] PUT /boards', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-03 - Update the name and description of a board', () => {
     let board;
     let response;
     let persisted;

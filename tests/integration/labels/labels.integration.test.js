@@ -33,7 +33,7 @@ beforeAll(async () => {
 
 afterAll(() => labelContext.cleanup());
 
-describe('POST /labels', () => {
+describe('[type:integration][area:labels][importance:high][suite:regression][suite:crud] POST /labels', () => {
   it('Should create a label on the configured workspace board when valid fields are provided (LBL-01)', async () => {
     const label = await labelContext.createTrackedLabel(`LBL01-${RUN_ID}`);
 
@@ -46,7 +46,7 @@ describe('POST /labels', () => {
     });
   });
 
-  it('Should reject label creation when idBoard is omitted (LBL-07)', async () => {
+  it('[suite:negative] Should reject label creation when idBoard is omitted (LBL-07)', async () => {
     const response = await trelloClient.post('/labels', null, {
       params: { name: `LBL07-${RUN_ID}`, color: 'blue' },
       ...ACCEPT_ANY_STATUS,
@@ -57,7 +57,7 @@ describe('POST /labels', () => {
     expect(JSON.stringify(response.data)).not.toBe('');
   });
 
-  it('Should reject label creation when the color is invalid (LBL-08)', async () => {
+  it('[suite:negative] Should reject label creation when the color is invalid (LBL-08)', async () => {
     const response = await trelloClient.post('/labels', null, {
       params: {
         idBoard: board.id,
@@ -72,7 +72,7 @@ describe('POST /labels', () => {
     expect(JSON.stringify(response.data)).toMatch(/invalid|color/i);
   });
 
-  it('Should create a label with the boundary name length (LBL-09)', async () => {
+  it('[suite:boundary] Should create a label with the boundary name length (LBL-09)', async () => {
     const label = await labelContext.createTrackedLabel(
       'L'.repeat(LABEL_NAME_LIMIT)
     );
@@ -82,7 +82,7 @@ describe('POST /labels', () => {
   });
 });
 
-describe('GET /labels', () => {
+describe('[type:integration][area:labels][importance:high][suite:regression][suite:crud] GET /labels', () => {
   it('Should return an existing label by ID (LBL-02)', async () => {
     const label = await labelContext.createTrackedLabel(`LBL02-${RUN_ID}`);
     const response = await trelloClient.get(`/labels/${label.id}`);
@@ -107,7 +107,7 @@ describe('GET /labels', () => {
     expect(response.data).not.toHaveProperty('idBoard');
   });
 
-  it('Should report a missing label ID (LBL-06)', async () => {
+  it('[suite:negative] Should report a missing label ID (LBL-06)', async () => {
     const response = await trelloClient.get(
       `/labels/${MISSING_LABEL_ID}`,
       ACCEPT_ANY_STATUS
@@ -120,7 +120,7 @@ describe('GET /labels', () => {
   });
 });
 
-describe('PUT /labels', () => {
+describe('[type:integration][area:labels][importance:high][suite:regression][suite:crud] PUT /labels', () => {
   it('Should update the name and color of an existing label (LBL-03)', async () => {
     const label = await labelContext.createTrackedLabel(`LBL03-${RUN_ID}`);
     const response = await trelloClient.put(`/labels/${label.id}`, null, {
@@ -137,7 +137,7 @@ describe('PUT /labels', () => {
   });
 });
 
-describe('DELETE /labels', () => {
+describe('[type:integration][area:labels][importance:high][suite:regression][suite:crud] DELETE /labels', () => {
   it('Should delete an existing label and make it unavailable (LBL-05)', async () => {
     const label = await labelContext.createTrackedLabel(`LBL05-${RUN_ID}`);
     await labelContext.deleteTrackedLabel(label.id);
@@ -150,7 +150,7 @@ describe('DELETE /labels', () => {
   });
 });
 
-describe('Labels end-to-end lifecycle', () => {
+describe('[type:integration][area:labels][importance:high][suite:regression][suite:e2e][suite:lifecycle] Labels end-to-end lifecycle', () => {
   it('Should create, read, update, and delete a label (LBL-10)', async () => {
     const label = await labelContext.createTrackedLabel(`LBL10-${RUN_ID}`);
     const lookup = await trelloClient.get(`/labels/${label.id}`);

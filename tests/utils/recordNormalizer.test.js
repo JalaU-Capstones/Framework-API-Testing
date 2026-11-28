@@ -14,7 +14,7 @@ const VALID_RECORD = {
 const normalize = (raw, resource = 'checklists') =>
   normalizeRecord(raw, { dataset: 'unit', resource });
 
-describe('Record normalization', () => {
+describe('[type:unit][area:datasets][importance:medium][suite:regression] Record normalization', () => {
   it('Should produce the common record shape', () => {
     expect(normalize(VALID_RECORD)).toMatchObject({
       caseId: 'CHK-TEST-01',

@@ -47,7 +47,7 @@ beforeEach(() => {
   });
 });
 
-describe('Integration workspace isolation', () => {
+describe('[type:unit][area:config][importance:high][suite:regression] Integration workspace isolation', () => {
   it('Should validate only the configured accessible workspace', async () => {
     await expect(getConfiguredWorkspace()).resolves.toEqual(workspace);
     expect(trelloClient.get).toHaveBeenCalledWith('/organizations/workspace-1');
