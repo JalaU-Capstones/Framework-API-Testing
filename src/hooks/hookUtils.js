@@ -1,7 +1,17 @@
 const { createTestLogEntry, logTestEvent } = require('../utils/logger');
 const { testContext } = require('../context/testContext');
 const trelloClient = require('../api/trelloClient');
+const { recordCreated } = require('../utils/runLedger');
 const { retryTransientRequest } = require('../utils/retry');
+
+class OwnershipError extends Error {
+  constructor(type, id) {
+    super(
+      `Refusing to delete ${type} ${id}: it is not owned by this run (not registered or missing the run mark)`
+    );
+    this.name = 'OwnershipError';
+  }
+}
 
 function logHookEvent(level, event, hookName, details = {}) {
   logTestEvent(
@@ -57,18 +67,43 @@ async function cleanupResources(resourceIds, deleteResource, resourceName) {
   const failures = results.filter((result) => result.status === 'rejected');
 
   if (failures.length > 0) {
+    const failedIds = results
+      .map((result, index) => ({ result, id: ids[index] }))
+      .filter(({ result }) => result.status === 'rejected')
+      .map(({ id }) => id);
     throw new AggregateError(
       failures.map((failure) => failure.reason),
-      `${resourceName} cleanup failed for ${failures.length} of ${ids.length} resources`
+      `${resourceName} cleanup failed for ${failures.length} of ${ids.length} resources (IDs: ${failedIds.join(', ')})`
     );
   }
 
   return results.map((result) => result.value);
 }
 
-// Records a created resource in the test context and returns the API payload.
-function trackCreated(type, data) {
-  testContext.track(type, data?.id);
+function assertOwned(type, id) {
+  if (!testContext.isOwned(type, id)) {
+    throw new OwnershipError(type, id);
+  }
+}
+
+// Same as cleanupResources, but every ID must be owned by this run before any
+// request is sent. Foreign IDs are reported as failures, never deleted.
+function cleanupOwnedResources(type, resourceIds, deleteResource, name) {
+  return cleanupResources(
+    resourceIds,
+    async (id) => {
+      assertOwned(type, id);
+      return deleteResource(id);
+    },
+    name
+  );
+}
+
+// Records a created resource (and the name it was created with) in the test
+// context and in the run ledger, then returns the API payload.
+function trackCreated(type, data, name) {
+  testContext.track(type, data?.id, { name });
+  recordCreated(type, data?.id, name);
   return data;
 }
 
@@ -93,6 +128,9 @@ async function deleteTrackedResource(type, id, path) {
 }
 
 module.exports = {
+  OwnershipError,
+  assertOwned,
+  cleanupOwnedResources,
   cleanupResources,
   deleteTrackedResource,
   releaseDeleted,
