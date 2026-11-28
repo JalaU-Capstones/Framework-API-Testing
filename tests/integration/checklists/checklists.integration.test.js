@@ -1,6 +1,6 @@
 const trelloClient = require('../../../src/api/trelloClient');
 const { buildChecklistPayload } = require('../../../src/utils/testDataFactory');
-const { cleanupBoards } = require('../../../src/hooks');
+const { cleanupOwnedBoards } = require('../../../src/hooks');
 const { HOOK_NAME, createChecklistFixture } = require('./checklistFixture');
 const { describeDatasets } = require('../datasetSuite');
 
@@ -18,7 +18,7 @@ const CHECKLIST_SCHEMA = expect.objectContaining({
   checkItems: expect.any(Array),
 });
 
-const cleanupFixture = (fx) => fx && cleanupBoards([fx.board.id]);
+const cleanupFixture = (fx) => fx && cleanupOwnedBoards([fx.board.id]);
 const expectJson = (res) =>
   expect(res.headers['content-type']).toEqual(
     expect.stringContaining('application/json')
