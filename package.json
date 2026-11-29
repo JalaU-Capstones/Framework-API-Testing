@@ -14,6 +14,8 @@
     "test:integration:filter": "node scripts/runTaggedTests.js --type integration",
     "test:coverage": "jest --runInBand --coverage",
     "test:allure": "jest --runInBand -c jest.allure.config.js",
+    "test:integration:allure": "jest --runInBand -c jest.integration.config.js --testEnvironment=allure-jest/node --testEnvironmentOptions='{\"resultsDir\":\"reports/incoming/local\"}'",
+    "integration:capture": "pnpm test:integration:allure; node scripts/writeIntegrationManifest.js",
     "report:build": "node scripts/buildAllureReport.js",
     "report:open": "allure open public",
     "lint": "eslint . && node scripts/checkTestStructure.js",
