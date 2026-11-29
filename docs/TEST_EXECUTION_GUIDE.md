@@ -209,3 +209,6 @@ it does not merge Jest suite totals. Use the generated run logs and reports for
 test outcomes and cleanup evidence, and retain those alongside the matching
 coverage artifacts when sharing a run. Coverage files and logs are disposable
 and ignored by Git. No live result is claimed until an authorized run succeeds.
+The Jest run report records test, runtime, and snapshot outcomes at reporter
+completion; it does not replace the runner exit code or the separate workspace
+cleanup verification. Check all three before claiming a successful live run.
