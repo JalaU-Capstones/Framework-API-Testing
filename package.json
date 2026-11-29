@@ -10,6 +10,7 @@
     "test:filter": "node scripts/runTaggedTests.js",
     "test:integration": "node scripts/runIntegration.js",
     "test:integration:coverage": "JEST_INTEGRATION_COVERAGE=1 node scripts/runIntegration.js",
+    "coverage:combine": "node scripts/combineCoverage.js",
     "test:integration:filter": "node scripts/runTaggedTests.js --type integration",
     "test:coverage": "jest --runInBand --coverage",
     "lint": "eslint . && node scripts/checkTestStructure.js",

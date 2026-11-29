@@ -19,4 +19,16 @@ function writeCombinedCoverage(unitFile, integrationFile, outputFile) {
   return report;
 }
 
+if (require.main === module) {
+  const root = path.resolve(__dirname, '..', 'coverage');
+  const report = writeCombinedCoverage(
+    path.join(root, 'coverage-final.json'),
+    path.join(root, 'integration', 'coverage-final.json'),
+    path.join(root, 'combined', 'coverage-summary.json')
+  );
+  process.stdout.write(
+    `Unit ${report.unit.lines.pct}% | Integration ${report.integration.lines.pct}% | Combined ${report.combined.lines.pct}% lines\n`
+  );
+}
+
 module.exports = { writeCombinedCoverage };
