@@ -4,6 +4,7 @@ stages:
   - install
   - quality
   - test
+  - deploy
 
 variables:
   COREPACK_HOME: '$CI_PROJECT_DIR/.corepack'
