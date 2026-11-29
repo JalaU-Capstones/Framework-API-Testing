@@ -17,7 +17,7 @@ A local report UI must exist before anything is published. Integration results
 are produced outside CI, because runners are limited and live suites need
 Trello credentials, yet they must still reach the published report.
 
-The [execution reporting spike](SPIKE-EXECUTION-REPORTING.md) compared
+The [execution reporting spike](SPIKE_EXECUTION_REPORTING.md) compared
 xunit-viewer, Allure Report 3, MkDocs and junit2html against those needs, and
 tested the two leading candidates against the repository's own output.
 
