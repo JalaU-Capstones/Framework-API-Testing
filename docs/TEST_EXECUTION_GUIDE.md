@@ -176,13 +176,9 @@ make check
 and offline unit coverage. Live integration tests remain opt-in in local runs
 and standard CI pipelines.
 
-## Week 5 unit and integration coverage
+## Unit and integration coverage
 
-The Week 5 baseline on `origin/laboratory5` passed 25 offline suites and 154
-tests, but `src/utils/datasets/datasetCase.js` showed 0% unit coverage. This
-module drives live dataset cases, so the unit-only percentage cannot describe
-its API execution. The coverage workflow keeps the two test types separate and
-combines their source counters only after both runs finish.
+Run both test types before generating a combined coverage report:
 
 ```sh
 pnpm test:coverage
@@ -190,25 +186,13 @@ pnpm test:integration:coverage
 pnpm coverage:combine
 ```
 
-The first command is deterministic and offline. The second is an explicitly
-opt-in live run: it requires `TRELLO_API_KEY`, `TRELLO_TOKEN`, and
-`TRELLO_WORKSPACE_ID` for an authorized test workspace. It uses the safe
-integration runner, including its preflight and final cleanup verification.
-Do not run it in CI or invoke Jest directly for live coverage. The third
-command fails if either coverage input is missing; run both inputs freshly
-before combining, rather than reusing a previous live artifact.
+`test:integration:coverage` uses the live runner's credential check, workspace
+preflight, and cleanup verification. It remains opt-in and is excluded from
+`make check` and standard CI. Run both coverage commands freshly before
+combining; the combiner rejects missing inputs but cannot detect stale data.
 
-| Output                                       | Meaning                                                   |
-| -------------------------------------------- | --------------------------------------------------------- |
-| `coverage/coverage-summary.json`             | Offline unit coverage                                     |
-| `coverage/integration/coverage-summary.json` | Live integration/API coverage                             |
-| `coverage/combined/coverage-summary.json`    | Unit, integration, and merged counters in one JSON report |
-
-The combined report counts source statements, branches, functions, and lines;
-it does not merge Jest suite totals. Use the generated run logs and reports for
-test outcomes and cleanup evidence, and retain those alongside the matching
-coverage artifacts when sharing a run. Coverage files and logs are disposable
-and ignored by Git. No live result is claimed until an authorized run succeeds.
-The Jest run report records test, runtime, and snapshot outcomes at reporter
-completion; it does not replace the runner exit code or the separate workspace
-cleanup verification. Check all three before claiming a successful live run.
+| Output                                       | Coverage                        |
+| -------------------------------------------- | ------------------------------- |
+| `coverage/coverage-summary.json`             | Unit                            |
+| `coverage/integration/coverage-summary.json` | Live integration/API            |
+| `coverage/combined/coverage-summary.json`    | Unit, integration, and combined |
