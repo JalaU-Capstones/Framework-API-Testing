@@ -11,10 +11,12 @@ function writeCombinedCoverage(unitFile, integrationFile, outputFile) {
   const integration = createCoverageMap(
     JSON.parse(fs.readFileSync(integrationFile, 'utf8'))
   );
+  const unitSummary = unit.getCoverageSummary().toJSON();
+  const integrationSummary = integration.getCoverageSummary().toJSON();
   const combined = combineCoverage(unit.toJSON(), integration.toJSON());
   const report = {
-    unit: unit.getCoverageSummary().toJSON(),
-    integration: integration.getCoverageSummary().toJSON(),
+    unit: unitSummary,
+    integration: integrationSummary,
     combined: combined.getCoverageSummary().toJSON(),
   };
   fs.mkdirSync(path.dirname(outputFile), { recursive: true });

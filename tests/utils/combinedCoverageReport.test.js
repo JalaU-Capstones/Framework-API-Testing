@@ -19,12 +19,12 @@ describe('[type:unit][area:utils][importance:high][suite:regression] Combined co
     coverage.data.statementMap = {
       0: { start: { line: 1, column: 0 }, end: { line: 1, column: 1 } },
     };
-    coverage.data.s = { 0: 1 };
+    coverage.data.s = { 0: 0 };
     const unit = path.join(directory, 'unit.json');
     const integration = path.join(directory, 'integration.json');
     const output = path.join(directory, 'combined.json');
     fs.writeFileSync(unit, JSON.stringify({ [file]: coverage.toJSON() }));
-    coverage.data.s = { 0: 0 };
+    coverage.data.s = { 0: 1 };
     fs.writeFileSync(
       integration,
       JSON.stringify({ [file]: coverage.toJSON() })
@@ -32,8 +32,8 @@ describe('[type:unit][area:utils][importance:high][suite:regression] Combined co
 
     const report = writeCombinedCoverage(unit, integration, output);
 
-    expect(report.unit.statements.pct).toBe(100);
-    expect(report.integration.statements.pct).toBe(0);
+    expect(report.unit.statements.pct).toBe(0);
+    expect(report.integration.statements.pct).toBe(100);
     expect(report.combined.statements.pct).toBe(100);
     expect(JSON.parse(fs.readFileSync(output, 'utf8'))).toEqual(report);
   });
