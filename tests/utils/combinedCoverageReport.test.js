@@ -37,4 +37,14 @@ describe('[type:unit][area:utils][importance:high][suite:regression] Combined co
     expect(report.combined.statements.pct).toBe(100);
     expect(JSON.parse(fs.readFileSync(output, 'utf8'))).toEqual(report);
   });
+
+  it('rejects a unit-only report instead of presenting it as combined', () => {
+    expect(() =>
+      writeCombinedCoverage(
+        path.join(directory, 'unit.json'),
+        path.join(directory, 'missing-integration.json'),
+        path.join(directory, 'combined.json')
+      )
+    ).toThrow('Both unit and integration coverage files are required');
+  });
 });

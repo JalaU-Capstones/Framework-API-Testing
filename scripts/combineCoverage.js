@@ -4,6 +4,9 @@ const { createCoverageMap } = require('istanbul-lib-coverage');
 const { combineCoverage } = require('../src/utils/coverageCombiner');
 
 function writeCombinedCoverage(unitFile, integrationFile, outputFile) {
+  if (!fs.existsSync(unitFile) || !fs.existsSync(integrationFile)) {
+    throw new Error('Both unit and integration coverage files are required');
+  }
   const unit = createCoverageMap(JSON.parse(fs.readFileSync(unitFile, 'utf8')));
   const integration = createCoverageMap(
     JSON.parse(fs.readFileSync(integrationFile, 'utf8'))
