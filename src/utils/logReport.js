@@ -74,8 +74,15 @@ function mergeWorkerLogs(workerDirectory, outputPath) {
   return entries;
 }
 
+// Only test and suite outcomes are run failures. Operational events such as
+// request.failed or hook.failed also end in .failed, but a test that asserts
+// an error path logs them while still passing.
+const FAILURE_EVENTS = Object.freeze(['test.failed', 'suite.failed']);
+
 function groupFailures(entries) {
-  const failures = entries.filter((entry) => entry.event.endsWith('.failed'));
+  const failures = entries.filter((entry) =>
+    FAILURE_EVENTS.includes(entry.event)
+  );
   const byEvent = {};
   const byTestCaseId = {};
 
