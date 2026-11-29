@@ -12,7 +12,7 @@ const {
 } = require('./boardAssertions');
 const trelloClient = require('../../../src/api/trelloClient');
 const {
-  cleanupBoards,
+  cleanupOwnedBoards,
   createTestBoard,
   createTestList,
 } = require('../../../src/hooks');
@@ -28,7 +28,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     beforeAll(async () => {
       response = await trelloClient.post('/boards', null, ACCEPT_ANY_STATUS);
     });
-    afterAll(() => cleanupBoards([response?.data?.id]));
+    afterAll(() => cleanupOwnedBoards([response?.data?.id]));
     it('Should return status 400 when the board name is missing', () => {
       expect(response.status).toBe(400);
       expect(String(response.data)).not.toBe('');
@@ -47,7 +47,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       });
     });
 
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
 
     it('Should return status 200 and JSON when a valid list name is provided', () => {
       expectSuccess(response, LIST_SCHEMA);
@@ -70,7 +70,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       response = await createBoardInWorkspace(name);
     });
 
-    afterAll(() => cleanupBoards([response?.data?.id]));
+    afterAll(() => cleanupOwnedBoards([response?.data?.id]));
 
     it('Should return a valid open board when valid data is provided', () => {
       expectSuccess(response);
@@ -107,7 +107,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
         ...ACCEPT_ANY_STATUS,
       });
     });
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
     it('Should deny access when a private board is requested without credentials', () => {
       expect([401, 404]).toContain(response.status);
       expect(response.data).not.toEqual(BOARD_SCHEMA);
@@ -125,7 +125,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       response = await trelloClient.get(`/boards/${board.id}/lists`);
     });
 
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
 
     it('Should return status 200 and JSON when board lists are requested', () => {
       expectSuccess(response, expect.any(Array));
@@ -152,7 +152,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       response = await trelloClient.get(`/boards/${board.id}`);
     });
 
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
 
     it('Should return the original board when its ID exists', () => {
       expectSuccess(response);
@@ -201,7 +201,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       deleted = response.status === 200;
       lookup = await trelloClient.get(`/boards/${board.id}`, ACCEPT_ANY_STATUS);
     });
-    afterAll(() => cleanupBoards(deleted ? [] : [board && board.id]));
+    afterAll(() => cleanupOwnedBoards(deleted ? [] : [board && board.id]));
     it('Should return status 200 and JSON when an existing board is deleted', () => {
       expect(response.status).toBe(200);
       expectJson(response);
@@ -230,7 +230,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       persisted = await trelloClient.get(`/boards/${board.id}`);
     });
 
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
 
     it('Should return status 200 and JSON when new board values are sent', () => {
       expectSuccess(response);

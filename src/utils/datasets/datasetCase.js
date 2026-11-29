@@ -1,6 +1,7 @@
 const trelloClient = require('../../api/trelloClient');
 const configuration = require('../../config/configuration');
 const { testContext } = require('../../context/testContext');
+const { trackCreated } = require('../../hooks/hookUtils');
 const {
   createTestChecklist,
   createTestLabel,
@@ -17,9 +18,17 @@ const post = (url, payload) =>
 const getData = async (url) => (await trelloClient.get(url)).data;
 const created = (response) => response.status === 200 && response.data?.id;
 
-// Precondition boards start with "SQE3 DDT-" so a leaked one is easy to spot.
+// Precondition boards start with "SQE3 DDT-" and carry the run mark.
 const boardName = (record) =>
-  testContext.uniqueName(`SQE3 DDT-${record.caseId}`);
+  testContext.ownedName(`SQE3 DDT-${record.caseId}`);
+// Boards are the only workspace-level resource, so their name must carry the
+// run mark. Other types are scoped by their board and stay untouched: the
+// boundary cases depend on exact lengths (e.g. a card name of 16384 chars).
+function withOwnedName(resource, payload) {
+  return resource === 'boards' && typeof payload.name === 'string'
+    ? { ...payload, name: testContext.markName(payload.name) }
+    : payload;
+}
 const workspaceId = () => configuration.trelloWorkspaceId;
 
 async function prepareCard(record) {
@@ -119,11 +128,15 @@ async function runDatasetCase(record) {
   testContext.begin({ datasetId: `${record.dataset}/${record.caseId}` });
 
   const variables = await operation.prepare(record);
-  const payload = resolvePayload(record.payload, variables);
+  const payload = withOwnedName(
+    record.resource,
+    resolvePayload(record.payload, variables)
+  );
   const response = await operation.execute(payload);
   // Track what the POST created so cleanupTrackedResources deletes it.
   if (created(response) && record.resource !== 'checkItems') {
-    testContext.track(record.resource, response.data.id);
+    const name = record.resource === 'boards' ? payload.name : undefined;
+    trackCreated(record.resource, response.data, name);
   }
   const related = await operation.inspect({ variables, response });
 

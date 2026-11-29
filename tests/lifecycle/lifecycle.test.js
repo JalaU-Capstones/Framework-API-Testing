@@ -148,7 +148,7 @@ describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:c
     expect(trelloClient.post).toHaveBeenCalledWith(
       `/boards/${board.id}/lists`,
       null,
-      { params: { name: 'Lista QA' } }
+      { params: { name: expect.stringContaining('Lista QA') } }
     );
     expect(testContext.getResources('lists')).toEqual([list.id]);
   });

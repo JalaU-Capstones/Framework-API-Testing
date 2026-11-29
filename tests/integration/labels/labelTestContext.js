@@ -1,5 +1,5 @@
 function createLabelTestContext({
-  cleanupBoards,
+  cleanupOwnedBoards,
   cleanupLabels,
   createTestBoard,
   createTestLabel,
@@ -53,7 +53,7 @@ function createLabelTestContext({
 
       if (board) {
         try {
-          await cleanupBoards([board.id]);
+          await cleanupOwnedBoards([board.id]);
         } catch (error) {
           failures.push(error);
         }

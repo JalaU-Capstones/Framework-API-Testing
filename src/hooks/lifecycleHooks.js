@@ -1,5 +1,5 @@
 const { testContext } = require('../context/testContext');
-const { cleanupResources, executeHook } = require('./hookUtils');
+const { cleanupOwnedResources, executeHook } = require('./hookUtils');
 const { deleteTestBoard } = require('./boardHooks');
 const { deleteTestCard } = require('./cardHooks');
 const { deleteTestChecklist } = require('./checklistHooks');
@@ -13,36 +13,31 @@ const CLEANUP_STEPS = [
   ['boards', deleteTestBoard, 'Board'],
 ];
 
-// A resource already removed (by the test or by its parent) is not a failure.
-function ignoreMissing(type, deleteResource) {
-  return async (id) => {
-    try {
-      return await deleteResource(id);
-    } catch (error) {
-      if (error.response?.status === 404) {
-        testContext.untrack(type, id);
-        return null;
-      }
-      throw error;
-    }
-  };
-}
-
 function beginTestCase({ datasetId } = {}) {
   return testContext.begin({ datasetId });
 }
 
+// Resources still registered after every step ran: deletions that failed or
+// were refused because the run does not own them.
+function pendingResources() {
+  return CLEANUP_STEPS.flatMap(([type]) =>
+    testContext.getResources(type).map((id) => `${type}:${id}`)
+  );
+}
+
 // Postcondition: delete everything the case created, then reset the context.
-// Every step runs even when an earlier one fails; failures are aggregated.
+// Only owned resources are deleted. Every step runs even when an earlier one
+// fails; failures are aggregated and always rejected, naming the IDs left.
 function cleanupTrackedResources() {
   return executeHook('cleanupTrackedResources', async () => {
     const failures = [];
 
     for (const [type, deleteResource, name] of CLEANUP_STEPS) {
       try {
-        await cleanupResources(
+        await cleanupOwnedResources(
+          type,
           testContext.getResources(type),
-          ignoreMissing(type, deleteResource),
+          deleteResource,
           name
         );
       } catch (error) {
@@ -50,10 +45,14 @@ function cleanupTrackedResources() {
       }
     }
 
+    const notDeleted = pendingResources();
     testContext.reset();
 
     if (failures.length > 0) {
-      throw new AggregateError(failures, 'Tracked resource cleanup failed');
+      throw new AggregateError(
+        failures,
+        `Tracked resource cleanup failed; not deleted: ${notDeleted.join(', ') || 'none'}`
+      );
     }
   });
 }

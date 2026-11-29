@@ -1,5 +1,6 @@
 const trelloClient = require('../api/trelloClient');
 const { buildCardPayload } = require('../utils/testDataFactory');
+const { testContext } = require('../context/testContext');
 const {
   cleanupResources,
   deleteTrackedResource,
@@ -23,15 +24,16 @@ function createTestCard({
       throw new TypeError('idLabels must be an array');
     }
 
+    const markedName = testContext.markName(name);
     const payload = buildCardPayload({
-      name,
+      name: markedName,
       idList: listId,
       description,
       idLabels,
     });
     return trelloClient
       .post('/cards', null, { params: payload })
-      .then(({ data }) => trackCreated('cards', data));
+      .then(({ data }) => trackCreated('cards', data, markedName));
   });
 }
 

@@ -1,4 +1,4 @@
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 
 // Deletion order: children first, so parents never orphan them.
 // Lists are tracked but have no DELETE endpoint; deleting the board removes them.
@@ -10,6 +10,22 @@ const RESOURCE_TYPES = Object.freeze([
   'boards',
 ]);
 
+// Boards are the only workspace-level resource, so a board must prove its
+// provenance through the run mark in its name. Other types are checked only
+// when a name was recorded for them (their parent board scopes them).
+const MARK_REQUIRED_TYPES = Object.freeze(['boards']);
+// Types whose hooks add the run mark to the name they send. Checklists and
+// labels record their name unmarked, so the mark cannot be demanded of them.
+const MARKED_TYPES = Object.freeze(['boards', 'lists', 'cards']);
+
+// One execution ID per run: the runner's ID when present, otherwise one per
+// process. The mark is a hash of it, so it is short and still unique.
+const EXECUTION_ID = process.env.JEST_LOG_RUN_ID || randomUUID();
+const RUN_MARK = `[run:${createHash('sha256')
+  .update(EXECUTION_ID)
+  .digest('hex')
+  .slice(0, 8)}]`;
+
 function emptyResources() {
   return Object.fromEntries(RESOURCE_TYPES.map((type) => [type, []]));
 }
@@ -20,14 +36,21 @@ function assertType(type) {
   }
 }
 
+const ownerKey = (type, id) => `${type}:${id}`;
+
 // Module-scoped state: not reachable from outside this file.
-const state = { runId: null, datasetId: null, resources: emptyResources() };
+const state = {
+  runId: null,
+  datasetId: null,
+  resources: emptyResources(),
+  names: new Map(),
+};
 let instance = null;
 
 /**
- * Singleton holding the mutable, test-scoped state: run identity, dataset
- * identity and the IDs of every resource created through the hooks.
- * It stores data only; it never calls the API and never asserts.
+ * Singleton holding the mutable, test-scoped state: case identity, dataset
+ * identity, the IDs of every resource created through the hooks and the name
+ * each one was created with. It stores data only; it never calls the API.
  */
 class TestContext {
   static getInstance() {
@@ -45,6 +68,11 @@ class TestContext {
     return state.datasetId;
   }
 
+  // Stable for the whole execution, so it is safe to read while Jest collects.
+  get runMark() {
+    return RUN_MARK;
+  }
+
   begin({ datasetId = 'default' } = {}) {
     this.reset();
     state.runId = randomUUID();
@@ -56,6 +84,7 @@ class TestContext {
     state.runId = null;
     state.datasetId = null;
     state.resources = emptyResources();
+    state.names = new Map();
   }
 
   uniqueName(prefix) {
@@ -63,16 +92,46 @@ class TestContext {
     return `${prefix} ${suffix}`;
   }
 
-  track(type, id) {
+  ownedName(prefix) {
+    return `${prefix} ${RUN_MARK}`;
+  }
+
+  markName(name) {
+    if (typeof name !== 'string' || !name.trim() || name.includes(RUN_MARK)) {
+      return name;
+    }
+    return `${name} ${RUN_MARK}`;
+  }
+
+  track(type, id, { name } = {}) {
     assertType(type);
-    if (typeof id === 'string' && id && !state.resources[type].includes(id)) {
-      state.resources[type].push(id);
+    if (typeof id !== 'string' || !id || state.resources[type].includes(id)) {
+      return;
+    }
+    state.resources[type].push(id);
+    if (typeof name === 'string') {
+      state.names.set(ownerKey(type, id), name);
     }
   }
 
   untrack(type, id) {
     assertType(type);
     state.resources[type] = state.resources[type].filter((item) => item !== id);
+    state.names.delete(ownerKey(type, id));
+  }
+
+  // Ownership = registered in this case AND, for types whose hooks mark the
+  // name, carrying this execution's mark.
+  isOwned(type, id) {
+    assertType(type);
+    if (state.runId === null || !state.resources[type].includes(id)) {
+      return false;
+    }
+    const name = state.names.get(ownerKey(type, id));
+    if (name === undefined) {
+      return !MARK_REQUIRED_TYPES.includes(type);
+    }
+    return !MARKED_TYPES.includes(type) || name.includes(RUN_MARK);
   }
 
   getResources(type) {
