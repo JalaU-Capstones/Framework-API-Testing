@@ -85,17 +85,27 @@ class JestLogReporter {
       Number(process.env.JEST_LOG_STARTED_AT) ||
       results.startTime ||
       Date.now();
+    const failed = Boolean(
+      results.runExecError ||
+      results.snapshot?.failure ||
+      results.numFailedTests > 0 ||
+      results.numRuntimeErrorTestSuites > 0 ||
+      results.testResults.some(
+        (suite) => suite.testExecError || suite.numFailingTests > 0
+      )
+    );
+    const status = results.wasInterrupted
+      ? 'interrupted'
+      : failed
+        ? 'failed'
+        : 'passed';
     emit(
       createTestLogEntry({
-        level: results.success ? 'info' : 'error',
+        level: status === 'passed' ? 'info' : 'error',
         event: 'run.completed',
         testCaseId: 'jest',
         details: {
-          status: results.wasInterrupted
-            ? 'interrupted'
-            : results.success
-              ? 'passed'
-              : 'failed',
+          status,
           durationMs: Math.max(0, Date.now() - startTime),
         },
       })
