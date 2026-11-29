@@ -90,9 +90,6 @@ offline_unit_tests:
 
 pages:
   stage: deploy
-  needs:
-    - job: offline_unit_tests
-      artifacts: false
   cache:
     key:
       files:
