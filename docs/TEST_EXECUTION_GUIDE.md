@@ -175,3 +175,24 @@ make check
 `make check` runs formatting, lint and test-structure validation, line limits,
 and offline unit coverage. Live integration tests remain opt-in in local runs
 and standard CI pipelines.
+
+## Unit and integration coverage
+
+Run both test types before generating a combined coverage report:
+
+```sh
+pnpm test:coverage
+pnpm test:integration:coverage
+pnpm coverage:combine
+```
+
+`test:integration:coverage` uses the live runner's credential check, workspace
+preflight, and cleanup verification. It remains opt-in and is excluded from
+`make check` and standard CI. Run both coverage commands freshly before
+combining; the combiner rejects missing inputs but cannot detect stale data.
+
+| Output                                       | Coverage                        |
+| -------------------------------------------- | ------------------------------- |
+| `coverage/coverage-summary.json`             | Unit                            |
+| `coverage/integration/coverage-summary.json` | Live integration/API            |
+| `coverage/combined/coverage-summary.json`    | Unit, integration, and combined |

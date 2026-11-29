@@ -102,6 +102,41 @@ describe('[type:unit][area:logging][importance:low][suite:regression] Persistent
     expect(fs.readFileSync(logPath, 'utf8').trim().split('\n')).toHaveLength(5);
   });
 
+  it('reports a passing run before Jest finalizes results.success', async () => {
+    const setup = require('../../src/utils/jestLogSetup');
+    const jestLogReporter = require('../../src/utils/jestLogReporter');
+    await setup();
+
+    new jestLogReporter().onRunComplete(new Set(), {
+      success: false,
+      wasInterrupted: false,
+      numFailedTests: 0,
+      numRuntimeErrorTestSuites: 0,
+      snapshot: { failure: false },
+      testResults: [
+        {
+          testFilePath: path.join(process.cwd(), 'tests/passing.test.js'),
+          testExecError: null,
+          numTotalTests: 1,
+          numPassingTests: 1,
+          numFailingTests: 0,
+          numPendingTests: 0,
+          testResults: [
+            { status: 'passed', ancestorTitles: [], title: 'passes' },
+          ],
+        },
+      ],
+    });
+
+    const reportPath = path.join(
+      process.env.TEST_REPORT_DIRECTORY,
+      `${process.env.JEST_LOG_RUN_ID}.json`
+    );
+    expect(JSON.parse(fs.readFileSync(reportPath, 'utf8')).status).toBe(
+      'passed'
+    );
+  });
+
   it('accepts supported configuration values and rejects invalid retention', () => {
     jest.resetModules();
     process.env.TEST_LOG_MAX_AGE_DAYS = '7';
