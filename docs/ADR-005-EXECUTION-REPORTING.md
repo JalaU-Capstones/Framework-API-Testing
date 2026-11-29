@@ -38,13 +38,13 @@ Leave `jest.config.js` unchanged. Add `jest.allure.config.js`, which extends
 it and overrides only the environment:
 
 ```js
-const base = require("./jest.config");
+const base = require('./jest.config');
 
 module.exports = {
   ...base,
   collectCoverage: false,
-  testEnvironment: "allure-jest/node",
-  testEnvironmentOptions: { resultsDir: "allure-results" },
+  testEnvironment: 'allure-jest/node',
+  testEnvironmentOptions: { resultsDir: 'allure-results' },
 };
 ```
 
