@@ -12,6 +12,7 @@
     "test:integration:coverage": "JEST_INTEGRATION_COVERAGE=1 node scripts/runIntegration.js",
     "coverage:combine": "node scripts/combineCoverage.js",
     "test:integration:filter": "node scripts/runTaggedTests.js --type integration",
+    "test:allure": "jest --runInBand -c jest.allure.config.js",
     "test:coverage": "jest --runInBand --coverage",
     "lint": "eslint . && node scripts/checkTestStructure.js",
     "check:lines": "node scripts/check-file-lines.js",
@@ -38,6 +39,8 @@
     "dotenv": "^18.0.10"
   },
   "devDependencies": {
+    "allure": "^3.33.0",
+    "allure-jest": "^3.15.0",
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-check-file": "2.8.0",
