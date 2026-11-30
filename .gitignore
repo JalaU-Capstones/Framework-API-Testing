@@ -3,9 +3,8 @@ node_modules/
 coverage/
 .DS_Store
 .pnpm-store/
-reports/
-reports/logs/
-reports/summary/
+reports/*
+!reports/incoming/
 .idea/
 allure-results/
 allure-report/
