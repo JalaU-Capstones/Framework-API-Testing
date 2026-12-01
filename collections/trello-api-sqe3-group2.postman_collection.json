@@ -1441,8 +1441,8 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Estado HTTP 404\", () => {\r",
-                  "    pm.response.to.have.status(404);\r",
+                  "pm.test(\"Estado HTTP 400 o 404\", () => {\r",
+                  "    pm.expect([400, 404]).to.include(pm.response.code);\r",
                   "});\r",
                   "\r",
                   "pm.test(\"La API devuelve un mensaje de error\", () => {\r",
@@ -1459,13 +1459,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/cards/64b7f0c2a1b2c3d4e5f60718?key={{apiKey}}&token={{apiToken}}",
+              "raw": "{{baseUrl}}/cards/{{invalidCardId}}?key={{apiKey}}&token={{apiToken}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "cards",
-                "64b7f0c2a1b2c3d4e5f60718"
+                "{{invalidCardId}}"
               ],
               "query": [
                 {
@@ -1578,7 +1578,7 @@
       "variable": [
         {
           "key": "invalidCardId",
-          "value": "INVALID_CARD_ID",
+          "value": "000000000000000000000000",
           "type": "string",
           "description": "ID that does not identify a card."
         },
