@@ -16,7 +16,7 @@ function createTestLabel({ name, boardId, color = 'green' } = {}) {
     const payload = buildLabelPayload({ name, idBoard: boardId, color });
     return trelloClient
       .post('/labels', null, { params: payload })
-      .then(({ data }) => trackCreated('labels', data, name));
+      .then(({ data }) => trackCreated('labels', data, name, boardId));
   });
 }
 

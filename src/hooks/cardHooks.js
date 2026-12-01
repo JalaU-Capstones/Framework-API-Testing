@@ -33,7 +33,7 @@ function createTestCard({
     });
     return trelloClient
       .post('/cards', null, { params: payload })
-      .then(({ data }) => trackCreated('cards', data, markedName));
+      .then(({ data }) => trackCreated('cards', data, markedName, listId));
   });
 }
 
