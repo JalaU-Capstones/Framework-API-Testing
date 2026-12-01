@@ -157,9 +157,11 @@ Trade-offs:
   watching as history accumulates.
 - Committed integration results add repository noise and depend on a manual
   step by whoever runs the live suite.
-- Suites without tags are invisible to every filter. Two tests in
-  `tests/utils/logger.test.js` are currently in that state, and
-  `scripts/checkTestStructure.js` does not enforce the convention.
+- Suites without tags are invisible to every filter. The logger suite and
+  generated integration dataset suites were untagged in earlier runs and have
+  since been tagged;
+  `scripts/checkTestStructure.js` still does not enforce the convention, so a
+  future untagged suite could regress without a structural-check failure.
 - Pages sites on GitLab.com are publicly readable unless Pages Access Control
   is enabled. The report must never contain credentials, workspace identifiers
   or live response bodies.

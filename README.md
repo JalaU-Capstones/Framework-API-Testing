@@ -55,6 +55,9 @@ credentials.
 | `pnpm format` / `make format`      | Format project files with Prettier                 |
 | `pnpm format:check`                | Check formatting without modifying files           |
 | `make check`                       | Check formatting, lint, line limits and tests      |
+| `pnpm test:allure`                 | Run offline tests and write Allure results         |
+| `pnpm report:build`                | Build a local Allure report in `public/`           |
+| `pnpm report:open`                 | Open the generated report locally                  |
 | `make help`                        | List Make targets                                  |
 
 ## Docker
@@ -103,6 +106,7 @@ Architecture and team references:
 - [Test Organization and Naming Conventions](docs/TEST_ORGANIZATION_AND_NAMING_CONVENTIONS.md)
 - [Test Execution Guide](docs/TEST_EXECUTION_GUIDE.md)
 - [Commit Conventions](docs/COMMIT_CONVENTIONS.md)
+- [Execution Reporting (ADR-005)](docs/ADR-005-EXECUTION-REPORTING.md)
 - [Framework Hooks Guide](docs/FRAMEWORK_HOOKS_GUIDE.md)
 - [Branching Strategy](docs/BRANCHING_STRATEGY.md)
 
