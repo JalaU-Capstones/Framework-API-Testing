@@ -64,7 +64,10 @@ function deleteTestBoard(boardId) {
       'boards',
       boardId,
       `/boards/${encodeURIComponent(boardId)}`
-    );
+    ).then((data) => {
+      testContext.untrackChildren('lists', boardId);
+      return data;
+    });
   });
 }
 

@@ -16,7 +16,7 @@ function createTestList({ boardId, name } = {}) {
       .post(`/boards/${encodeURIComponent(boardId)}/lists`, null, {
         params: { name: markedName },
       })
-      .then(({ data }) => trackCreated('lists', data, markedName));
+      .then(({ data }) => trackCreated('lists', data, markedName, boardId));
   });
 }
 
