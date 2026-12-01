@@ -26,4 +26,40 @@ function expectSuccess(response, schema = BOARD_SCHEMA) {
   expect(response.data).toEqual(schema);
 }
 
-module.exports = { BOARD_SCHEMA, LIST_SCHEMA, expectJson, expectSuccess };
+function expectRunOwnedBoard(response, expected) {
+  expectSuccess(response);
+  expect(response.data).toMatchObject(expected);
+  expect(response.data.name).toMatch(/\[run:[0-9a-f]{8}\]$/);
+}
+
+function expectBoardLifecycle(result, name, workspaceId) {
+  const { id, name: createdName } = result.created.data;
+
+  for (const response of [result.created, result.retrieved]) {
+    expectRunOwnedBoard(response, { id, name: createdName, closed: false });
+  }
+
+  expect(result.created.data.idOrganization).toBe(workspaceId);
+
+  for (const response of [result.updated, result.persisted]) {
+    expectSuccess(response);
+    expect(response.data).toMatchObject({
+      id,
+      name: `${name} updated`,
+      desc: 'E2E updated description',
+    });
+  }
+
+  expect(result.removed.status).toBe(200);
+  expectJson(result.removed);
+  expect(result.missing.status).toBe(404);
+}
+
+module.exports = {
+  BOARD_SCHEMA,
+  LIST_SCHEMA,
+  expectBoardLifecycle,
+  expectJson,
+  expectRunOwnedBoard,
+  expectSuccess,
+};

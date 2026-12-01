@@ -6,15 +6,16 @@ const { buildBoardPayload } = require('../../../src/utils/testDataFactory');
 const { testContext } = require('../../../src/context/testContext');
 
 function createBoardInWorkspace(name) {
+  const markedName = testContext.markName(name);
   return trelloClient
     .post('/boards', null, {
       params: {
-        ...buildBoardPayload({ name }),
+        ...buildBoardPayload({ name: markedName }),
         idOrganization: configuration.trelloWorkspaceId,
       },
     })
     .then((response) => {
-      trackCreated('boards', response.data, name);
+      trackCreated('boards', response.data, markedName);
       return response;
     });
 }
