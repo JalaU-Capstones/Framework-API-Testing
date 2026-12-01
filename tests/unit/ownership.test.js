@@ -84,12 +84,27 @@ describe('[type:unit][area:context][importance:high][suite:regression] Run mark'
 describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:cleanup] Ownership-guarded cleanup', () => {
   it('Should delete only registry boards when the cleanup receives extra IDs', async () => {
     const board = await hooks.createTestBoard({ name: 'Owned board' });
+    trelloClient.get.mockResolvedValueOnce({
+      status: 200,
+      data: { id: 'foreign-board' },
+    });
 
     await expect(
       hooks.cleanupOwnedBoards([board.id, 'foreign-board'])
     ).rejects.toThrow('foreign-board');
 
     expect(deletedUrls()).toEqual([`/boards/${board.id}`]);
+  });
+
+  it('Should accept an already-deleted board without deleting it again', async () => {
+    const board = await hooks.createTestBoard({ name: 'Owned board' });
+    await hooks.cleanupTrackedResources();
+    const deleteCount = trelloClient.delete.mock.calls.length;
+    trelloClient.get.mockResolvedValueOnce({ status: 404 });
+
+    await hooks.cleanupOwnedBoards([board.id]);
+
+    expect(trelloClient.delete).toHaveBeenCalledTimes(deleteCount);
   });
 
   it('Should never send DELETE for a board registered without proof of ownership', async () => {
@@ -156,13 +171,19 @@ describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:c
     expect(deletedUrls()).toContain(`/boards/${board.id}`);
   });
 
-  it('Should reset the context even when a deletion fails', async () => {
+  it('Should retain failed resources so cleanup can retry them', async () => {
     const card = await hooks.createTestCard({ name: 'C', listId: 'l' });
     trelloClient.delete.mockRejectedValue(
       Object.assign(new Error('forbidden'), { response: { status: 403 } })
     );
 
     await expect(hooks.cleanupTrackedResources()).rejects.toThrow(card.id);
+
+    expect(testContext.snapshot().runId).not.toBeNull();
+    expect(testContext.getResources('cards')).toEqual([card.id]);
+
+    trelloClient.delete.mockResolvedValue({ data: { deleted: true } });
+    await hooks.cleanupTrackedResources();
 
     expect(testContext.snapshot().runId).toBeNull();
     expect(testContext.getResources('cards')).toEqual([]);

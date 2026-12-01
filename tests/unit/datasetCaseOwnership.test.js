@@ -15,7 +15,7 @@ jest.mock('../../src/config/configuration', () => ({
 
 const trelloClient = require('../../src/api/trelloClient');
 const { testContext } = require('../../src/context/testContext');
-const { cleanupTrackedResources } = require('../../src/hooks');
+const { cleanupTrackedResources, createTestBoard } = require('../../src/hooks');
 const { runDatasetCase } = require('../../src/utils/datasets/datasetCase');
 
 const CARD_LIMIT = 16384;
@@ -59,6 +59,27 @@ describe('[type:unit][area:datasets][importance:high][suite:regression][suite:cl
     expect(sent.name).toBe(`SQE3 DDT-BOARD-T-01 ${testContext.runMark}`);
     expect(result.payload.name).toBe(sent.name);
     expect(testContext.isOwned('boards', 'board-1')).toBe(true);
+  });
+
+  it('Should retain suite ownership when a dataset record starts', async () => {
+    const suiteBoard = await createTestBoard({ name: 'Suite board' });
+    const runId = testContext.runId;
+    const record = {
+      caseId: 'BOARD-T-02',
+      dataset: 'unit',
+      resource: 'boards',
+      preconditions: [],
+      payload: {
+        name: 'SQE3 DDT-BOARD-T-02',
+        idOrganization: '{{workspaceId}}',
+      },
+    };
+
+    await runDatasetCase(record);
+
+    expect(testContext.runId).toBe(runId);
+    expect(testContext.datasetId).toBe('unit/BOARD-T-02');
+    expect(testContext.isOwned('boards', suiteBoard.id)).toBe(true);
   });
 
   it('Should keep a card name at the documented limit and still clean up what it created', async () => {
