@@ -10,8 +10,9 @@ const { validateSchema } = require('../../src/utils/datasets/responseSchemas');
 // Each record creates its own precondition and afterEach deletes everything
 // it created, even when the test fails (postcondition).
 function describeDatasets(resources) {
+  const area = resources[0];
   describe.each(loadAllDatasets({ resources }))(
-    'Dataset $metadata.dataset',
+    `[type:integration][area:${area}][importance:high][suite:regression] Dataset $metadata.dataset`,
     ({ records }) => {
       afterEach(() => cleanupTrackedResources());
 

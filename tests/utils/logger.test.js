@@ -14,12 +14,12 @@ function createTemporaryDirectory(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-describe('Logger utilities', () => {
+describe('[type:unit][area:logging][importance:low][suite:regression] Logger utilities', () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it('uses the console logger by default', () => {
+  it('Should use the console logger when no file sink is configured', () => {
     const consoleInfo = jest
       .spyOn(console, 'info')
       .mockImplementation(() => {});
@@ -34,7 +34,7 @@ describe('Logger utilities', () => {
     expect(consoleInfo).toHaveBeenCalledWith(JSON.stringify(entry));
   });
 
-  it('keeps every worker append in its own JSONL file and merges them without loss', () => {
+  it('Should merge every worker append without loss when workers write concurrently', () => {
     const directory = createTemporaryDirectory('logger-workers-');
     const workerDirectory = path.join(directory, 'workers');
     const filePath = path.join(directory, 'run.jsonl');
