@@ -60,7 +60,13 @@ function createLabelTestContext({
       }
 
       if (failures.length > 0) {
-        throw new AggregateError(failures, 'Labels integration cleanup failed');
+        const details = failures
+          .map((error) => error?.message || String(error))
+          .join('; ');
+        throw new AggregateError(
+          failures,
+          `Labels integration cleanup failed: ${details}`
+        );
       }
     },
   };
