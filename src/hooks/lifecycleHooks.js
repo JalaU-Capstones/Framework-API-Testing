@@ -19,16 +19,23 @@ function beginTestCase({ datasetId } = {}) {
 
 // Resources still registered after every step ran: deletions that failed or
 // were refused because the run does not own them.
-function pendingResources() {
-  return CLEANUP_STEPS.flatMap(([type]) =>
-    testContext.getResources(type).map((id) => `${type}:${id}`)
+function resourcesToClean(type, preserveResources) {
+  const preserved = new Set(preserveResources?.[type] || []);
+  return testContext.getResources(type).filter((id) => !preserved.has(id));
+}
+
+function pendingResources(preserveResources) {
+  return Object.entries(testContext.snapshot().resources).flatMap(
+    ([type, resourceIds]) => {
+      const preserved = new Set(preserveResources?.[type] || []);
+      return resourceIds
+        .filter((id) => !preserved.has(id))
+        .map((id) => `${type}:${id}`);
+    }
   );
 }
 
-// Postcondition: delete everything the case created, then reset the context.
-// Only owned resources are deleted. Every step runs even when an earlier one
-// fails; failures are aggregated and always rejected, naming the IDs left.
-function cleanupTrackedResources() {
+function cleanupTrackedResources({ preserveResources } = {}) {
   return executeHook('cleanupTrackedResources', async () => {
     const failures = [];
 
@@ -36,7 +43,7 @@ function cleanupTrackedResources() {
       try {
         await cleanupOwnedResources(
           type,
-          testContext.getResources(type),
+          resourcesToClean(type, preserveResources),
           deleteResource,
           name
         );
@@ -45,14 +52,24 @@ function cleanupTrackedResources() {
       }
     }
 
-    const notDeleted = pendingResources();
-    testContext.reset();
+    const notDeleted = pendingResources(preserveResources);
 
-    if (failures.length > 0) {
+    if (failures.length > 0 || notDeleted.length > 0) {
+      if (failures.length === 0) {
+        failures.push(
+          new Error(
+            `Resources remain registered after cleanup: ${notDeleted.join(', ')}`
+          )
+        );
+      }
       throw new AggregateError(
         failures,
         `Tracked resource cleanup failed; not deleted: ${notDeleted.join(', ') || 'none'}`
       );
+    }
+
+    if (!preserveResources) {
+      testContext.reset();
     }
   });
 }

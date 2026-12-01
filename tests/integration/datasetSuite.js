@@ -1,4 +1,5 @@
 const { cleanupTrackedResources } = require('../../src/hooks');
+const { testContext } = require('../../src/context/testContext');
 const { runDatasetCase } = require('../../src/utils/datasets/datasetCase');
 const { loadAllDatasets } = require('../../src/utils/datasets/datasetLoader');
 const {
@@ -14,7 +15,13 @@ function describeDatasets(resources) {
   describe.each(loadAllDatasets({ resources }))(
     `[type:integration][area:${area}][importance:high][suite:regression] Dataset $metadata.dataset`,
     ({ records }) => {
-      afterEach(() => cleanupTrackedResources());
+      let preservedResources;
+      beforeEach(() => {
+        preservedResources = testContext.snapshot().resources;
+      });
+      afterEach(() =>
+        cleanupTrackedResources({ preserveResources: preservedResources })
+      );
 
       it.each(records)('$caseId - $description', async (record) => {
         const result = await runDatasetCase(record);
