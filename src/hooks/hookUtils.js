@@ -92,6 +92,21 @@ function cleanupOwnedResources(type, resourceIds, deleteResource, name) {
   return cleanupResources(
     resourceIds,
     async (id) => {
+      if (type === 'boards' && !testContext.isOwned(type, id)) {
+        try {
+          const response = await trelloClient.get(
+            `/boards/${encodeURIComponent(id)}`
+          );
+          if (response?.status === 404) {
+            return null;
+          }
+        } catch (error) {
+          if (error.response?.status === 404) {
+            return null;
+          }
+          throw error;
+        }
+      }
       assertOwned(type, id);
       return deleteResource(id);
     },
@@ -101,8 +116,8 @@ function cleanupOwnedResources(type, resourceIds, deleteResource, name) {
 
 // Records a created resource (and the name it was created with) in the test
 // context and in the run ledger, then returns the API payload.
-function trackCreated(type, data, name) {
-  testContext.track(type, data?.id, { name });
+function trackCreated(type, data, name, parentId) {
+  testContext.track(type, data?.id, { name, parentId });
   recordCreated(type, data?.id, name);
   return data;
 }
