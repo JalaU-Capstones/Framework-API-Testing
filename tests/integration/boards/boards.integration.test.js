@@ -7,7 +7,9 @@ const configuration = require('../../../src/config/configuration');
 const {
   BOARD_SCHEMA,
   LIST_SCHEMA,
+  expectBoardLifecycle,
   expectJson,
+  expectRunOwnedBoard,
   expectSuccess,
 } = require('./boardAssertions');
 const trelloClient = require('../../../src/api/trelloClient');
@@ -73,9 +75,11 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     afterAll(() => cleanupOwnedBoards([response?.data?.id]));
 
     it('Should return a valid open board when valid data is provided', () => {
-      expectSuccess(response);
-      expect(response.data).toMatchObject({ name, desc: '', closed: false });
-      expect(response.data.idOrganization).toBe(workspaceId);
+      expectRunOwnedBoard(response, {
+        desc: '',
+        closed: false,
+        idOrganization: workspaceId,
+      });
     });
   });
 });
@@ -169,23 +173,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
   it('Should complete the lifecycle when valid board data is provided', async () => {
     const name = `SQE3 BRD-10 ${randomUUID()}`;
     const result = await runBoardLifecycle(name);
-    const id = result.created.data.id;
-    for (const response of [result.created, result.retrieved]) {
-      expectSuccess(response);
-      expect(response.data).toMatchObject({ id, name, closed: false });
-    }
-    expect(result.created.data.idOrganization).toBe(workspaceId);
-    for (const response of [result.updated, result.persisted]) {
-      expectSuccess(response);
-      expect(response.data).toMatchObject({
-        id,
-        name: `${name} updated`,
-        desc: 'E2E updated description',
-      });
-    }
-    expect(result.removed.status).toBe(200);
-    expectJson(result.removed);
-    expect(result.missing.status).toBe(404);
+    expectBoardLifecycle(result, name, workspaceId);
   });
 });
 
