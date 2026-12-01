@@ -108,4 +108,3 @@ pages:
       - public
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
-    - if: '$CI_COMMIT_BRANCH == "lfigueredo/feature/execution-reporting"'
