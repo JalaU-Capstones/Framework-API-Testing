@@ -102,39 +102,55 @@ describe('[type:unit][area:logging][importance:low][suite:regression] Persistent
     expect(fs.readFileSync(logPath, 'utf8').trim().split('\n')).toHaveLength(5);
   });
 
-  it('reports a passing run before Jest finalizes results.success', async () => {
-    const setup = require('../../src/utils/jestLogSetup');
-    const jestLogReporter = require('../../src/utils/jestLogReporter');
-    await setup();
+  describe.each([
+    {
+      label: 'every suite passes',
+      suite: { testExecError: null, numFailingTests: 0 },
+      expected: 'passed',
+    },
+    {
+      label: 'a suite reports failing tests',
+      suite: { testExecError: null, numFailingTests: 2 },
+      expected: 'failed',
+    },
+    {
+      label: 'a suite fails to execute',
+      suite: { testExecError: new Error('boom'), numFailingTests: 0 },
+      expected: 'failed',
+    },
+  ])('Run status when $label', ({ suite, expected }) => {
+    it(`Should record ${expected} even though Jest has not set results.success`, async () => {
+      const setup = require('../../src/utils/jestLogSetup');
+      const jestLogReporter = require('../../src/utils/jestLogReporter');
+      await setup();
 
-    new jestLogReporter().onRunComplete(new Set(), {
-      success: false,
-      wasInterrupted: false,
-      numFailedTests: 0,
-      numRuntimeErrorTestSuites: 0,
-      snapshot: { failure: false },
-      testResults: [
-        {
-          testFilePath: path.join(process.cwd(), 'tests/passing.test.js'),
-          testExecError: null,
-          numTotalTests: 1,
-          numPassingTests: 1,
-          numFailingTests: 0,
-          numPendingTests: 0,
-          testResults: [
-            { status: 'passed', ancestorTitles: [], title: 'passes' },
-          ],
-        },
-      ],
+      new jestLogReporter().onRunComplete(new Set(['project']), {
+        success: false,
+        wasInterrupted: false,
+        startTime: Date.now() - 20,
+        testResults: [
+          {
+            testFilePath: path.join(process.cwd(), 'tests/labels.test.js'),
+            numTotalTests: 1,
+            numPassingTests: 1,
+            numPendingTests: 0,
+            testResults: [],
+            ...suite,
+          },
+        ],
+      });
+
+      const summary = JSON.parse(
+        fs.readFileSync(
+          path.join(
+            process.env.TEST_REPORT_DIRECTORY,
+            `${process.env.JEST_LOG_RUN_ID}.json`
+          ),
+          'utf8'
+        )
+      );
+      expect(summary.status).toBe(expected);
     });
-
-    const reportPath = path.join(
-      process.env.TEST_REPORT_DIRECTORY,
-      `${process.env.JEST_LOG_RUN_ID}.json`
-    );
-    expect(JSON.parse(fs.readFileSync(reportPath, 'utf8')).status).toBe(
-      'passed'
-    );
   });
 
   it('accepts supported configuration values and rejects invalid retention', () => {

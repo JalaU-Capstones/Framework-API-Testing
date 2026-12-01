@@ -1,5 +1,6 @@
 {
   "root": true,
+  "ignorePatterns": ["allure-results/", "allure-report/", "public/"],
   "env": {
     "node": true,
     "jest": true,
