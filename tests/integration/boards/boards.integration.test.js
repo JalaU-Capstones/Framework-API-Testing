@@ -158,7 +158,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       expectSuccess(response);
       expect(response.data).toMatchObject({
         id: board.id,
-        name,
+        name: board.name,
         closed: false,
       });
     });

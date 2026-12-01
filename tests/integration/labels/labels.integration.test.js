@@ -1,3 +1,4 @@
+const { randomUUID } = require('node:crypto');
 const trelloClient = require('../../../src/api/trelloClient');
 const configuration = require('../../../src/config/configuration');
 const {
@@ -14,7 +15,7 @@ jest.setTimeout(30000);
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const MISSING_LABEL_ID = '000000000000000000000000';
 const LABEL_NAME_LIMIT = 128;
-const RUN_ID = Date.now().toString(36);
+const RUN_ID = randomUUID();
 const labelContext = createLabelTestContext({
   cleanupOwnedBoards,
   cleanupLabels,
