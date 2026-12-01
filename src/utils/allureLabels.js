@@ -56,14 +56,35 @@ function buildLabels(tags) {
   return labels;
 }
 
-function readSuiteTitle(labels) {
-  return labels.find((label) => label.name === 'parentSuite')?.value || '';
+function readSuiteTags(result) {
+  const labels = Array.isArray(result?.labels) ? result.labels : [];
+  const parentSuite = labels.find(
+    (label) => label.name === 'parentSuite'
+  )?.value;
+  const titles = [
+    parentSuite,
+    ...(Array.isArray(result?.titlePath) ? result.titlePath : []),
+  ].filter((title) => typeof title === 'string');
+
+  if (!titles.some((title) => parseTags(title).length > 0)) {
+    titles.push(result?.fullName, result?.name);
+  }
+
+  const seen = new Set();
+  return titles.flatMap(parseTags).filter(({ key, value }) => {
+    const tag = `${key}:${value}`;
+    if (seen.has(tag)) {
+      return false;
+    }
+    seen.add(tag);
+    return true;
+  });
 }
 
 // Returns a new result object; the input is never mutated.
 function applyLabels(result) {
   const labels = Array.isArray(result?.labels) ? result.labels : [];
-  const tags = parseTags(readSuiteTitle(labels));
+  const tags = readSuiteTags(result);
   if (tags.length === 0) {
     return { result, tagged: false };
   }
@@ -72,8 +93,12 @@ function applyLabels(result) {
       ? { ...label, value: stripTags(label.value) }
       : label
   );
+  const additions = buildLabels(tags).filter(
+    ({ name, value }) =>
+      !readable.some((label) => label.name === name && label.value === value)
+  );
   return {
-    result: { ...result, labels: [...readable, ...buildLabels(tags)] },
+    result: { ...result, labels: [...readable, ...additions] },
     tagged: true,
   };
 }

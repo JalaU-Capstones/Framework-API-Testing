@@ -131,6 +131,49 @@ describe('[type:unit][area:logging][importance:high][suite:regression] Allure re
     ]);
   });
 
+  test('Should read suite tags from titlePath when Allure strips the parent suite prefix', () => {
+    const { result, tagged } = applyLabels({
+      labels: [{ name: 'parentSuite', value: 'Cards payload fixtures' }],
+      titlePath: ['framework-api-testing', SUITE],
+      fullName: `framework-api-testing:${SUITE} Should build a payload`,
+    });
+
+    expect(tagged).toBe(true);
+    expect(valueOf(result.labels, 'tag')).toEqual([
+      'type:unit',
+      'area:cards',
+      'importance:high',
+      'suite:regression',
+    ]);
+  });
+
+  test('Should read suite tags from fullName when no titlePath is available', () => {
+    const { result, tagged } = applyLabels({
+      labels: [{ name: 'parentSuite', value: 'Cards payload fixtures' }],
+      fullName: `framework-api-testing:${SUITE} Should build a payload`,
+    });
+
+    expect(tagged).toBe(true);
+    expect(valueOf(result.labels, 'tag')).toEqual([
+      'type:unit',
+      'area:cards',
+      'importance:high',
+      'suite:regression',
+    ]);
+  });
+
+  test('Should not duplicate mapped labels when a result is labelled repeatedly', () => {
+    const original = {
+      labels: [{ name: 'parentSuite', value: 'Cards payload fixtures' }],
+      titlePath: ['framework-api-testing', SUITE],
+    };
+
+    const once = applyLabels(original).result;
+    const twice = applyLabels(once).result;
+
+    expect(twice.labels).toEqual(once.labels);
+  });
+
   test('Should report the result as untagged when the suite carries no tags', () => {
     const { tagged } = applyLabels({
       labels: [{ name: 'parentSuite', value: 'Logger utilities' }],
@@ -150,10 +193,15 @@ describe('[type:unit][area:logging][importance:high][suite:regression] Allure re
     writeResult('plain', [{ name: 'parentSuite', value: 'Logger utilities' }], {
       fullName: 'tests/utils/logger.test.js#Logger utilities',
     });
+    writeResult(
+      'title-path',
+      [{ name: 'parentSuite', value: 'Cards payload fixtures' }],
+      { titlePath: ['framework-api-testing', SUITE] }
+    );
 
     const summary = labelResultsDirectory(directory);
 
-    expect(summary).toMatchObject({ total: 2, tagged: 1 });
+    expect(summary).toMatchObject({ total: 3, tagged: 2 });
     expect(summary.untagged).toEqual([
       'tests/utils/logger.test.js#Logger utilities',
     ]);
