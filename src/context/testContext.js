@@ -44,6 +44,7 @@ const state = {
   datasetId: null,
   resources: emptyResources(),
   names: new Map(),
+  parents: new Map(),
 };
 let instance = null;
 
@@ -80,11 +81,20 @@ class TestContext {
     return this;
   }
 
+  setDatasetId(datasetId) {
+    if (state.runId === null) {
+      throw new Error('Cannot set dataset identity without an active run');
+    }
+    state.datasetId = datasetId;
+    return this;
+  }
+
   reset() {
     state.runId = null;
     state.datasetId = null;
     state.resources = emptyResources();
     state.names = new Map();
+    state.parents = new Map();
   }
 
   uniqueName(prefix) {
@@ -103,7 +113,7 @@ class TestContext {
     return `${name} ${RUN_MARK}`;
   }
 
-  track(type, id, { name } = {}) {
+  track(type, id, { name, parentId } = {}) {
     assertType(type);
     if (typeof id !== 'string' || !id || state.resources[type].includes(id)) {
       return;
@@ -112,12 +122,16 @@ class TestContext {
     if (typeof name === 'string') {
       state.names.set(ownerKey(type, id), name);
     }
+    if (typeof parentId === 'string' && parentId) {
+      state.parents.set(ownerKey(type, id), parentId);
+    }
   }
 
   untrack(type, id) {
     assertType(type);
     state.resources[type] = state.resources[type].filter((item) => item !== id);
     state.names.delete(ownerKey(type, id));
+    state.parents.delete(ownerKey(type, id));
   }
 
   // Ownership = registered in this case AND, for types whose hooks mark the
@@ -137,6 +151,18 @@ class TestContext {
   getResources(type) {
     assertType(type);
     return [...state.resources[type]];
+  }
+
+  getParent(type, id) {
+    assertType(type);
+    return state.parents.get(ownerKey(type, id));
+  }
+
+  untrackChildren(type, parentId) {
+    assertType(type);
+    state.resources[type]
+      .filter((id) => state.parents.get(ownerKey(type, id)) === parentId)
+      .forEach((id) => this.untrack(type, id));
   }
 
   snapshot() {

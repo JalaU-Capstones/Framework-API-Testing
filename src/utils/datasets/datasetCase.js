@@ -120,12 +120,16 @@ const OPERATIONS = {
   },
 };
 
-// Runs one dataset record: new test context -> precondition -> POST ->
-// related data. It does not assert (the test does) and does not clean up
-// (the suite's afterEach does, so cleanup also runs when a test fails).
+// Runs one dataset record in the active execution context, preserving any
+// suite fixtures. It does not assert or clean up; the suite owns both steps.
 async function runDatasetCase(record) {
   const operation = OPERATIONS[record.resource];
-  testContext.begin({ datasetId: `${record.dataset}/${record.caseId}` });
+  const datasetId = `${record.dataset}/${record.caseId}`;
+  if (testContext.runId === null) {
+    testContext.begin({ datasetId });
+  } else {
+    testContext.setDatasetId(datasetId);
+  }
 
   const variables = await operation.prepare(record);
   const payload = withOwnedName(
@@ -136,7 +140,12 @@ async function runDatasetCase(record) {
   // Track what the POST created so cleanupTrackedResources deletes it.
   if (created(response) && record.resource !== 'checkItems') {
     const name = record.resource === 'boards' ? payload.name : undefined;
-    trackCreated(record.resource, response.data, name);
+    const parentId = {
+      cards: variables.listId,
+      labels: variables.boardId,
+      checklists: variables.cardId,
+    }[record.resource];
+    trackCreated(record.resource, response.data, name, parentId);
   }
   const related = await operation.inspect({ variables, response });
 
