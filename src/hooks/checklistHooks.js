@@ -16,7 +16,7 @@ function createTestChecklist({ name, cardId } = {}) {
     const payload = buildChecklistPayload({ name, idCard: cardId });
     return trelloClient
       .post('/checklists', null, { params: payload })
-      .then(({ data }) => trackCreated('checklists', data, name));
+      .then(({ data }) => trackCreated('checklists', data, name, cardId));
   });
 }
 

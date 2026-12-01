@@ -136,7 +136,37 @@ describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:c
       'Tracked resource cleanup failed'
     );
     expect(trelloClient.delete).toHaveBeenCalledWith(`/boards/${board.id}`);
-    expect(testContext.getResources('cards')).toEqual([]);
+    expect(testContext.getResources('cards')).toEqual([card.id]);
+  });
+
+  it('Should preserve suite resources while cleaning dataset resources', async () => {
+    const suiteBoard = await hooks.createTestBoard({ name: 'Suite board' });
+    const preservedResources = testContext.snapshot().resources;
+    const datasetBoard = await hooks.createTestBoard({ name: 'Dataset board' });
+    const list = await hooks.createTestList({
+      boardId: datasetBoard.id,
+      name: 'Dataset list',
+    });
+    const card = await hooks.createTestCard({
+      name: 'Dataset card',
+      listId: list.id,
+    });
+
+    await hooks.cleanupTrackedResources({
+      preserveResources: preservedResources,
+    });
+
+    expect(trelloClient.delete.mock.calls.map(([url]) => url)).toEqual([
+      `/cards/${card.id}`,
+      `/boards/${datasetBoard.id}`,
+    ]);
+    expect(testContext.isOwned('boards', suiteBoard.id)).toBe(true);
+    expect(testContext.getResources('lists')).toEqual([]);
+    expect(testContext.getParent('lists', list.id)).toBeUndefined();
+
+    await hooks.cleanupTrackedResources();
+
+    expect(testContext.runId).toBeNull();
   });
 });
 
