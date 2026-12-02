@@ -1,97 +1,69 @@
-const environmentKeys = [
+jest.mock('dotenv', () => ({ config: jest.fn() }));
+
+const KEYS = [
   'TRELLO_BASE_URL',
   'TRELLO_API_KEY',
   'TRELLO_TOKEN',
   'TRELLO_WORKSPACE_ID',
 ];
-const originalEnvironment = Object.fromEntries(
-  environmentKeys.map((key) => [key, process.env[key]])
-);
+const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 
-function loadClientWithEnvironment(overrides = {}) {
-  for (const key of environmentKeys) {
-    process.env[key] = overrides[key] || '';
-  }
-
-  let client;
-  jest.isolateModules(() => {
-    client = require('../src/api/trelloClient');
+function load(modulePath, env = {}) {
+  KEYS.forEach((key) => {
+    process.env[key] = env[key] ?? '';
   });
+  let loaded;
+  jest.isolateModules(() => {
+    loaded = require(modulePath);
+  });
+  return loaded;
+}
+const loadClient = (env) => load('../src/api/trelloClient', env);
+const loadWorkspaceId = (env) =>
+  load('../src/config/configuration', env).trelloWorkspaceId;
 
-  for (const key of environmentKeys) {
-    if (originalEnvironment[key] === undefined) {
+afterEach(() => {
+  KEYS.forEach((key) => {
+    if (saved[key] === undefined) {
       delete process.env[key];
     } else {
-      process.env[key] = originalEnvironment[key];
+      process.env[key] = saved[key];
     }
-  }
-
-  return client;
-}
-
-function loadWorkspaceIdWithEnvironment(overrides = {}) {
-  for (const key of environmentKeys) {
-    process.env[key] = overrides[key] || '';
-  }
-
-  let workspaceId;
-  jest.isolateModules(() => {
-    workspaceId = require('../src/config/configuration').trelloWorkspaceId;
   });
+});
 
-  for (const key of environmentKeys) {
-    if (originalEnvironment[key] === undefined) {
-      delete process.env[key];
-    } else {
-      process.env[key] = originalEnvironment[key];
-    }
-  }
-
-  return workspaceId;
-}
-
-describe('Trello API client setup', () => {
+describe('[type:unit][area:api][importance:critical][suite:smoke] Trello API client setup', () => {
   it('uses the default base URL when no URL is configured', () => {
-    const trelloClient = loadClientWithEnvironment();
+    const client = loadClient();
 
-    expect(trelloClient.defaults.baseURL).toBe('https://api.trello.com/1');
-    expect(trelloClient.interceptors.request.handlers).toHaveLength(1);
+    expect(client.defaults.baseURL).toBe('https://api.trello.com/1');
+    expect(client.interceptors.request.handlers).toHaveLength(1);
   });
 
   it('uses a configured base URL', () => {
-    const trelloClient = loadClientWithEnvironment({
-      TRELLO_BASE_URL: 'https://trello.example.test/1',
-    });
+    const client = loadClient({ TRELLO_BASE_URL: 'https://trello.test/1' });
 
-    expect(trelloClient.defaults.baseURL).toBe('https://trello.example.test/1');
+    expect(client.defaults.baseURL).toBe('https://trello.test/1');
   });
 
   it('uses a configured Trello workspace ID', () => {
-    expect(
-      loadWorkspaceIdWithEnvironment({
-        TRELLO_WORKSPACE_ID: 'workspace-123',
-      })
-    ).toBe('workspace-123');
+    expect(loadWorkspaceId({ TRELLO_WORKSPACE_ID: 'workspace-123' })).toBe(
+      'workspace-123'
+    );
   });
 
   it('treats a whitespace-only Trello workspace ID as missing', () => {
-    expect(
-      loadWorkspaceIdWithEnvironment({
-        TRELLO_WORKSPACE_ID: '   ',
-      })
-    ).toBe('');
+    expect(loadWorkspaceId({ TRELLO_WORKSPACE_ID: '   ' })).toBe('');
   });
 
   it('adds Trello credentials to request query parameters without mutating input', () => {
-    const trelloClient = loadClientWithEnvironment();
-    const requestInterceptor =
-      trelloClient.interceptors.request.handlers[0].fulfilled;
+    const client = loadClient();
+    const interceptor = client.interceptors.request.handlers[0].fulfilled;
     const params = { member: 'me' };
-
     process.env.TRELLO_API_KEY = 'test-api-key';
     process.env.TRELLO_TOKEN = 'test-api-token';
 
-    expect(requestInterceptor({ params }).params).toEqual({
+    expect(interceptor({ params }).params).toEqual({
       member: 'me',
       key: 'test-api-key',
       token: 'test-api-token',
@@ -100,24 +72,11 @@ describe('Trello API client setup', () => {
   });
 
   it('leaves auth parameters absent when credentials are not configured', () => {
-    const trelloClient = loadClientWithEnvironment();
-    const requestInterceptor =
-      trelloClient.interceptors.request.handlers[0].fulfilled;
-    delete process.env.TRELLO_API_KEY;
-    delete process.env.TRELLO_TOKEN;
+    const client = loadClient();
+    const interceptor = client.interceptors.request.handlers[0].fulfilled;
 
-    expect(requestInterceptor({ params: { member: 'me' } }).params).toEqual({
+    expect(interceptor({ params: { member: 'me' } }).params).toEqual({
       member: 'me',
     });
-  });
-
-  afterEach(() => {
-    for (const key of environmentKeys) {
-      if (originalEnvironment[key] === undefined) {
-        delete process.env[key];
-      } else {
-        process.env[key] = originalEnvironment[key];
-      }
-    }
   });
 });

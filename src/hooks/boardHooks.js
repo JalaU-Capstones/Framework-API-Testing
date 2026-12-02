@@ -1,7 +1,9 @@
 const trelloClient = require('../api/trelloClient');
 const { buildBoardPayload } = require('../utils/testDataFactory');
 const configuration = require('../config/configuration');
+const { testContext } = require('../context/testContext');
 const {
+  cleanupOwnedResources,
   cleanupResources,
   deleteTrackedResource,
   executeHook,
@@ -18,8 +20,9 @@ function createTestBoard({
   return executeHook('createTestBoard', () => {
     validateName(name);
     validateIdentifier(configuration.trelloWorkspaceId, 'TRELLO_WORKSPACE_ID');
+    const markedName = testContext.markName(name);
     const payload = {
-      ...buildBoardPayload({ name, description, defaultLists }),
+      ...buildBoardPayload({ name: markedName, description, defaultLists }),
       idOrganization: configuration.trelloWorkspaceId,
     };
     return trelloClient
@@ -31,6 +34,9 @@ function createTestBoard({
           );
 
           if (typeof data?.id === 'string') {
+            // This POST created it, so register it: it is deleted as owned
+            // and, if the delete fails, it stays registered and reported.
+            trackCreated('boards', data, markedName);
             try {
               await deleteTestBoard(data.id);
             } catch (cleanupError) {
@@ -44,11 +50,13 @@ function createTestBoard({
           throw error;
         }
 
-        return trackCreated('boards', data);
+        return trackCreated('boards', data, markedName);
       });
   });
 }
 
+// Low level: deletes by ID without an ownership check. Test code must use
+// cleanupOwnedBoards or cleanupTrackedResources instead.
 function deleteTestBoard(boardId) {
   return executeHook('deleteTestBoard', () => {
     validateIdentifier(boardId, 'boardId');
@@ -56,7 +64,10 @@ function deleteTestBoard(boardId) {
       'boards',
       boardId,
       `/boards/${encodeURIComponent(boardId)}`
-    );
+    ).then((data) => {
+      testContext.untrackChildren('lists', boardId);
+      return data;
+    });
   });
 }
 
@@ -66,8 +77,15 @@ function cleanupBoards(boardIds) {
   );
 }
 
+function cleanupOwnedBoards(boardIds) {
+  return executeHook('cleanupOwnedBoards', () =>
+    cleanupOwnedResources('boards', boardIds, deleteTestBoard, 'Board')
+  );
+}
+
 module.exports = {
   cleanupBoards,
+  cleanupOwnedBoards,
   createTestBoard,
   deleteTestBoard,
 };

@@ -1,6 +1,6 @@
 const { buildBoardPayload } = require('../../src/utils/testDataFactory');
 
-describe('Boards payload fixtures', () => {
+describe('[type:unit][area:boards][importance:high][suite:regression][suite:crud] Boards payload fixtures', () => {
   it('Should build a board payload without lists when defaults are used', () => {
     expect(
       buildBoardPayload({

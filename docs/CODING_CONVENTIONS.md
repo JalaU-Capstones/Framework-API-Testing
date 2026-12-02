@@ -88,6 +88,11 @@ non-empty name; use the reserved test board prefixes and never clean resources
 outside that workspace. See [`TESTING_STRATEGY.md`](TESTING_STRATEGY.md) for the full
 test and pipeline policy.
 
+Use the tags in
+[`TEST_ORGANIZATION_AND_NAMING_CONVENTIONS.md`](TEST_ORGANIZATION_AND_NAMING_CONVENTIONS.md)
+to classify test suites, and follow
+[`TEST_EXECUTION_GUIDE.md`](TEST_EXECUTION_GUIDE.md) for filtered runs.
+
 ## Plain text requirement
 
 Source comments, documentation, examples, and commit messages must be

@@ -1,19 +1,21 @@
 const trelloClient = require('../../../src/api/trelloClient');
 const configuration = require('../../../src/config/configuration');
-const { cleanupBoards } = require('../../../src/hooks');
+const { cleanupOwnedBoards } = require('../../../src/hooks');
+const { trackCreated } = require('../../../src/hooks/hookUtils');
 const { buildBoardPayload } = require('../../../src/utils/testDataFactory');
 const { testContext } = require('../../../src/context/testContext');
 
 function createBoardInWorkspace(name) {
+  const markedName = testContext.markName(name);
   return trelloClient
     .post('/boards', null, {
       params: {
-        ...buildBoardPayload({ name }),
+        ...buildBoardPayload({ name: markedName }),
         idOrganization: configuration.trelloWorkspaceId,
       },
     })
     .then((response) => {
-      testContext.track('boards', response.data?.id);
+      trackCreated('boards', response.data, markedName);
       return response;
     });
 }
@@ -40,7 +42,7 @@ async function runBoardLifecycle(name) {
     });
     return { created, retrieved, updated, persisted, removed, missing };
   } finally {
-    await cleanupBoards(deleted ? [] : [boardId]);
+    await cleanupOwnedBoards(deleted ? [] : [boardId]);
   }
 }
 

@@ -1,25 +1,31 @@
 const REDACTED = '[REDACTED]';
-const SENSITIVE_KEY =
-  /(?:authorization|proxy-authorization|api[_-]?key|access[_-]?token|token|secret|password|credential|cookie|headers|^key$)/i;
-const SENSITIVE_CONTAINER =
-  /^(?:(?:request|response)[_-]?)?(?:body|params|data)$/i;
-const SECRET_ASSIGNMENT =
-  /((?:api[_-]?key|access[_-]?token|token|secret|password|authorization|cookie|key)\s*["']?\s*[:=]\s*["']?)([^"',}\s&;]+)/gi;
-const AUTH_SCHEME = /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/-]+=*/gi;
-const JWT = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g;
 
+const SENSITIVE_KEY =
+  /(?:authorization|proxy-authorization|api[-_]?key|access[-_]?token|token|secret|password|credential|cookie|headers|^key$)/i;
+
+const SENSITIVE_CONTAINER =
+  /^(?:(?:request|response)[-_]?)?(?:body|params|data)$/i;
+
+const SECRET_ASSIGNMENT =
+  /((?:api[-_]?key|access[-_]?token|token|secret|password|authorization|cookie|key)\s*["']?\s*[:=]\s*["']?)([^"',}\s&;]+)/gi;
+
+const AUTH_SCHEME = /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/-]+=*/gi;
+
+const JWT = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g;
 function redactKnownSecrets(value) {
   let sanitized = value;
+
   ['TRELLO_API_KEY', 'TRELLO_TOKEN'].forEach((name) => {
     const secret = process.env[name];
+
     if (secret) {
       sanitized = sanitized.split(secret).join(REDACTED);
     }
   });
 
   return sanitized
-    .replace(SECRET_ASSIGNMENT, `$1${REDACTED}`)
     .replace(AUTH_SCHEME, REDACTED)
+    .replace(SECRET_ASSIGNMENT, `$1${REDACTED}`)
     .replace(JWT, REDACTED);
 }
 
@@ -47,6 +53,7 @@ function sanitizeLogValue(value, seen = new WeakSet()) {
   if (seen.has(value)) {
     return '[CIRCULAR]';
   }
+
   seen.add(value);
 
   if (Array.isArray(value)) {

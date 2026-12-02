@@ -1,5 +1,5 @@
 const { testContext } = require('../context/testContext');
-const { cleanupResources, executeHook } = require('./hookUtils');
+const { cleanupOwnedResources, executeHook } = require('./hookUtils');
 const { deleteTestBoard } = require('./boardHooks');
 const { deleteTestCard } = require('./cardHooks');
 const { deleteTestChecklist } = require('./checklistHooks');
@@ -13,36 +13,38 @@ const CLEANUP_STEPS = [
   ['boards', deleteTestBoard, 'Board'],
 ];
 
-// A resource already removed (by the test or by its parent) is not a failure.
-function ignoreMissing(type, deleteResource) {
-  return async (id) => {
-    try {
-      return await deleteResource(id);
-    } catch (error) {
-      if (error.response?.status === 404) {
-        testContext.untrack(type, id);
-        return null;
-      }
-      throw error;
-    }
-  };
-}
-
 function beginTestCase({ datasetId } = {}) {
   return testContext.begin({ datasetId });
 }
 
-// Postcondition: delete everything the case created, then reset the context.
-// Every step runs even when an earlier one fails; failures are aggregated.
-function cleanupTrackedResources() {
+// Resources still registered after every step ran: deletions that failed or
+// were refused because the run does not own them.
+function resourcesToClean(type, preserveResources) {
+  const preserved = new Set(preserveResources?.[type] || []);
+  return testContext.getResources(type).filter((id) => !preserved.has(id));
+}
+
+function pendingResources(preserveResources) {
+  return Object.entries(testContext.snapshot().resources).flatMap(
+    ([type, resourceIds]) => {
+      const preserved = new Set(preserveResources?.[type] || []);
+      return resourceIds
+        .filter((id) => !preserved.has(id))
+        .map((id) => `${type}:${id}`);
+    }
+  );
+}
+
+function cleanupTrackedResources({ preserveResources } = {}) {
   return executeHook('cleanupTrackedResources', async () => {
     const failures = [];
 
     for (const [type, deleteResource, name] of CLEANUP_STEPS) {
       try {
-        await cleanupResources(
-          testContext.getResources(type),
-          ignoreMissing(type, deleteResource),
+        await cleanupOwnedResources(
+          type,
+          resourcesToClean(type, preserveResources),
+          deleteResource,
           name
         );
       } catch (error) {
@@ -50,10 +52,24 @@ function cleanupTrackedResources() {
       }
     }
 
-    testContext.reset();
+    const notDeleted = pendingResources(preserveResources);
 
-    if (failures.length > 0) {
-      throw new AggregateError(failures, 'Tracked resource cleanup failed');
+    if (failures.length > 0 || notDeleted.length > 0) {
+      if (failures.length === 0) {
+        failures.push(
+          new Error(
+            `Resources remain registered after cleanup: ${notDeleted.join(', ')}`
+          )
+        );
+      }
+      throw new AggregateError(
+        failures,
+        `Tracked resource cleanup failed; not deleted: ${notDeleted.join(', ') || 'none'}`
+      );
+    }
+
+    if (!preserveResources) {
+      testContext.reset();
     }
   });
 }

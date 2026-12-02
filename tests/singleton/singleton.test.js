@@ -17,7 +17,7 @@ function listJsFiles(directory) {
   });
 }
 
-describe('Request manager Singleton', () => {
+describe('[type:unit][area:singleton][importance:high][suite:regression] Request manager Singleton', () => {
   it('Should create the Axios client once for all consumers', () => {
     jest.isolateModules(() => {
       const axios = require('axios');
@@ -71,7 +71,7 @@ describe('Request manager Singleton', () => {
   });
 });
 
-describe('Request manager credentials', () => {
+describe('[type:unit][area:singleton][importance:high][suite:regression] Request manager credentials', () => {
   const originalEnv = { ...process.env };
   let interceptor;
 

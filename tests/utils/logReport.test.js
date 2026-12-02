@@ -59,7 +59,7 @@ afterEach(() => {
   fs.rmSync(rootDirectory, { recursive: true, force: true });
 });
 
-describe('Persistent log reports', () => {
+describe('[type:unit][area:logging][importance:low][suite:regression] Persistent log reports', () => {
   it('aggregates run, suite, test, and failure data', () => {
     const records = [
       entry('run.started'),
@@ -86,6 +86,24 @@ describe('Persistent log reports', () => {
         byEvent: { 'test.failed': 2 },
         byTestCaseId: { 'Labels > creates label': 2 },
       },
+    });
+  });
+
+  it('Should ignore operational failure events when counting run failures', () => {
+    const records = [
+      entry('run.started'),
+      entry('request.failed', 'unknown', { status: 404 }),
+      entry('hook.failed', 'createTestBoard', { message: 'expected' }),
+      entry('test.passed', 'Boards > rejects an invalid id', {
+        status: 'passed',
+      }),
+      entry('run.completed', 'jest', { status: 'passed', durationMs: 10 }),
+    ];
+
+    expect(createRunReport(records)).toMatchObject({
+      status: 'passed',
+      tests: { total: 1, passed: 1, failed: 0 },
+      failures: { total: 0, byEvent: {}, byTestCaseId: {} },
     });
   });
 

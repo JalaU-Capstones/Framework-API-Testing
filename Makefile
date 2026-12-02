@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install format format-check lint check-lines test test-integration check clean docker-build docker-test docker-lint
+.PHONY: help install format format-check lint check-lines test test-filter test-integration test-integration-filter check clean report report-integration report-open docker-build docker-test docker-lint
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -23,8 +23,25 @@ check-lines: ## Enforce source, test, config, utility, and script line limits
 test: ## Run offline Jest tests and generate coverage reports
 	pnpm test:coverage
 
+test-filter: ## Run tagged tests (unit by default) using FILTER arguments
+	pnpm test:filter -- $(FILTER)
+
 test-integration: ## Run opt-in live Trello integration tests
 	pnpm test:integration
+
+test-integration-filter: ## Run live integration tests matching FILTER tags
+	pnpm test:integration:filter -- $(FILTER)
+
+report: ## Run the offline tests and build the Allure report into public/
+	pnpm test:allure
+	pnpm report:build
+
+report-integration: ## Capture live integration results and rebuild the report
+	pnpm integration:capture
+	pnpm report:build
+
+report-open: ## Serve the built report locally
+	pnpm report:open
 
 check: ## Run all quality gates sequentially
 	@$(MAKE) --no-print-directory format-check
@@ -42,4 +59,4 @@ docker-lint: ## Run ESLint in Docker
 	docker compose run --rm lint
 
 clean: ## Remove generated build artifacts and local caches
-	rm -rf coverage reports dist build .cache .pnpm-store node_modules/.cache
+	rm -rf coverage reports allure-results allure-report public dist build .cache .pnpm-store node_modules/.cache

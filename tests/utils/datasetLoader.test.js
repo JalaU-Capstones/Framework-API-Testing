@@ -6,7 +6,7 @@ const {
   loadDatasetFile,
 } = require('../../src/utils/datasets/datasetLoader');
 
-describe('Dataset loader', () => {
+describe('[type:unit][area:datasets][importance:medium][suite:regression] Dataset loader', () => {
   let directory;
   const write = (name, content) => {
     fs.writeFileSync(path.join(directory, name), content);

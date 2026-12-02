@@ -66,9 +66,49 @@ function logTestEvent(entry, logger = console) {
   log.call(logger, serializedEntry);
   return normalizedEntry;
 }
+function readLogEntries(filePath) {
+  if (!fs.existsSync(filePath)) {
+    return [];
+  }
+
+  const content = fs.readFileSync(filePath, 'utf8');
+
+  return content
+    .split('\n')
+    .filter((line) => line.trim().length > 0)
+    .map((line) => JSON.parse(line));
+}
+
+function mergeWorkerLogs(workerDirectory, filePath) {
+  if (!fs.existsSync(workerDirectory)) {
+    fs.mkdirSync(workerDirectory, { recursive: true });
+  }
+
+  const workerFiles = fs
+    .readdirSync(workerDirectory)
+    .filter((file) => /^worker-.+\.jsonl$/.test(file))
+    .sort();
+
+  const entries = [];
+
+  for (const workerFile of workerFiles) {
+    const workerPath = path.join(workerDirectory, workerFile);
+    entries.push(...readLogEntries(workerPath));
+  }
+
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+
+  const content = entries.map((entry) => JSON.stringify(entry)).join('\n');
+
+  fs.writeFileSync(filePath, content ? `${content}\n` : '', 'utf8');
+
+  return entries;
+}
 
 module.exports = {
   appendLogEntry,
   createTestLogEntry,
   logTestEvent,
+  mergeWorkerLogs,
+  readLogEntries,
 };

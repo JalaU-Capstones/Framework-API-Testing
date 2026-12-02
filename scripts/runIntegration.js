@@ -1,9 +1,11 @@
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
+const { startLedger } = require('../src/utils/runLedger');
 const {
-  captureBaselineTestBoards,
-  verifyWorkspaceCleanliness,
-} = require('../src/utils/integrationWorkspace');
+  captureWorkspaceSnapshot,
+  verifyRunCleanup,
+} = require('../src/utils/workspaceVerification');
 
 const projectRoot = path.resolve(__dirname, '..');
 
@@ -15,14 +17,55 @@ function writeError(message) {
   process.stderr.write(`${message}\n`);
 }
 
+function getTestArguments(argumentsList) {
+  if (argumentsList.length === 0) {
+    return [];
+  }
+
+  if (
+    argumentsList.length === 2 &&
+    argumentsList[0] === '--testNamePattern' &&
+    argumentsList[1]
+  ) {
+    return argumentsList;
+  }
+
+  if (
+    argumentsList.length === 1 &&
+    /^--testNamePattern=.+$/.test(argumentsList[0])
+  ) {
+    return argumentsList;
+  }
+
+  return null;
+}
+
 async function main() {
-  let baselineBoardIds;
+  const testArguments = getTestArguments(process.argv.slice(2));
+  if (!testArguments) {
+    writeError(
+      'The safe integration runner accepts only the --testNamePattern filter.'
+    );
+    process.exitCode = 2;
+    return;
+  }
+
+  // Read-only baseline: it is only compared afterwards, never used to delete.
+  // The ledger lives in a subdirectory so log retention never reads it.
+  const ledgerFile = path.join(
+    projectRoot,
+    'reports',
+    'logs',
+    '.ownership',
+    `${Date.now()}-${process.pid}.jsonl`
+  );
+  let snapshot;
   try {
     require('../tests/integration/requireTrelloCredentials');
-    const baseline = await captureBaselineTestBoards();
-    baselineBoardIds = baseline.boardIds;
+    snapshot = await captureWorkspaceSnapshot();
+    startLedger(ledgerFile);
     writeLog(
-      `Workspace isolation preflight passed for ${baseline.workspace.name}; ${baselineBoardIds.length} pre-existing test-prefixed board(s) will be preserved.`
+      `Workspace isolation preflight passed; ${snapshot.boards.length} pre-existing board(s) will be preserved untouched.`
     );
   } catch (error) {
     writeError(`Integration preflight failed: ${error.message}`);
@@ -32,8 +75,19 @@ async function main() {
 
   const tests = spawnSync(
     'pnpm',
-    ['exec', 'jest', '--config', 'jest.integration.config.js', '--runInBand'],
-    { cwd: projectRoot, stdio: 'inherit' }
+    [
+      'exec',
+      'jest',
+      '--config',
+      'jest.integration.config.js',
+      '--runInBand',
+      ...testArguments,
+    ],
+    {
+      cwd: projectRoot,
+      stdio: 'inherit',
+      env: { ...process.env, TEST_RUN_LEDGER_FILE: ledgerFile },
+    }
   );
   const testExitCode = tests.error || tests.status === null ? 1 : tests.status;
 
@@ -43,13 +97,14 @@ async function main() {
 
   let verificationFailed = false;
   try {
-    const result = await verifyWorkspaceCleanliness(baselineBoardIds);
+    const result = await verifyRunCleanup({ snapshot, ledgerFile });
     writeLog(
-      `Workspace cleanup verification passed: ${result.workspace.name}; 0 test boards created by this run remain; ${result.preservedTestBoardCount} pre-existing test-prefixed board(s) preserved.`
+      `Workspace verification passed: ${result.checkedResources} registered resource(s) are gone; ${result.preservedBoards} pre-existing board(s) intact.`
     );
+    fs.rmSync(ledgerFile, { force: true });
   } catch (error) {
     verificationFailed = true;
-    writeError(`Workspace cleanup verification failed: ${error.message}`);
+    writeError(`${error.message}\nLedger kept at ${ledgerFile}`);
   }
 
   process.exitCode = testExitCode || verificationFailed ? 1 : 0;
@@ -61,3 +116,5 @@ if (require.main === module) {
     process.exitCode = 1;
   });
 }
+
+module.exports = { getTestArguments };

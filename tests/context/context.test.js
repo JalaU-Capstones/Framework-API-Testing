@@ -4,7 +4,7 @@ const {
   testContext,
 } = require('../../src/context/testContext');
 
-describe('Test context Singleton', () => {
+describe('[type:unit][area:context][importance:high][suite:regression] Test context Singleton', () => {
   it('Should return the same instance when it is requested repeatedly', () => {
     expect(TestContext.getInstance()).toBe(testContext);
     expect(TestContext.getInstance()).toBe(TestContext.getInstance());
@@ -35,7 +35,7 @@ describe('Test context Singleton', () => {
   });
 });
 
-describe('Test context resources', () => {
+describe('[type:unit][area:context][importance:high][suite:regression] Test context resources', () => {
   it('Should start every case without tracked resources', () => {
     for (const type of RESOURCE_TYPES) {
       expect(testContext.getResources(type)).toEqual([]);
@@ -100,7 +100,7 @@ describe('Test context resources', () => {
   });
 });
 
-describe('Test context lifecycle reset', () => {
+describe('[type:unit][area:context][importance:high][suite:regression][suite:lifecycle] Test context lifecycle reset', () => {
   it('Should leave resources tracked by one case (part 1)', () => {
     testContext.track('boards', 'leaked-board');
 

@@ -1,4 +1,5 @@
 const trelloClient = require('../api/trelloClient');
+const { testContext } = require('../context/testContext');
 const {
   executeHook,
   trackCreated,
@@ -10,11 +11,12 @@ function createTestList({ boardId, name } = {}) {
   return executeHook('createTestList', () => {
     validateIdentifier(boardId, 'boardId');
     validateName(name);
+    const markedName = testContext.markName(name);
     return trelloClient
       .post(`/boards/${encodeURIComponent(boardId)}/lists`, null, {
-        params: { name },
+        params: { name: markedName },
       })
-      .then(({ data }) => trackCreated('lists', data));
+      .then(({ data }) => trackCreated('lists', data, markedName, boardId));
   });
 }
 

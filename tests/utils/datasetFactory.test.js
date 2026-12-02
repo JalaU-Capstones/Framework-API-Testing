@@ -7,7 +7,7 @@ const {
   seedFromEnvironment,
 } = require('../../src/utils/datasets/datasetFactory');
 
-describe('Dataset factory', () => {
+describe('[type:unit][area:datasets][importance:medium][suite:regression] Dataset factory', () => {
   it('Should generate data for every module', () => {
     expect(GENERATED_RESOURCES).toEqual([
       'boards',

@@ -26,7 +26,15 @@ function credentialParams() {
 // `params`, or omit them entirely with `{ skipAuth: true }` (negative tests).
 trelloClient.interceptors.request.use((config) => {
   const credentials = config.skipAuth ? {} : credentialParams();
-  config.params = { ...credentials, ...config.params };
+
+  const params =
+    config.params &&
+    typeof config.params === 'object' &&
+    !Array.isArray(config.params)
+      ? config.params
+      : {};
+
+  config.params = { ...credentials, ...params };
 
   return config;
 });

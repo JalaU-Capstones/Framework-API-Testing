@@ -13,7 +13,7 @@ const checklist = {
   checkItems: [],
 };
 
-describe('Response schemas', () => {
+describe('[type:unit][area:datasets][importance:medium][suite:regression] Response schemas', () => {
   it('Should accept a body that matches the schema', () => {
     expect(validateSchema(checklist, RESPONSE_SCHEMAS.checklist)).toEqual([]);
   });

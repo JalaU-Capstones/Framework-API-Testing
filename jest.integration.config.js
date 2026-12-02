@@ -5,7 +5,10 @@ module.exports = {
   testPathIgnorePatterns: ['/node_modules/'],
   setupFiles: ['<rootDir>/tests/integration/requireTrelloCredentials.js'],
   setupFilesAfterEnv: ['<rootDir>/tests/integration/integrationLifecycle.js'],
-  collectCoverage: false,
+  collectCoverage: process.env.JEST_INTEGRATION_COVERAGE === '1',
+  collectCoverageFrom: ['src/**/*.js'],
+  coverageDirectory: 'coverage/integration',
+  coverageReporters: ['text', 'json', 'json-summary'],
   globalSetup: '<rootDir>/src/utils/jestLogSetup.js',
   reporters: ['default', '<rootDir>/src/utils/jestLogReporter.js'],
 };

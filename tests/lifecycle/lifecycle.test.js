@@ -31,7 +31,7 @@ beforeEach(() => {
   });
 });
 
-describe('Hooks tracking in the test context', () => {
+describe('[type:unit][area:lifecycle][importance:high][suite:regression] Hooks tracking in the test context', () => {
   it('Should track every resource created by the hooks', async () => {
     const board = await hooks.createTestBoard({ name: 'B' });
     const list = await hooks.createTestList({ boardId: board.id, name: 'L' });
@@ -78,7 +78,7 @@ describe('Hooks tracking in the test context', () => {
   });
 });
 
-describe('Case lifecycle', () => {
+describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:lifecycle] Case lifecycle', () => {
   it('Should start a case with a fresh run and dataset identity', () => {
     const previousRun = testContext.runId;
     testContext.track('boards', 'old-board');
@@ -90,7 +90,7 @@ describe('Case lifecycle', () => {
   });
 });
 
-describe('Postcondition cleanup', () => {
+describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:cleanup] Postcondition cleanup', () => {
   it('Should delete tracked resources children first and reset the context', async () => {
     const board = await hooks.createTestBoard({ name: 'B' });
     const card = await hooks.createTestCard({ name: 'C', listId: 'l' });
@@ -136,11 +136,41 @@ describe('Postcondition cleanup', () => {
       'Tracked resource cleanup failed'
     );
     expect(trelloClient.delete).toHaveBeenCalledWith(`/boards/${board.id}`);
-    expect(testContext.getResources('cards')).toEqual([]);
+    expect(testContext.getResources('cards')).toEqual([card.id]);
+  });
+
+  it('Should preserve suite resources while cleaning dataset resources', async () => {
+    const suiteBoard = await hooks.createTestBoard({ name: 'Suite board' });
+    const preservedResources = testContext.snapshot().resources;
+    const datasetBoard = await hooks.createTestBoard({ name: 'Dataset board' });
+    const list = await hooks.createTestList({
+      boardId: datasetBoard.id,
+      name: 'Dataset list',
+    });
+    const card = await hooks.createTestCard({
+      name: 'Dataset card',
+      listId: list.id,
+    });
+
+    await hooks.cleanupTrackedResources({
+      preserveResources: preservedResources,
+    });
+
+    expect(trelloClient.delete.mock.calls.map(([url]) => url)).toEqual([
+      `/cards/${card.id}`,
+      `/boards/${datasetBoard.id}`,
+    ]);
+    expect(testContext.isOwned('boards', suiteBoard.id)).toBe(true);
+    expect(testContext.getResources('lists')).toEqual([]);
+    expect(testContext.getParent('lists', list.id)).toBeUndefined();
+
+    await hooks.cleanupTrackedResources();
+
+    expect(testContext.runId).toBeNull();
   });
 });
 
-describe('Precondition hooks', () => {
+describe('[type:unit][area:lifecycle][importance:high][suite:regression][suite:cleanup] Precondition hooks', () => {
   it('Should create a board with a list for the case', async () => {
     const { board, list } = await hooks.setupBoardWithList({});
 
@@ -148,7 +178,7 @@ describe('Precondition hooks', () => {
     expect(trelloClient.post).toHaveBeenCalledWith(
       `/boards/${board.id}/lists`,
       null,
-      { params: { name: 'Lista QA' } }
+      { params: { name: expect.stringContaining('Lista QA') } }
     );
     expect(testContext.getResources('lists')).toEqual([list.id]);
   });

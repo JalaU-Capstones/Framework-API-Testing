@@ -9,7 +9,7 @@ const trelloClient = require('../../src/api/trelloClient');
 const { buildCardPayload } = require('../../src/utils/testDataFactory');
 const cardService = require('../../src/cards/cardService');
 
-describe('Cards payload fixtures', () => {
+describe('[type:unit][area:cards][importance:high][suite:regression][suite:crud] Cards payload fixtures', () => {
   it('CARD-01 builds a Trello card payload and copies label IDs', () => {
     const labels = ['label-123'];
     const payload = buildCardPayload({
@@ -40,7 +40,7 @@ describe('Cards payload fixtures', () => {
   });
 });
 
-describe('Card service', () => {
+describe('[type:unit][area:cards][importance:high][suite:regression][suite:crud] Card service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     const response = { status: 200, data: { id: 'card-123' } };

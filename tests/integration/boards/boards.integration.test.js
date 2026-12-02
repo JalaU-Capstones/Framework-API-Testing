@@ -7,12 +7,14 @@ const configuration = require('../../../src/config/configuration');
 const {
   BOARD_SCHEMA,
   LIST_SCHEMA,
+  expectBoardLifecycle,
   expectJson,
+  expectRunOwnedBoard,
   expectSuccess,
 } = require('./boardAssertions');
 const trelloClient = require('../../../src/api/trelloClient');
 const {
-  cleanupBoards,
+  cleanupOwnedBoards,
   createTestBoard,
   createTestList,
 } = require('../../../src/hooks');
@@ -22,20 +24,20 @@ jest.setTimeout(30000);
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const workspaceId = configuration.trelloWorkspaceId;
 
-describe('POST /boards', () => {
-  describe('BRD-07 - Create a board without name', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:crud] POST /boards', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression][suite:negative] BRD-07 - Create a board without name', () => {
     let response;
     beforeAll(async () => {
       response = await trelloClient.post('/boards', null, ACCEPT_ANY_STATUS);
     });
-    afterAll(() => cleanupBoards([response?.data?.id]));
+    afterAll(() => cleanupOwnedBoards([response?.data?.id]));
     it('Should return status 400 when the board name is missing', () => {
       expect(response.status).toBe(400);
       expect(String(response.data)).not.toBe('');
     });
   });
 
-  describe('BRD-05 - Create a list inside a board', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-05 - Create a list inside a board', () => {
     let board;
     let response;
     const name = `SQE3 BRD-05 list ${randomUUID()}`;
@@ -47,7 +49,7 @@ describe('POST /boards', () => {
       });
     });
 
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
 
     it('Should return status 200 and JSON when a valid list name is provided', () => {
       expectSuccess(response, LIST_SCHEMA);
@@ -62,7 +64,7 @@ describe('POST /boards', () => {
     });
   });
 
-  describe('BRD-01 - Create a board with valid data', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-01 - Create a board with valid data', () => {
     let response;
     const name = `SQE3 BRD-01 ${randomUUID()}`;
 
@@ -70,18 +72,20 @@ describe('POST /boards', () => {
       response = await createBoardInWorkspace(name);
     });
 
-    afterAll(() => cleanupBoards([response?.data?.id]));
+    afterAll(() => cleanupOwnedBoards([response?.data?.id]));
 
     it('Should return a valid open board when valid data is provided', () => {
-      expectSuccess(response);
-      expect(response.data).toMatchObject({ name, desc: '', closed: false });
-      expect(response.data.idOrganization).toBe(workspaceId);
+      expectRunOwnedBoard(response, {
+        desc: '',
+        closed: false,
+        idOrganization: workspaceId,
+      });
     });
   });
 });
 
-describe('GET /boards', () => {
-  describe('BRD-08 - Get a board with a non-existent ID', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:crud] GET /boards', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression][suite:negative] BRD-08 - Get a board with a non-existent ID', () => {
     it('Should reject the lookup when the board ID does not exist', async () => {
       const response = await trelloClient.get(
         '/boards/000000000000000000000000',
@@ -92,7 +96,7 @@ describe('GET /boards', () => {
     });
   });
 
-  describe('BRD-09 - Get a private board without authentication', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression][suite:negative] BRD-09 - Get a private board without authentication', () => {
     let board;
     let response;
     beforeAll(async () => {
@@ -107,14 +111,14 @@ describe('GET /boards', () => {
         ...ACCEPT_ANY_STATUS,
       });
     });
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
     it('Should deny access when a private board is requested without credentials', () => {
       expect([401, 404]).toContain(response.status);
       expect(response.data).not.toEqual(BOARD_SCHEMA);
     });
   });
 
-  describe('BRD-04 - Get the lists of a board', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-04 - Get the lists of a board', () => {
     let board;
     let list;
     let response;
@@ -125,7 +129,7 @@ describe('GET /boards', () => {
       response = await trelloClient.get(`/boards/${board.id}/lists`);
     });
 
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
 
     it('Should return status 200 and JSON when board lists are requested', () => {
       expectSuccess(response, expect.any(Array));
@@ -142,7 +146,7 @@ describe('GET /boards', () => {
     });
   });
 
-  describe('BRD-02 - Get an existing board by its ID', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-02 - Get an existing board by its ID', () => {
     let board;
     let response;
     const name = `SQE3 BRD-02 ${randomUUID()}`;
@@ -152,45 +156,29 @@ describe('GET /boards', () => {
       response = await trelloClient.get(`/boards/${board.id}`);
     });
 
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
 
     it('Should return the original board when its ID exists', () => {
       expectSuccess(response);
       expect(response.data).toMatchObject({
         id: board.id,
-        name,
+        name: board.name,
         closed: false,
       });
     });
   });
 });
 
-describe('BRD-10 - Board lifecycle E2E', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:e2e][suite:lifecycle] BRD-10 - Board lifecycle E2E', () => {
   it('Should complete the lifecycle when valid board data is provided', async () => {
     const name = `SQE3 BRD-10 ${randomUUID()}`;
     const result = await runBoardLifecycle(name);
-    const id = result.created.data.id;
-    for (const response of [result.created, result.retrieved]) {
-      expectSuccess(response);
-      expect(response.data).toMatchObject({ id, name, closed: false });
-    }
-    expect(result.created.data.idOrganization).toBe(workspaceId);
-    for (const response of [result.updated, result.persisted]) {
-      expectSuccess(response);
-      expect(response.data).toMatchObject({
-        id,
-        name: `${name} updated`,
-        desc: 'E2E updated description',
-      });
-    }
-    expect(result.removed.status).toBe(200);
-    expectJson(result.removed);
-    expect(result.missing.status).toBe(404);
+    expectBoardLifecycle(result, name, workspaceId);
   });
 });
 
-describe('DELETE /boards', () => {
-  describe('BRD-06 - Delete an existing board', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:crud] DELETE /boards', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-06 - Delete an existing board', () => {
     let board;
     let response;
     let deleted = false;
@@ -201,7 +189,7 @@ describe('DELETE /boards', () => {
       deleted = response.status === 200;
       lookup = await trelloClient.get(`/boards/${board.id}`, ACCEPT_ANY_STATUS);
     });
-    afterAll(() => cleanupBoards(deleted ? [] : [board && board.id]));
+    afterAll(() => cleanupOwnedBoards(deleted ? [] : [board && board.id]));
     it('Should return status 200 and JSON when an existing board is deleted', () => {
       expect(response.status).toBe(200);
       expectJson(response);
@@ -213,8 +201,8 @@ describe('DELETE /boards', () => {
   });
 });
 
-describe('PUT /boards', () => {
-  describe('BRD-03 - Update the name and description of a board', () => {
+describe('[type:integration][area:boards][importance:high][suite:regression][suite:crud] PUT /boards', () => {
+  describe('[type:integration][area:boards][importance:high][suite:regression] BRD-03 - Update the name and description of a board', () => {
     let board;
     let response;
     let persisted;
@@ -230,7 +218,7 @@ describe('PUT /boards', () => {
       persisted = await trelloClient.get(`/boards/${board.id}`);
     });
 
-    afterAll(() => cleanupBoards([board && board.id]));
+    afterAll(() => cleanupOwnedBoards([board && board.id]));
 
     it('Should return status 200 and JSON when new board values are sent', () => {
       expectSuccess(response);

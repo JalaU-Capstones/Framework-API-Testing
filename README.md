@@ -46,13 +46,18 @@ credentials.
 | Command                            | Purpose                                            |
 | ---------------------------------- | -------------------------------------------------- |
 | `pnpm test`                        | Run offline Jest tests serially                    |
+| `pnpm test:filter`                 | Run tagged tests (unit tests by default)           |
 | `pnpm test:coverage` / `make test` | Run offline tests and create coverage reports      |
 | `pnpm test:integration`            | Run opt-in live tests; requires Trello credentials |
+| `pnpm test:integration:filter`     | Run selected live tests through the safe runner    |
 | `pnpm lint` / `make lint`          | Check JavaScript with ESLint                       |
 | `pnpm lint:fix`                    | Automatically fix supported lint findings          |
 | `pnpm format` / `make format`      | Format project files with Prettier                 |
 | `pnpm format:check`                | Check formatting without modifying files           |
 | `make check`                       | Check formatting, lint, line limits and tests      |
+| `pnpm test:allure`                 | Run offline tests and write Allure results         |
+| `pnpm report:build`                | Build a local Allure report in `public/`           |
+| `pnpm report:open`                 | Open the generated report locally                  |
 | `make help`                        | List Make targets                                  |
 
 ## Docker
@@ -98,7 +103,10 @@ Architecture and team references:
 - [Coding Conventions](docs/CODING_CONVENTIONS.md)
 - [Code Review Guidelines](docs/CODE_REVIEW_GUIDELINES.md)
 - [Testing Strategy](docs/TESTING_STRATEGY.md)
+- [Test Organization and Naming Conventions](docs/TEST_ORGANIZATION_AND_NAMING_CONVENTIONS.md)
+- [Test Execution Guide](docs/TEST_EXECUTION_GUIDE.md)
 - [Commit Conventions](docs/COMMIT_CONVENTIONS.md)
+- [Execution Reporting (ADR-005)](docs/ADR-005-EXECUTION-REPORTING.md)
 - [Framework Hooks Guide](docs/FRAMEWORK_HOOKS_GUIDE.md)
 - [Branching Strategy](docs/BRANCHING_STRATEGY.md)
 
@@ -122,6 +130,32 @@ failures a bounded number of times.
 Use protected/masked GitLab CI variables for any future live integration
 checks. The default unit and smoke tests only verify local client setup and
 make no network requests.
+
+## Postman/Newman collection
+
+The Postman collection requires all three credentials above. Newman does not
+load `.env` automatically, so load it into the shell and pass the values as
+runtime variables:
+
+```sh
+set -a
+. ./.env
+set +a
+newman run collections/trello-api-sqe3-group2.postman_collection.json \
+  --env-var "TRELLO_API_KEY=$TRELLO_API_KEY" \
+  --env-var "TRELLO_TOKEN=$TRELLO_TOKEN" \
+  --env-var "TRELLO_WORKSPACE_ID=$TRELLO_WORKSPACE_ID" \
+  --reporters cli
+```
+
+The collection also accepts these values through Newman environment/global
+variables. It fails before sending requests if a credential is missing or
+still a placeholder. It snapshots the target workspace's boards and the
+member's workspaces, confines created boards to `TRELLO_WORKSPACE_ID`, removes
+each test's fixtures, and checks at final teardown that the original board and
+workspace IDs are unchanged. Individual test folders can be run with
+`--folder Cards`, `--folder Boards`, `--folder Labels`, or
+`--folder Checklists`; each test case creates and removes its own fixtures.
 
 ## Team and module ownership
 
@@ -159,6 +193,9 @@ explicitly configured for authorized live testing.
 
 See [docs/BRANCHING_STRATEGY.md](docs/BRANCHING_STRATEGY.md) and the GitLab
 Merge Request template for the detailed process.
+
+See the [test execution guide](docs/TEST_EXECUTION_GUIDE.md) for tag filters,
+combined selections, exclusions, direct Jest commands, and Make targets.
 
 ## Coding standards
 

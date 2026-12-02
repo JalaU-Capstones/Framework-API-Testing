@@ -5,7 +5,7 @@ module.exports = {
   collectCoverage: true,
   collectCoverageFrom: ['src/**/*.js'],
   coverageDirectory: 'coverage',
-  coverageReporters: ['text', 'lcov', 'cobertura'],
+  coverageReporters: ['text', 'lcov', 'cobertura', 'json', 'json-summary'],
   globalSetup: '<rootDir>/src/utils/jestLogSetup.js',
   reporters: [
     'default',

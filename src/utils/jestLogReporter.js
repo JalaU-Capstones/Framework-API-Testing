@@ -85,17 +85,22 @@ class JestLogReporter {
       Number(process.env.JEST_LOG_STARTED_AT) ||
       results.startTime ||
       Date.now();
+    // Jest only sets results.success after every reporter has run, so it is
+    // always false here. The outcome comes from the suite results instead.
+    const runFailed = results.testResults.some(
+      (suite) => suite.testExecError || suite.numFailingTests > 0
+    );
     emit(
       createTestLogEntry({
-        level: results.success ? 'info' : 'error',
+        level: runFailed ? 'error' : 'info',
         event: 'run.completed',
         testCaseId: 'jest',
         details: {
           status: results.wasInterrupted
             ? 'interrupted'
-            : results.success
-              ? 'passed'
-              : 'failed',
+            : runFailed
+              ? 'failed'
+              : 'passed',
           durationMs: Math.max(0, Date.now() - startTime),
         },
       })

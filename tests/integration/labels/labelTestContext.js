@@ -1,5 +1,5 @@
 function createLabelTestContext({
-  cleanupBoards,
+  cleanupOwnedBoards,
   cleanupLabels,
   createTestBoard,
   createTestLabel,
@@ -53,14 +53,20 @@ function createLabelTestContext({
 
       if (board) {
         try {
-          await cleanupBoards([board.id]);
+          await cleanupOwnedBoards([board.id]);
         } catch (error) {
           failures.push(error);
         }
       }
 
       if (failures.length > 0) {
-        throw new AggregateError(failures, 'Labels integration cleanup failed');
+        const details = failures
+          .map((error) => error?.message || String(error))
+          .join('; ');
+        throw new AggregateError(
+          failures,
+          `Labels integration cleanup failed: ${details}`
+        );
       }
     },
   };
