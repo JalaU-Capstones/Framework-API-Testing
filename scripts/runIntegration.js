@@ -86,6 +86,7 @@ async function main() {
     {
       cwd: projectRoot,
       stdio: 'inherit',
+      shell: process.platform === 'win32',
       env: { ...process.env, TEST_RUN_LEDGER_FILE: ledgerFile },
     }
   );
