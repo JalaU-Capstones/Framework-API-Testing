@@ -32,9 +32,18 @@ async function executeHook(hookName, operation) {
     logHookEvent('info', 'hook.completed', hookName);
     return result;
   } catch (error) {
-    logHookEvent('error', 'hook.failed', hookName, {
+    const details = {
       message: error.message,
-    });
+      status: error.response?.status,
+      method: error.config?.method?.toUpperCase(),
+      url: error.config?.url,
+      baseURL: error.config?.baseURL,
+      params: error.config?.params,
+      response: error.response?.data,
+    };
+
+    logHookEvent('error', 'hook.failed', hookName, details);
+
     throw error;
   }
 }
