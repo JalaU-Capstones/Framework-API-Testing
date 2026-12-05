@@ -88,14 +88,42 @@ tests.
 `allure generate` writes a static directory and `allure open` serves it
 locally. Reviewers inspect the report before anything is published.
 
-### Integration results
+### Run provenance and bounded retention
 
-Integration suites are never executed by the pipeline. Whoever runs them
-locally commits the resulting Allure results into `reports/incoming/`, under a
-directory named for the run. Git history is the provenance record: it carries
-the author, the date and the commit the results belong to. The pipeline copies
-`reports/incoming/` into `allure-results` before generating the report, so
-offline and integration results are aggregated into one report.
+Integration suites remain opt-in and never execute in CI. `pnpm
+integration:capture` writes their Allure results and a manifest into
+`reports/incoming/<run-id>/`; the payload is local and ignored by Git. Offline
+Allure runs carry a `run-manifest.json` alongside their result files. Both
+manifest forms record `runId`, `producedAt`, commit SHA, branch, source, and
+suite (plus the local producer where available).
+
+The report builder validates candidates, selects the newest valid `producedAt`
+(using `runId` as a deterministic tie-breaker), and builds from that run only.
+Only runs produced in the last 14 days are eligible. Unmanifested and
+old-schema legacy payloads are reported and ignored; if no fresh valid
+candidate remains, the build fails rather than silently presenting an old
+report as current. A
+manifested candidate with no result files or malformed JSON also fails with
+an actionable diagnostic. The selected run's label appears in the Allure
+report title, and its provenance is written to `public/run-manifest.json` and
+the visible report banner. Supplying an integration candidate to a Pages build
+makes that run eligible without enabling live integration execution in CI.
+
+Generated result trees, logs, summaries, and `public/` are not committed.
+GitLab job artifacts provide compressed, pipeline-linked transfer and have a
+one-week expiry in the current pipeline. Pages serves the latest successful
+deployment but is not a run-history archive. A future durable ingestion
+service can use the Generic Package Registry, which requires scoped
+read/write credentials and lifecycle cleanup, or external object storage,
+which additionally requires bucket permissions, lifecycle rules, and ongoing
+storage/egress management. Neither is justified at current scale.
+
+The previously tracked Allure payloads across the
+`2026-11-29-22-17-40-integration` and `2026-11-30-00-09-11-integration`
+batches (620 generated files) are removed from the current tree while
+preserving the local working copies. Git history before this change still
+contains those objects until repository garbage collection; the payloads will
+not be copied forward into subsequent commits.
 
 ### Publication
 
@@ -124,10 +152,15 @@ at all.
 requirement to CI and to every contributor machine. Allure 3 is the current
 default and is distributed on npm.
 
-**Uploading external results through the package registry API.** Rejected for
-now because it needs a token and an extra pipeline job, while a four-person
-project gets the same auditability from Git history. It is the natural
-upgrade if committed result files become noisy.
+**GitLab Generic Package Registry.** Deferred because it needs a scoped token,
+upload/download jobs, lifecycle cleanup, and durable storage for a project
+that currently needs only the latest report. It is the preferred next option
+if integration runs need retention beyond a local capture and Pages
+deployment.
+
+**External object storage.** Deferred because it adds credential rotation,
+bucket policy, lifecycle configuration, monitoring, and storage/egress cost
+without a current durability requirement.
 
 ## Consequences
 
@@ -141,8 +174,12 @@ Positive consequences:
   behaves exactly as before.
 - The JSONL and summary pipeline from ADR-002 is unchanged and keeps working
   in parallel.
-- Integration results carry provenance without credentials or extra
-  infrastructure.
+- Run payloads and Pages output no longer add generated JSON or attachments
+  to Git history; manifests preserve run provenance.
+- Local integration capture remains opt-in, and Pages resolves a candidate by
+  metadata without a hard-coded run directory.
+- CI job artifacts expire after one week; Pages exposes the latest successful
+  deployment rather than an unbounded history.
 
 Trade-offs:
 
@@ -155,8 +192,9 @@ Trade-offs:
   version upgrades.
 - The generated report measured 11 MB for 237 tests. Report size needs
   watching as history accumulates.
-- Committed integration results add repository noise and depend on a manual
-  step by whoever runs the live suite.
+- Integration results supplied to a Pages build are not retained as a
+  durable archive. A package registry or object-storage workflow remains a
+  follow-up if durable history becomes necessary.
 - Suites without tags are invisible to every filter. The logger suite and
   generated integration dataset suites were untagged in earlier runs and have
   since been tagged;
