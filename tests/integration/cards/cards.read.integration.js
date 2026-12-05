@@ -85,32 +85,44 @@ function registerReadTests(getFixture) {
 
       beforeAll(async () => {
         const result = await timed('GET /cards/{id}/actions', () =>
-          trelloClient.get(`/cards/${card.id}/actions`)
+          trelloClient.get(`/cards/${card.id}/actions`, {
+            params: {
+              filter: 'createCard',
+            },
+          })
         );
 
         response = result.response;
         elapsedMs = result.elapsedMs;
       });
 
-      it('CARD-05 - inspects the actions response', () => {
-        process.stdout.write(
-          `\nCARD-05 RESPONSE:\n${JSON.stringify(response.data, null, 2)}\n`
-        );
-
-        process.stdout.write(
-          `CARD-05 IS ARRAY: ${Array.isArray(response.data)}\n`
-        );
-
-        process.stdout.write(
-          `CARD-05 ACTION TYPES: ${
-            Array.isArray(response.data)
-              ? response.data.map((action) => action.type).join(', ')
-              : 'not-an-array'
-          }\n`
-        );
-
+      it('CARD-05 - returns the createCard action for the fixture card', () => {
         expect(response.status).toBe(200);
         expect(Array.isArray(response.data)).toBe(true);
+
+        const createAction = response.data.find(
+          (action) => action.type === 'createCard'
+        );
+
+        expect(createAction).toBeDefined();
+
+        expect(createAction).toEqual(
+          expect.objectContaining({
+            type: 'createCard',
+            data: expect.objectContaining({
+              card: expect.objectContaining({
+                id: card.id,
+                name: card.name,
+              }),
+              list: expect.objectContaining({
+                id: getFixture().list.id,
+              }),
+              board: expect.objectContaining({
+                id: getFixture().board.id,
+              }),
+            }),
+          })
+        );
       });
 
       it('CARD-05 - completes within the latency ceiling', () => {

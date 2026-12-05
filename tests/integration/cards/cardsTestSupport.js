@@ -1,3 +1,4 @@
+/* eslint-env jest */
 const { performance } = require('node:perf_hooks');
 
 const ID = /^[0-9a-f]{24}$/i;
@@ -78,6 +79,22 @@ function reportLatency() {
   );
 }
 
+function extractErrorMessage(data) {
+  if (typeof data === 'string') return data;
+  if (data && typeof data.message === 'string') return data.message;
+  return '';
+}
+
+function expectNotACard(data) {
+  expect(data).not.toEqual(
+    expect.objectContaining({ idList: expect.any(String) })
+  );
+  expect(data).not.toEqual(
+    expect.objectContaining({ idBoard: expect.any(String) })
+  );
+  expect(data).not.toEqual(CARD_SCHEMA);
+}
+
 module.exports = {
   ID,
   MISSING_CARD_ID,
@@ -85,6 +102,8 @@ module.exports = {
   ACCEPT_ANY_STATUS,
   LATENCY_CEILING_MS,
   CARD_SCHEMA,
+  extractErrorMessage,
+  expectNotACard,
   timed,
   reportLatency,
 };
