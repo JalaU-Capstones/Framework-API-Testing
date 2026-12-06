@@ -5,8 +5,8 @@ const {
 } = require('./boardLifecycle');
 const configuration = require('../../../src/config/configuration');
 const {
-  BOARD_SCHEMA,
   LIST_SCHEMA,
+  expectApiError,
   expectBoardLifecycle,
   expectJson,
   measureRequest,
@@ -33,8 +33,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     });
     afterAll(() => cleanupOwnedBoards([response?.data?.id]));
     it('Should return status 400 when the board name is missing', () => {
-      expect(response.status).toBe(400);
-      expect(String(response.data)).not.toBe('');
+      expectApiError(response, [400]);
     });
   });
 
@@ -94,8 +93,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
         '/boards/000000000000000000000000',
         ACCEPT_ANY_STATUS
       );
-      expect([400, 404]).toContain(response.status);
-      expect(response.data).not.toEqual(BOARD_SCHEMA);
+      expectApiError(response, [400, 404]);
     });
   });
 
@@ -104,10 +102,12 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     let response;
     beforeAll(async () => {
       board = await createTestBoard({ name: `SQE3 BRD-09 ${randomUUID()}` });
-      await trelloClient.put(`/boards/${board.id}`, null, {
+      const privacy = await trelloClient.put(`/boards/${board.id}`, null, {
         params: { prefs_permissionLevel: 'private' },
       });
+      expectSuccess(privacy);
       const verified = await trelloClient.get(`/boards/${board.id}`);
+      expectSuccess(verified);
       expect(verified.data.prefs.permissionLevel).toBe('private');
       response = await trelloClient.get(`/boards/${board.id}`, {
         skipAuth: true,
@@ -116,8 +116,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     });
     afterAll(() => cleanupOwnedBoards([board && board.id]));
     it('Should deny access when a private board is requested without credentials', () => {
-      expect([401, 404]).toContain(response.status);
-      expect(response.data).not.toEqual(BOARD_SCHEMA);
+      expectApiError(response, [401, 404]);
     });
   });
 
@@ -128,7 +127,10 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
 
     beforeAll(async () => {
       board = await createTestBoard({ name: `SQE3 BRD-04 ${randomUUID()}` });
-      list = await createTestList({ boardId: board.id, name: 'QA test list' });
+      list = await createTestList({
+        boardId: board.id,
+        name: `SQE3 BRD-04 list ${randomUUID()}`,
+      });
       response = await trelloClient.get(`/boards/${board.id}/lists`);
     });
 
@@ -202,8 +204,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       expectJson(response);
     });
     it('Should return status 404 when the deleted board is requested', () => {
-      expect(lookup.status).toBe(404);
-      expect(lookup.data).not.toEqual(BOARD_SCHEMA);
+      expectApiError(lookup, [404]);
     });
   });
 });
@@ -222,6 +223,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       response = await measureRequest('BRD-03 PUT board', () =>
         trelloClient.put(`/boards/${board.id}`, null, { params: expected })
       );
+      expectSuccess(response);
       persisted = await trelloClient.get(`/boards/${board.id}`);
     });
 

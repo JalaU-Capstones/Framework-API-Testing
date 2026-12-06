@@ -5,6 +5,8 @@ const BOARD_SCHEMA = expect.objectContaining({
   name: expect.any(String),
   desc: expect.any(String),
   closed: expect.any(Boolean),
+  idOrganization: expect.stringMatching(ID),
+  url: expect.stringMatching(/^https:\/\//),
 });
 const LIST_SCHEMA = expect.objectContaining({
   id: expect.stringMatching(ID),
@@ -31,6 +33,17 @@ function expectJson(response) {
   expect(response.headers['content-type']).toEqual(
     expect.stringContaining('application/json')
   );
+}
+
+function expectApiError(response, statuses) {
+  expect(statuses).toContain(response.status);
+  if (typeof response.data === 'string') {
+    expect(response.data).toMatch(/\S/);
+  } else {
+    expect(response.data).toEqual(
+      expect.objectContaining({ message: expect.stringMatching(/\S/) })
+    );
+  }
 }
 
 function expectSuccess(response, schema = BOARD_SCHEMA) {
@@ -72,6 +85,7 @@ module.exports = {
   BOARD_SCHEMA,
   LIST_SCHEMA,
   expectBoardLifecycle,
+  expectApiError,
   expectJson,
   measureRequest,
   expectRunOwnedBoard,
