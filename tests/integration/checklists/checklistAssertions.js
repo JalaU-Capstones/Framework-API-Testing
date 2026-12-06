@@ -32,11 +32,13 @@ function expectCheckItemPayload(payload, expected) {
   expect(payload).toMatchObject(expected);
 }
 
-// Trello answers errors as text/plain or as { message } JSON.
+// Trello answers errors as text/plain or as { message } JSON. Some bodies
+// echo the request URL with key and token, so the text is checked as a
+// boolean and never printed in the assertion output.
 function expectApiErrorPayload(payload, messagePattern) {
   expectSchema(payload, 'error');
   const text = typeof payload === 'string' ? payload : payload.message;
-  expect(text).toMatch(messagePattern);
+  expect(messagePattern.test(text)).toBe(true);
   expect(JSON.stringify(payload)).not.toContain('checkItems');
 }
 

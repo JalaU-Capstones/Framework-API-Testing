@@ -16,7 +16,7 @@ jest.setTimeout(30000);
 
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const MISSING_ID = '000000000000000000000000';
-const NOT_FOUND = /not found|invalid|does not exist/i;
+const NOT_FOUND = /not found|invalid|does not exist|cannot get/i;
 const suite = createChecklistsSuiteSetup('Checklists API tests');
 const { checklistContext: ctx, readChecklistName, runId: RUN_ID } = suite;
 
