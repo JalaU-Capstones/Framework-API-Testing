@@ -4,6 +4,7 @@ const { cleanupOwnedBoards } = require('../../../src/hooks');
 const { trackCreated } = require('../../../src/hooks/hookUtils');
 const { buildBoardPayload } = require('../../../src/utils/testDataFactory');
 const { testContext } = require('../../../src/context/testContext');
+const { expectRunOwnedBoard, expectSuccess } = require('./boardAssertions');
 
 function createBoardInWorkspace(name) {
   const markedName = testContext.markName(name);
@@ -15,6 +16,9 @@ function createBoardInWorkspace(name) {
       },
     })
     .then((response) => {
+      if (response.data?.idOrganization !== configuration.trelloWorkspaceId) {
+        throw new Error('Created board is outside TRELLO_WORKSPACE_ID');
+      }
       trackCreated('boards', response.data, markedName);
       return response;
     });
@@ -26,14 +30,31 @@ async function runBoardLifecycle(name) {
   try {
     const created = await createBoardInWorkspace(name);
     boardId = created.data.id;
+    expectRunOwnedBoard(created, {
+      idOrganization: configuration.trelloWorkspaceId,
+    });
     const path = `/boards/${boardId}`;
     const retrieved = await trelloClient.get(path);
+    expectRunOwnedBoard(retrieved, { id: boardId });
     const updated = await trelloClient.put(path, null, {
       params: { name: `${name} updated`, desc: 'E2E updated description' },
     });
+    expectSuccess(updated);
+    expect(updated.data).toMatchObject({
+      id: boardId,
+      name: `${name} updated`,
+      desc: 'E2E updated description',
+    });
     const persisted = await trelloClient.get(path);
+    expectSuccess(persisted);
+    expect(persisted.data).toMatchObject({
+      id: boardId,
+      name: `${name} updated`,
+      desc: 'E2E updated description',
+    });
     const removed = await trelloClient.delete(path);
     deleted = removed.status === 200;
+    expect(deleted).toBe(true);
     if (deleted) {
       testContext.untrack('boards', boardId);
     }
