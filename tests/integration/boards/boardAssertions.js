@@ -14,6 +14,19 @@ const LIST_SCHEMA = expect.objectContaining({
   pos: expect.any(Number),
 });
 
+const MAX_REQUEST_LATENCY_MS = 5000;
+
+async function measureRequest(caseId, operation) {
+  const startedAt = performance.now();
+  const response = await operation();
+  const elapsedMs = performance.now() - startedAt;
+  process.stdout.write(
+    `${caseId} request latency: ${elapsedMs.toFixed(1)} ms\n`
+  );
+  expect(elapsedMs).toBeLessThanOrEqual(MAX_REQUEST_LATENCY_MS);
+  return response;
+}
+
 function expectJson(response) {
   expect(response.headers['content-type']).toEqual(
     expect.stringContaining('application/json')
@@ -60,6 +73,7 @@ module.exports = {
   LIST_SCHEMA,
   expectBoardLifecycle,
   expectJson,
+  measureRequest,
   expectRunOwnedBoard,
   expectSuccess,
 };

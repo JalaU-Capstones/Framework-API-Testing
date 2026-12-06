@@ -9,6 +9,7 @@ const {
   LIST_SCHEMA,
   expectBoardLifecycle,
   expectJson,
+  measureRequest,
   expectRunOwnedBoard,
   expectSuccess,
 } = require('./boardAssertions');
@@ -44,9 +45,11 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
 
     beforeAll(async () => {
       board = await createTestBoard({ name: `SQE3 BRD-05 ${randomUUID()}` });
-      response = await trelloClient.post(`/boards/${board.id}/lists`, null, {
-        params: { name },
-      });
+      response = await measureRequest('BRD-05 POST list', () =>
+        trelloClient.post(`/boards/${board.id}/lists`, null, {
+          params: { name },
+        })
+      );
     });
 
     afterAll(() => cleanupOwnedBoards([board && board.id]));
@@ -153,7 +156,9 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
 
     beforeAll(async () => {
       board = await createTestBoard({ name });
-      response = await trelloClient.get(`/boards/${board.id}`);
+      response = await measureRequest('BRD-02 GET board', () =>
+        trelloClient.get(`/boards/${board.id}`)
+      );
     });
 
     afterAll(() => cleanupOwnedBoards([board && board.id]));
@@ -185,7 +190,9 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     let lookup;
     beforeAll(async () => {
       board = await createTestBoard({ name: `SQE3 BRD-06 ${randomUUID()}` });
-      response = await trelloClient.delete(`/boards/${board.id}`);
+      response = await measureRequest('BRD-06 DELETE board', () =>
+        trelloClient.delete(`/boards/${board.id}`)
+      );
       deleted = response.status === 200;
       lookup = await trelloClient.get(`/boards/${board.id}`, ACCEPT_ANY_STATUS);
     });
@@ -212,9 +219,9 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
 
     beforeAll(async () => {
       board = await createTestBoard({ name: `SQE3 BRD-03 ${randomUUID()}` });
-      response = await trelloClient.put(`/boards/${board.id}`, null, {
-        params: expected,
-      });
+      response = await measureRequest('BRD-03 PUT board', () =>
+        trelloClient.put(`/boards/${board.id}`, null, { params: expected })
+      );
       persisted = await trelloClient.get(`/boards/${board.id}`);
     });
 
