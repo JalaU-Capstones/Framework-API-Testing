@@ -32,7 +32,7 @@ Reviewers should check the following:
   Keep one test file per resource and test type, grouping HTTP methods with
   `describe` blocks rather than creating files per verb.
 - File size: enforce the physical line limits of 200 lines in `src/`, 250 in
-  `tests/`, and 150 in top-level `config/`, `utils/`, and `scripts/`.
+  `tests/`, and 150 in top-level `utils/` and `scripts/`.
   Blank lines and comments count. Run `pnpm check:lines`; CI also checks it.
 - Security and privacy: do not commit credentials, tokens, or other secrets.
   Use protected and masked CI variables for live integration jobs.
