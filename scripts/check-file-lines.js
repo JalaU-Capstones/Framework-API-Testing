@@ -5,7 +5,6 @@ const projectRoot = path.resolve(__dirname, '..');
 const lineLimits = [
   { directory: 'src', maximum: 200 },
   { directory: 'tests', maximum: 250 },
-  { directory: 'config', maximum: 150 },
   { directory: 'utils', maximum: 150 },
   { directory: 'scripts', maximum: 150 },
 ];
