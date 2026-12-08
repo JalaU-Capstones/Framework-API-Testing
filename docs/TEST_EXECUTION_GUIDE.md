@@ -211,6 +211,20 @@ make check
 and offline unit coverage. Live integration tests remain opt-in in local runs
 and standard CI pipelines.
 
+## Laboratory 7 performance and pacing spikes
+
+The Lab 7 performance profiles, safe Trello rate budgets, proposed soft-stop
+behavior, and proposed environment/CLI pacing interface are documented in:
+
+- [Trello REST API rate limits (2026)](SPIKE_TRELLO_RATE_LIMITS_2026.md)
+- [Jest performance profiles and soft stop](SPIKE_JEST_PERFORMANCE_AND_SOFT_STOP.md)
+- [Global pacing via environment and CLI](SPIKE_GLOBAL_PACING_SYSTEM.md)
+
+These are research and design documents. Performance profiles, the
+dependency-aware soft stop, and `--delay-ms` are not implemented by the
+current runner. Continue using the safe integration commands above; do not
+invoke live Jest suites directly or assume the proposed pacing flag works.
+
 ## Unit and integration coverage
 
 Run both test types before generating a combined coverage report:
