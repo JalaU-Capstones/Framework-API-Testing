@@ -80,9 +80,12 @@ when adding or adjusting tags.
 
 ## Tag taxonomy
 
-Use lowercase values and this exact syntax: `[dimension:value]`. Each test
-must inherit one `type`, one `area`, and one `importance` tag. Suites may
-inherit one or more `suite` tags.
+Use lowercase values and this exact syntax:
+`[type:value][area:value][importance:value][suite:value]`. Put tags at the start
+of a suite description. Every test must inherit exactly one `type`, `area`,
+and `importance`; add one or more `suite` tags describing its purpose. Nested
+suites may add more suite tags without replacing inherited tags. Keep tag
+values lowercase and use only the taxonomy below.
 
 | Dimension    | Valid values                                                                                                                             | Meaning                                                                                                                   |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -103,6 +106,27 @@ for different dimensions are combined (AND). Exclusions remove any full test
 name carrying the excluded tag. The filter runner validates values against
 this taxonomy; use `--testNamePattern` directly when a custom Jest expression
 is needed.
+
+## Lab 6 assertion and isolation contract
+
+Live integration/API suites are opt-in under `tests/integration/<area>/` and
+excluded from the default Jest run, `make check`, and standard CI. Run them
+only through `pnpm test:integration` (or `make test-integration`) so workspace
+preflight and post-run inventory verification cannot be bypassed.
+
+For successful API responses, assert the expected HTTP status, JSON content
+type, payload shape and field types, required fields, and expected values.
+Treat optional fields as optional, but validate their types and values when
+present. Negative and boundary cases must assert the documented error status
+and an actionable error payload rather than accepting any response. See the
+[execution guide](TEST_EXECUTION_GUIDE.md) for executable commands and
+[testing strategy](TESTING_STRATEGY.md) for workspace safety requirements.
+
+Measure request latency in elapsed milliseconds around the HTTP request only;
+exclude fixture setup, follow-up reads, and cleanup. Current integration
+ceilings are 5,000 ms per request. Record measured values and the ceiling in
+the suite output and MR evidence; change a ceiling only with a measured
+baseline and a documented reason.
 
 ## Structure and size
 

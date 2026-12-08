@@ -60,6 +60,9 @@ credentials.
 | `pnpm report:open`                 | Open the generated report locally                  |
 | `make help`                        | List Make targets                                  |
 
+The latest published Allure report is available on
+[GitLab Pages](https://framework-api-testing-71ed55.gitlab.io/).
+
 ## Docker
 
 Docker Engine and the Compose plugin are required. The optional `.env` file is
@@ -71,8 +74,25 @@ docker compose run --rm api-tests
 docker compose run --rm lint
 ```
 
-Test coverage is written to `coverage/` on the host. Equivalent shortcuts are
-`make docker-build`, `make docker-test`, and `make docker-lint`.
+The image uses Node 22 because the current Allure CLI requires Node 22.18 or
+newer; the core package still supports Node 20 and newer. Run report capture
+and generation in one container because generated report files are otherwise
+ephemeral:
+
+```sh
+docker compose run --rm api-tests sh -c 'pnpm test:allure && pnpm report:build'
+```
+
+For live verification, configure `.env` and run the safe workspace-isolated
+runner inside the container:
+
+```sh
+docker compose run --rm api-tests pnpm test:integration
+```
+
+Test coverage is written to `coverage/` on the host; other generated report
+files stay in the one-off container. Equivalent shortcuts are `make
+docker-build`, `make docker-test`, and `make docker-lint`.
 
 ## Architecture
 
