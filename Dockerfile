@@ -20,7 +20,6 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY src/ ./src/
 COPY tests/ ./tests/
-COPY config/ ./config/
 COPY collections/ ./collections/
 COPY scripts/ ./scripts/
 COPY .eslintrc.json .prettierrc jest.config.js jest.integration.config.js jest.allure.config.js ./
@@ -36,7 +35,6 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml /app/.eslintrc.json /app/.prettierrc /app/jest.config.js /app/jest.integration.config.js /app/jest.allure.config.js ./
 COPY --from=builder --chown=node:node /app/src ./src
 COPY --from=builder --chown=node:node /app/tests ./tests
-COPY --from=builder --chown=node:node /app/config ./config
 COPY --from=builder --chown=node:node /app/collections ./collections
 COPY --from=builder --chown=node:node /app/scripts ./scripts
 RUN mkdir -p /app/coverage /app/reports /app/allure-results /app/public \
