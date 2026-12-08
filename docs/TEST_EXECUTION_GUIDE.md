@@ -66,6 +66,41 @@ The live runner requires `TRELLO_API_KEY`, `TRELLO_TOKEN`, and
 an authorized test workspace only. Do not copy credential values into shell
 history, documentation, or commits.
 
+## Lab 6 integration and isolation contract
+
+The safe runner validates the credentials and exact `TRELLO_WORKSPACE_ID`,
+then captures the configured workspace's board inventory before any test
+mutation. A failed preflight stops the run. Never run integration files
+directly with Jest or point them at a personal/production workspace.
+
+Only resources created and registered by the current test run may be deleted.
+The reserved board-name prefixes are `SQE3 BRD-`, `SQE3 DDT-`, and
+`SQE3 TEST-`; matching boards already present in the preflight inventory stay
+untouched. Resource hooks own cleanup on success and failure, while the
+runner's final check verifies registered resources are gone and that every
+pre-existing board remains present and unchanged. It does not delete unexpected
+resources to make verification pass. Keep the workspace inventory intact.
+
+Critical setup and resource-creation failures must stop dependent operations:
+dependent cases must fail with the original actionable prerequisite detail,
+not run with missing IDs or be reported as passed. Independent negative cases
+may continue when they do not depend on the failed fixture. Cross-suite
+fail-fast, broader performance work, and efficiency optimization remain
+non-blocking follow-ups; they are not reasons to weaken preflight, cleanup, or
+diagnostics.
+
+Avoid cross-test state leakage: mutable fixtures belong to the case that
+creates them and must be cleaned in teardown, including when assertions fail.
+Shared suite fixtures are allowed only when read-only across cases; reset
+mutable context and ownership state between tests. Keep offline unit tests
+independent of Trello and credentials.
+
+For merge-request evidence, include the reproducible command and result,
+runtime/OS details, non-secret workspace/environment description, measured
+request latency in milliseconds (excluding setup and cleanup), and the safe
+runner's cleanup/inventory verification. Never include API keys, tokens, or
+unredacted secrets.
+
 Use the integration filter alias to select live cases. This alias sets
 `type:integration` and keeps the preflight and final cleanup verification:
 

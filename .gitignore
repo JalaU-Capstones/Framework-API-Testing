@@ -4,7 +4,8 @@ coverage/
 .DS_Store
 .pnpm-store/
 reports/*
-!reports/incoming/
+!reports/.gitkeep
+!reports/README.md
 .idea/
 allure-results/
 allure-report/

@@ -146,8 +146,23 @@ describe('[type:unit][area:config][importance:high][suite:regression][suite:clea
     const snapshot = await captureWorkspaceSnapshot();
 
     await expect(verifyRunCleanup({ snapshot, ledgerFile })).rejects.toThrow(
-      'cards forbidden-card could not be verified'
+      'cards forbidden-card could not be verified (HTTP 403)'
     );
+  });
+
+  it('Should retry transient verification failures before accepting a deleted resource', async () => {
+    recordCreated('boards', 'b1', 'x');
+    const snapshot = await captureWorkspaceSnapshot();
+    trelloClient.get
+      .mockRejectedValueOnce(
+        Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' })
+      )
+      .mockRejectedValueOnce({ response: { status: 404 } });
+
+    await expect(
+      verifyRunCleanup({ snapshot, ledgerFile })
+    ).resolves.toMatchObject({ checkedResources: 1 });
+    expect(trelloClient.get).toHaveBeenCalledWith('/boards/b1', {});
   });
 
   it('Should fail when the run ledger does not exist', async () => {

@@ -7,6 +7,7 @@ function createLabelTestContext({
 }) {
   const trackedLabelIds = new Set();
   let board;
+  let boardCreationFailed = false;
 
   return {
     get board() {
@@ -14,16 +15,45 @@ function createLabelTestContext({
     },
 
     async createBoard(details) {
-      board = await createTestBoard(details);
+      try {
+        board = await createTestBoard(details);
+        if (typeof board?.id !== 'string' || board.id.length === 0) {
+          throw new Error(
+            'Temporary board response did not contain a string ID'
+          );
+        }
+        return board;
+      } catch (error) {
+        board = undefined;
+        boardCreationFailed = true;
+        throw error;
+      }
+    },
+
+    requireBoard() {
+      if (!board) {
+        const cause = boardCreationFailed
+          ? 'The temporary test board could not be created.'
+          : 'The temporary test board is not available.';
+        throw new Error(
+          `Labels integration prerequisite failed: ${cause} Check TRELLO_WORKSPACE_ID and the configured Trello credentials.`
+        );
+      }
       return board;
     },
 
     async createTrackedLabel(name, color = 'blue') {
+      const targetBoard = this.requireBoard();
       const label = await createTestLabel({
         name,
-        boardId: board.id,
+        boardId: targetBoard.id,
         color,
       });
+      if (typeof label?.id !== 'string' || label.id.length === 0) {
+        throw new Error(
+          'Labels integration prerequisite failed: created label response did not contain a string ID.'
+        );
+      }
       trackedLabelIds.add(label.id);
       return label;
     },
@@ -32,6 +62,10 @@ function createLabelTestContext({
       if (response.data?.id) {
         trackedLabelIds.add(response.data.id);
       }
+    },
+
+    forgetLabel(labelId) {
+      trackedLabelIds.delete(labelId);
     },
 
     async deleteTrackedLabel(labelId) {

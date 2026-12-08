@@ -1,7 +1,12 @@
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { labelResultsDirectory } = require('../src/utils/allureLabels');
-const { ingestIncoming } = require('../src/utils/integrationResults');
+const {
+  createReportMetadata,
+  resolveLatestRun,
+} = require('../src/utils/reportRunResolver');
 
 const projectRoot = path.resolve(__dirname, '..');
 const resultsDirectory = path.join(projectRoot, 'allure-results');
@@ -11,24 +16,6 @@ const outputDirectory = path.join(projectRoot, 'public');
 
 const write = (line) => process.stdout.write(`${line}\n`);
 const warn = (line) => process.stderr.write(`${line}\n`);
-
-function reportIngestion({ accepted, rejected, copied }) {
-  if (accepted.length === 0 && rejected.length === 0) {
-    write('No externally generated integration results to ingest.');
-    return;
-  }
-  write(`Ingested ${copied} integration result(s):`);
-  accepted.forEach(({ name, commit, producedBy, ageDays, files }) =>
-    write(
-      `  ${name}: ${files} file(s), commit ${commit}, by ${producedBy}, ${ageDays} day(s) old`
-    )
-  );
-  // Rejected batches are reported but never fail the build, so a bad batch
-  // cannot hide the pipeline results that are already valid.
-  rejected.forEach(({ name, problems }) =>
-    warn(`  rejected ${name}: ${problems.join('; ')}`)
-  );
-}
 
 function reportLabelling({ total, tagged, untagged }) {
   write(`Labelled ${tagged} of ${total} result(s) with their suite tags.`);
@@ -40,7 +27,47 @@ function reportLabelling({ total, tagged, untagged }) {
   }
 }
 
-function generateReport() {
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => {
+    const entities = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return entities[character];
+  });
+}
+
+function publishRunMetadata(manifest) {
+  fs.writeFileSync(
+    path.join(outputDirectory, 'run-manifest.json'),
+    `${JSON.stringify(manifest, null, 2)}\n`
+  );
+
+  const indexPath = path.join(outputDirectory, 'index.html');
+  const index = fs.readFileSync(indexPath, 'utf8');
+  const details = [
+    `Run: ${manifest.runId}`,
+    `Produced: ${manifest.producedAt}`,
+    `Commit: ${manifest.commit}`,
+    `Branch: ${manifest.branch}`,
+    `Source: ${manifest.source}`,
+  ]
+    .map(escapeHtml)
+    .join(' | ');
+  const banner = `<aside id="run-provenance" style="position:fixed;top:0;left:0;right:0;z-index:10000;padding:8px 12px;background:#172b4d;color:#fff;font:12px sans-serif">${details}</aside>`;
+  const updated = index.replace(/<body([^>]*)>/i, `<body$1>${banner}`);
+  if (updated === index) {
+    throw new Error(
+      'Generated Allure report has no <body> element for run provenance.'
+    );
+  }
+  fs.writeFileSync(indexPath, updated);
+}
+
+function generateReport(resultsDirectory, manifest) {
   const result = spawnSync(
     'allure',
     [
@@ -50,7 +77,7 @@ function generateReport() {
       '--output',
       outputDirectory,
       '--name',
-      'Trello API framework',
+      manifest.label,
     ],
     { cwd: projectRoot, stdio: 'inherit', shell: process.platform === 'win32' }
   );
@@ -60,12 +87,41 @@ function generateReport() {
   if (result.status !== 0) {
     throw new Error(`allure generate exited with status ${result.status}`);
   }
+  publishRunMetadata(manifest);
 }
 
 function main() {
-  reportIngestion(ingestIncoming({ incomingDirectory, resultsDirectory }));
-  reportLabelling(labelResultsDirectory(resultsDirectory));
-  generateReport();
+  const run = resolveLatestRun({ resultsDirectory, incomingDirectory });
+  if (run.ignoredStale.length > 0) {
+    warn(`Ignored stale report run(s): ${run.ignoredStale.join(', ')}`);
+  }
+  if (run.ignoredUnmanifested.length > 0) {
+    warn(
+      `Ignored unmanifested legacy run(s): ${run.ignoredUnmanifested.join(', ')}`
+    );
+  }
+  if (run.ignoredLegacy.length > 0) {
+    warn(`Ignored legacy manifest run(s): ${run.ignoredLegacy.join(', ')}`);
+  }
+  const metadata = createReportMetadata(run.manifest);
+  const buildInput = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'framework-allure-')
+  );
+  try {
+    run.files.forEach((file) =>
+      fs.copyFileSync(
+        path.join(run.directory, file),
+        path.join(buildInput, file)
+      )
+    );
+    reportLabelling(labelResultsDirectory(buildInput));
+    generateReport(buildInput, metadata);
+  } finally {
+    fs.rmSync(buildInput, { recursive: true, force: true });
+  }
+  write(
+    `Published ${metadata.label} from ${metadata.source} (${metadata.producedAt}).`
+  );
   write(`Report written to ${outputDirectory}`);
 }
 

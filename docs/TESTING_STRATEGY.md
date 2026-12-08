@@ -18,10 +18,12 @@ The default Jest suite is offline. Live suites are checked in under
 never make external requests. Integration suites use
 `jest.integration.config.js`. The `pnpm test:integration` runner checks the
 non-empty credentials, verifies the configured workspace is accessible and
-its name is non-empty, then records existing test-prefixed boards in that
-workspace before starting Jest. After all suites finish, it deletes and
-verifies only newly created test-prefixed boards in that workspace. Other
-workspaces and unrelated pre-existing boards do not affect cleanup.
+its name is non-empty, then snapshots the complete board inventory for that
+workspace before starting Jest. Suite hooks delete only resources registered
+as created by the current run. After all suites finish, the runner verifies
+that registered resources are gone and that every pre-existing board is
+unchanged; it does not delete unexpected resources to make the check pass.
+Other workspaces and unrelated pre-existing boards are never mutated.
 Missing credentials or workspace drift in an explicitly requested integration
 run are errors, not reasons to silently skip tests.
 
@@ -90,6 +92,18 @@ IDs and clean children before boards; final workspace cleanup is a safety net
 for boards whose creation or deletion response was interrupted. Only transient
 network/socket errors and retryable server responses receive a bounded retry
 with backoff.
+
+Critical setup and resource-creation failures stop dependent operations.
+Dependent cases must retain actionable failure details and must not be
+reported as passed; independent negative tests may continue. Shared fixtures
+must remain read-only across cases or be reset per case so setup/teardown
+reuse cannot leak mutable state. Broader cross-suite fail-fast, performance,
+and efficiency work remain non-blocking follow-ups.
+
+MR evidence should include the reproducible command and result, runtime/OS,
+non-secret workspace description, measured request latency in milliseconds
+(excluding setup and cleanup), and the runner's cleanup and inventory
+verification. Never include API keys, tokens, or other secrets.
 
 ## Commands
 

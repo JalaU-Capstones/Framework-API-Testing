@@ -132,27 +132,57 @@ The risk is reduced further by leaving `jest.config.js` untouched and adding a
 separate `jest.allure.config.js` that extends it. The default `pnpm test` and
 the CI job keep the standard Node environment.
 
-## Integration results analysis
+## Bounded storage and provenance options
 
-The project constraint is that integration suites must not execute in CI,
-because runners are limited and the live suites need Trello credentials. The
-results still have to reach the published report.
+Integration suites must remain opt-in and local because runners are limited
+and live suites need Trello credentials. Generated JSON and attachments must
+not become Git history. A run manifest now records `runId`, `producedAt`,
+`commit`, `branch`, `source`, and `suite`; the report builder validates these
+fields and selects the newest valid candidate using its metadata rather than a
+timestamp embedded in code or a directory name.
 
-| Mechanism                                | Provenance                                  | Infrastructure                  |
-| ---------------------------------------- | ------------------------------------------- | ------------------------------- |
-| Commit the result file to the repository | Git history records author, date and commit | None                            |
-| Upload to the package registry via API   | Registry metadata                           | Token and an extra pipeline job |
-| Attach to a pipeline job artifact        | Pipeline metadata                           | Token and API calls             |
+| Option                            | Retention and traceability                                                                                                         | Permissions and operational cost                                                                                                 | Assessment                                                                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Compressed GitLab job artifacts   | Pipeline/job provenance; configurable `expire_in`; runner produces an artifact archive                                             | CI job token for same-project jobs; low setup and storage cost                                                                   | Chosen for pipeline outputs and short-lived transfer. One-week expiry is the current limit; it is not an archive.                   |
+| Selective local/history retention | Keep a bounded latest pointer and run manifest, or keep ignored local run directories; no generated payload enters new commits     | No credentials or hosted storage; contributors manage local disk                                                                 | Chosen for local integration capture. The latest candidate is resolved from manifests; local payloads under `reports/` are ignored. |
+| GitLab Package Registry           | Versioned package can retain a run independently of a pipeline; traceability comes from package metadata and the embedded manifest | Requires a job/deploy token with package write/read access and lifecycle cleanup; adds upload/download jobs and registry storage | Viable next step if integration runs need durable retention. Package cleanup policies and access controls must be configured.       |
+| External object storage           | Object versioning and lifecycle rules can retain compressed runs by policy                                                         | Requires managed credentials, bucket permissions, lifecycle policy, monitoring, and recurring storage/egress cost                | Most flexible but unnecessary for the current project size. Never put credentials or live response bodies in public Pages.          |
 
-GitLab surfaces JUnit reports in the merge request test summary and the
-pipeline Tests tab, but only for results produced by that pipeline. Any
-externally produced result must first be placed where a pipeline job can read
-it.
+GitLab's `artifacts:expire_in` bounds pipeline artifact retention (currently
+one week for test and Pages artifacts). Pages publishes the latest successful
+static report; the current deployment is not a historical archive. The
+generated report carries the same run label and a `run-manifest.json` with
+run ID, timestamp, commit, branch, and source. The build rejects missing,
+empty, or malformed manifested candidates, ignores legacy unmanifested or
+old-schema payloads with an explicit warning, and will not select a run older
+than 14 days. If no fresh valid candidate remains, it fails rather than
+quietly using a previous report. A captured integration run is stored locally under
+`reports/incoming/<run-id>/`; when deliberately supplied to a Pages build,
+the resolver treats it as a candidate. The integration suite is not added to
+CI.
 
-Committing the result file keeps provenance in the repository's own history
-and needs no credentials, which matches a four-person project with limited
-runners. The cost is repository noise and a manual step by whoever runs the
-live suite.
+The existing tracked `reports/incoming/2026-11-29-22-17-40-integration/`
+payload is removed from the current Git tree. `git rm --cached` preserves the
+local working copy during migration; subsequent generated result trees are
+ignored. Earlier commits still contain the former payload until GitLab's
+repository retention/garbage-collection policy removes unreachable objects.
+
+### Incremental roadmap
+
+1. **This change:** stop committing run payloads, validate provenance, select
+   the latest valid run, and keep pipeline artifacts bounded to one week.
+2. **Measured compression:** capture uncompressed and compressed bytes for
+   representative Allure runs; enable more aggressive artifact compression
+   only if it reduces transfer/storage by at least 20% without making report
+   generation more than 10% slower.
+3. **Automated pruning:** if ignored local report directories exceed 10 runs
+   or 500 MB, add a tested retention command that preserves the latest run and
+   provenance manifest.
+4. **Durable integration ingestion:** if stakeholders require more than the
+   current local/latest-report workflow, pilot the Generic Package Registry
+   with one run, a short-lived scoped token, package lifecycle cleanup, and a
+   pipeline download step. Consider object storage only if package retention
+   or access controls prove insufficient.
 
 ## Publication analysis
 

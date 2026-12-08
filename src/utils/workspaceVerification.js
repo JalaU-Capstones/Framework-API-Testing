@@ -2,6 +2,7 @@ const trelloClient = require('../api/trelloClient');
 const configuration = require('../config/configuration');
 const { readLedger } = require('./runLedger');
 const { getWorkspaceBoards } = require('./integrationWorkspace');
+const { retryTransientRequest } = require('./retry');
 
 function summarizeBoard(board) {
   return {
@@ -39,11 +40,16 @@ async function checkRegisteredResources(resources) {
     const endpoint = `/${resource.type}/${resource.id}`;
 
     try {
-      await trelloClient.get(endpoint, {});
+      await retryTransientRequest(() => trelloClient.get(endpoint, {}));
       failures.push(`${resource.type} ${resource.id} still exists`);
     } catch (error) {
       if (error.response?.status !== 404) {
-        failures.push(`${resource.type} ${resource.id} could not be verified`);
+        const reason = error.response?.status
+          ? `HTTP ${error.response.status}`
+          : error.code || 'request error';
+        failures.push(
+          `${resource.type} ${resource.id} could not be verified (${reason})`
+        );
       }
     }
   }
