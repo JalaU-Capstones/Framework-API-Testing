@@ -132,7 +132,7 @@ baseline and a documented reason.
 
 Keep resource HTTP methods together rather than splitting them into files.
 The enforced physical line limits are 200 lines in `src/`, 250 in `tests/`,
-and 150 in top-level `scripts/`, `config/`, and `utils/`. Run
+and 150 in top-level `scripts/` and `utils/`. Run
 `pnpm check:lines` after editing. `pnpm lint` also checks the one-file-per-
 resource structure.
 
