@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install format format-check lint check-lines test test-filter test-integration test-integration-filter check clean report report-integration report-open docker-build docker-test docker-lint
+.PHONY: help install format format-check lint check-lines test test-filter test-integration test-integration-filter postman-capture-responses postman-mock-test check clean report report-integration report-open docker-build docker-test docker-lint
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -17,7 +17,7 @@ format-check: ## Check project formatting without modifying files
 lint: ## Run ESLint
 	pnpm lint
 
-check-lines: ## Enforce source, test, config, utility, and script line limits
+check-lines: ## Enforce source, test, utility, and script line limits
 	pnpm check:lines
 
 test: ## Run offline Jest tests and generate coverage reports
@@ -31,6 +31,12 @@ test-integration: ## Run opt-in live Trello integration tests
 
 test-integration-filter: ## Run live integration tests matching FILTER tags
 	pnpm test:integration:filter -- $(FILTER)
+
+postman-capture-responses: ## Run the full Postman collection and save sanitized examples
+	pnpm postman:capture-responses -- --live
+
+postman-mock-test: ## Run Newman against the saved Postman examples without Trello access
+	pnpm postman:mock-test
 
 report: ## Run the offline tests and build the Allure report into public/
 	pnpm test:allure

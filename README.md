@@ -54,6 +54,7 @@ credentials.
 | `pnpm lint:fix`                    | Automatically fix supported lint findings          |
 | `pnpm format` / `make format`      | Format project files with Prettier                 |
 | `pnpm format:check`                | Check formatting without modifying files           |
+| `make postman-mock-test`           | Replay the saved Postman examples with Newman      |
 | `make check`                       | Check formatting, lint, line limits and tests      |
 | `pnpm test:allure`                 | Run offline tests and write Allure results         |
 | `pnpm report:build`                | Build a local Allure report in `public/`           |
@@ -113,7 +114,7 @@ tests/
 `-- integration/  # Opt-in live resource suites
 ```
 
-The repository also contains `collections/`, `config/`, `docs/`, and `scripts/`.
+The repository also contains `collections/`, `docs/`, and `scripts/`.
 The diagrams distinguish existing folders from planned extension points.
 
 Architecture and team references:
@@ -176,6 +177,69 @@ each test's fixtures, and checks at final teardown that the original board and
 workspace IDs are unchanged. Individual test folders can be run with
 `--folder Cards`, `--folder Boards`, `--folder Labels`, or
 `--folder Checklists`; each test case creates and removes its own fixtures.
+
+### Postman Mock Server examples
+
+The capture utility runs the full collection through Newman, including its
+pre-request/test hooks and all applicable HTTP methods. Set
+`TRELLO_BASE_URL`, `TRELLO_API_KEY`, `TRELLO_TOKEN`, and
+`TRELLO_WORKSPACE_ID` in the ignored `.env` file, then run:
+
+```sh
+make postman-capture-responses
+# or: pnpm postman:capture-responses -- --live
+```
+
+Use an authorized test account and a dedicated test workspace: this live run
+creates and deletes fixtures in the configured workspace. The collection
+snapshots workspace boards, tracks its created fixtures, cleans them in order,
+and verifies the snapshot at teardown. The utility throttles collection requests by one second and saves examples only when
+all collection requests have responses, assertions pass, and the final cleanup
+checks succeed. It sanitizes credentials, Trello IDs, and common account
+profile fields, preserves unrelated saved examples, and suppresses Newman
+reporters/console output so credentials are not printed. Import the updated
+collection into Postman, create a Mock Server from it, and point performance
+tests at the Mock Server URL rather than Trello.
+
+Run the opt-in Newman mock verification without Trello credentials:
+
+```sh
+make postman-mock-test
+# or: pnpm postman:mock-test
+```
+
+By default, the command starts a temporary local responder backed by the
+collection's saved examples and closes it after Newman finishes. It uses dummy
+credentials and a deterministic collection clone; it does not read `.env` or
+send requests to Trello. In mock mode, request-level live behavior assertions
+are replaced with checks for the selected example, captured status code, and
+valid JSON payloads. The collection-level fixture setup/cleanup hooks still run
+against the local responder. Live API assertions remain unchanged.
+
+To run against a hosted Postman Mock Server instead, set `MOCK_URL` to its
+server URL and, for a private server, set `POSTMAN_MOCK_API_KEY` in the shell
+before invoking the same Make target. Keep the mock private; do not put its API
+key in the collection or commit it. The collection's
+`x-mock-response-name` and `x-mock-response-code` headers select each saved
+example.
+
+The Postman CLI can deploy a private mock from a collection already in your
+workspace (private access is the default):
+
+```sh
+postman mock generate --collection "$POSTMAN_COLLECTION_ID" \
+  --workspace "$POSTMAN_WORKSPACE_ID" --deploy --json
+MOCK_URL="https://<mock-id>.mock.pstmn.io" make postman-mock-test
+```
+
+Keep the collection/workspace IDs in local environment variables and provide
+`POSTMAN_MOCK_API_KEY` only when using a private hosted mock. The CLI can also
+generate a local static mock with
+`postman mock generate collections/trello-api-sqe3-group2.postman_collection.json
+--output /tmp/trello-api-mock --port 4500 --mode static`, then start it with
+`postman mock run /tmp/trello-api-mock`. The CLI-generated local static mock
+does not select among duplicate method/path examples; use
+`make postman-mock-test` for complete collection replay.
 
 ## Team and module ownership
 
