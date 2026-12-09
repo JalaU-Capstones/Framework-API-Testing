@@ -1,3 +1,5 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   createMockResponseName,
 } = require('../../scripts/postmanResponseExample');
@@ -103,5 +105,146 @@ describe('Postman mock utilities', () => {
       selectMockExample(routes, 'GET', '/boards/mock-board', selector)
     ).toEqual(item.response[0]);
     expect(selector).toBe(createMockResponseName('GET board'));
+  });
+
+  test('preserves hook scripts that propagate fixtures between requests', () => {
+    const collection = {
+      variable: [
+        { key: 'baseUrl', value: 'https://api.trello.com/1' },
+        {
+          key: 'hook_sendTrelloRequest',
+          value:
+            'function hook_sendTrelloRequest(params) { return pm.sendRequest({ url: url, method: params.method }, callback); }',
+        },
+      ],
+      item: [
+        {
+          name: 'Hooks',
+          item: [
+            {
+              name: 'HOOK - Delete Board',
+              request: {
+                method: 'DELETE',
+                header: [],
+                url: { raw: '{{baseUrl}}/boards/{{boardId}}' },
+              },
+              response: [
+                {
+                  name: 'Mock example',
+                  code: 200,
+                  header: [],
+                  body: '{}',
+                },
+              ],
+              event: [
+                {
+                  listen: 'test',
+                  script: {
+                    exec: [
+                      'pm.collectionVariables.set("deletedChecklistId", pm.collectionVariables.get("checklistId"));',
+                    ],
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    configureMockCollection(collection, 'http://127.0.0.1:4500');
+
+    expect(collection.item[0].item[0].event[0].script.exec).toContain(
+      'pm.collectionVariables.set("deletedChecklistId", pm.collectionVariables.get("checklistId"));'
+    );
+  });
+
+  test('adds mock selectors to hook definitions that reset helper variables', () => {
+    const collection = {
+      variable: [
+        { key: 'baseUrl', value: 'https://api.trello.com/1' },
+        {
+          key: 'hook_sendTrelloRequest',
+          value:
+            'function hook_sendTrelloRequest(params) { return pm.sendRequest({ url: url, method: params.method }, callback); }',
+        },
+      ],
+      item: [
+        {
+          name: 'Hooks',
+          item: [
+            {
+              name: 'Hook definition',
+              request: {
+                method: 'GET',
+                header: [],
+                url: { raw: '{{baseUrl}}/members/me' },
+              },
+              response: [
+                {
+                  name: 'Mock example',
+                  code: 200,
+                  header: [],
+                  body: '{}',
+                },
+              ],
+              event: [
+                {
+                  listen: 'test',
+                  script: {
+                    exec: [
+                      'function hook_sendTrelloRequest(params) {',
+                      '  return pm.sendRequest({ url: url, method: params.method }, callback);',
+                      '}',
+                      'pm.collectionVariables.set("hook_sendTrelloRequest", "(" + hook_sendTrelloRequest.toString() + ")");',
+                    ],
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    configureMockCollection(collection, 'http://127.0.0.1:4500');
+    const definition = collection.item[0].item[0];
+    const script = definition.event[0].script.exec.join('\n');
+
+    expect(script).toContain(
+      'headers["x-mock-response-name"] = route.selector'
+    );
+    expect(script).toContain('headers["x-api-key"] = apiKey');
+  });
+
+  test('exposes hook helper routes as standalone mock support requests', () => {
+    const collectionPath = path.resolve(
+      __dirname,
+      '../../collections/trello-api-sqe3-group2.postman_collection.json'
+    );
+    const collection = JSON.parse(fs.readFileSync(collectionPath, 'utf8'));
+    const supportFolder = collection.item.find(
+      ({ name }) => name === 'Mock support'
+    );
+    const routes = getMockRoutes({ item: [supportFolder] });
+
+    expect(
+      routes.map(({ method, path: routePath, code }) => ({
+        method,
+        path: decodeURIComponent(routePath),
+        code,
+      }))
+    ).toEqual([
+      {
+        method: 'GET',
+        path: '/organizations/{{TRELLO_WORKSPACE_ID}}/boards',
+        code: 200,
+      },
+      {
+        method: 'GET',
+        path: '/members/me/organizations',
+        code: 200,
+      },
+    ]);
   });
 });
