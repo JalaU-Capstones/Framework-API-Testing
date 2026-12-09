@@ -1,3 +1,9 @@
+function sanitizeIdentifiers(value) {
+  return value
+    .replace(/\b[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}\b/gi, '[REDACTED_ID]')
+    .replace(/\b[a-f\d]{24,64}\b/gi, '[REDACTED_ID]');
+}
+
 function sanitizeId(value, idMap) {
   if (Array.isArray(value)) {
     return value.map((entry) => sanitizeId(entry, idMap));
@@ -47,22 +53,21 @@ function sanitizeBody(value, idMap = new Map()) {
     );
   }
   if (typeof value === 'string') {
-    return value.replace(/\b[a-f\d]{24}\b/gi, '[REDACTED_ID]');
+    return sanitizeIdentifiers(value);
   }
   return value;
 }
 
 function sanitizeText(value, secrets) {
-  return secrets.reduce((text, secret) => {
-    if (!secret) {
-      return text;
-    }
+  const sanitized = secrets.reduce((text, secret) => {
+    if (!secret) return text;
     return text
       .split(secret)
       .join('[REDACTED]')
       .split(encodeURIComponent(secret))
       .join('[REDACTED]');
   }, value);
+  return sanitizeIdentifiers(sanitized);
 }
 
 function isSensitiveName(value) {
@@ -106,10 +111,7 @@ function sanitizeRequest(request, secrets) {
     if (isSensitiveName(key)) {
       return value.includes('{{') ? value : '[REDACTED]';
     }
-    return sanitizeText(value, secrets).replace(
-      /\b[a-f\d]{24}\b/gi,
-      '[REDACTED_ID]'
-    );
+    return sanitizeText(value, secrets);
   };
   return sanitize(JSON.parse(JSON.stringify(request)));
 }

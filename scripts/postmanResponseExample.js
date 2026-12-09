@@ -27,10 +27,7 @@ function createExample(item, response, secrets) {
   try {
     parsedBody = JSON.parse(response.body);
   } catch {
-    body = sanitizeText(response.body, secrets).replace(
-      /\b[a-f\d]{24}\b/gi,
-      '[REDACTED_ID]'
-    );
+    body = sanitizeText(response.body, secrets);
   }
   if (parsedBody !== undefined) {
     body = JSON.stringify(sanitizeBody(parsedBody), null, 2);
@@ -45,10 +42,7 @@ function createExample(item, response, secrets) {
       key,
       value: /authorization|cookie|token|api[-_]?key/i.test(key)
         ? '[REDACTED]'
-        : sanitizeText(value, secrets).replace(
-            /\b[a-f\d]{24}\b/gi,
-            '[REDACTED_ID]'
-          ),
+        : sanitizeText(value, secrets),
     })),
     cookie: [],
     body,
