@@ -1,5 +1,6 @@
 const { createMockResponseName } = require('./postmanResponseExample');
 const { getMockRoutes } = require('./postmanMockServer');
+const { addMockHelperSelectors } = require('./postmanMockHookHeaders');
 
 const RESPONSE_NAME_HEADER = 'x-mock-response-name';
 const RESPONSE_CODE_HEADER = 'x-mock-response-code';
@@ -95,37 +96,6 @@ function getHelperResponseSelectors(collection) {
     }
   }
   return [...routes.values()];
-}
-
-function addMockHelperSelectors(collection) {
-  const hook = (collection.variable || []).find(
-    ({ key }) => key === 'hook_sendTrelloRequest'
-  );
-  if (
-    !hook ||
-    !hook.value.includes('function hook_sendTrelloRequest(params) {')
-  ) {
-    return;
-  }
-  hook.value = hook.value.replace(
-    'pm.sendRequest({ url: url, method: params.method },',
-    [
-      'pm.sendRequest({ url: url, method: params.method, header: (function hook_mockHeaders(requestParams) {',
-      '  if (pm.variables.get("MOCK_MODE") !== "true") return [];',
-      '  const routes = JSON.parse(pm.collectionVariables.get("mockResponseRoutes") || "[]");',
-      '  const requestPath = decodeURIComponent(requestParams.path.split("?")[0]);',
-      '  const route = routes.find(entry => entry.method === String(requestParams.method).toUpperCase() && new RegExp(entry.pattern).test(requestPath));',
-      '  const headers = {};',
-      '  if (route) {',
-      '    headers["x-mock-response-name"] = route.selector;',
-      '    headers["x-mock-response-code"] = String(route.code);',
-      '  }',
-      '  const apiKey = pm.variables.get("POSTMAN_MOCK_API_KEY");',
-      '  if (apiKey) headers["x-api-key"] = apiKey;',
-      '  return Object.entries(headers).map(([key, value]) => ({ key, value, type: "text" }));',
-      '})(params) },',
-    ].join('\n')
-  );
 }
 
 module.exports = {
