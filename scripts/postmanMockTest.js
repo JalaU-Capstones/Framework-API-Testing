@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const dotenv = require('dotenv');
 const newman = require('newman');
 const { configureMockCollection } = require('./postmanMockAssertions');
 const { addHeaderToRequests } = require('./postmanMockCollection');
@@ -10,6 +11,7 @@ const collectionPath = path.join(
   projectRoot,
   'collections/trello-api-sqe3-group2.postman_collection.json'
 );
+const HOSTED_MOCK_REQUEST_DELAY_MS = 1000;
 
 function mockEnvironment(baseUrl) {
   const values = {
@@ -46,6 +48,7 @@ function runNewman(collection, environment) {
         environment,
         reporters: [],
         silent: true,
+        delayRequest: process.env.MOCK_URL ? HOSTED_MOCK_REQUEST_DELAY_MS : 0,
         timeout: 600000,
         timeoutRequest: 15000,
         timeoutScript: 30000,
@@ -65,6 +68,7 @@ function runNewman(collection, environment) {
 }
 
 async function main() {
+  dotenv.config({ path: path.join(projectRoot, '.env'), quiet: true });
   const collection = JSON.parse(fs.readFileSync(collectionPath, 'utf8'));
   const externalUrl = process.env.MOCK_URL;
   const server = externalUrl ? null : createExampleMockServer(collection);
@@ -98,6 +102,13 @@ async function main() {
       `Mock URL: ${baseUrl}\nNewman: ${requests} requests, ${assertions} assertions, ${failures} failures (${failedAssertions} failed assertions).\n`
     );
     if (process.env.MOCK_DEBUG === 'true') {
+      for (const execution of run.executions || []) {
+        if (execution.skipped) {
+          process.stderr.write(
+            `Skipped: ${execution.item?.name || 'Unknown request'}\n`
+          );
+        }
+      }
       for (const failure of run.failures || []) {
         process.stderr.write(
           `${failure.source?.name || 'Request'}: ${failure.error?.test || failure.at || 'failed'}\n`
@@ -109,6 +120,7 @@ async function main() {
     }
   } finally {
     if (server?.listening) {
+      server.closeAllConnections();
       await new Promise((resolve, reject) =>
         server.close((error) => (error ? reject(error) : resolve()))
       );

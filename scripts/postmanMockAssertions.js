@@ -65,15 +65,21 @@ function configureMockCollection(collection, baseUrl) {
       variable.value = variable.value.replace(/Date\.now\(\)/g, '"mock"');
     }
   }
-  function visit(items) {
+  function visit(items, inHooksFolder = false) {
     for (const item of items || []) {
       if (Array.isArray(item.item)) {
-        visit(item.item);
+        visit(item.item, inHooksFolder || item.name === 'Hooks');
         continue;
       }
       for (const event of item.event || []) {
         if (event.listen === 'test' && item.request?.method) {
-          event.script.exec = mockTestScript(item);
+          event.script.exec = [
+            'const mockTest = (name, callback) => String(name).startsWith("Mock response ") ? pm.test(name, callback) : true;',
+            ...(event.script.exec || []).map((line) =>
+              line.replace(/\bpm\.test\s*\(/g, 'mockTest(')
+            ),
+            ...mockTestScript(item),
+          ];
         } else {
           replaceDynamicValues(event.script);
         }
