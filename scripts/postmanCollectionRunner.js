@@ -8,56 +8,10 @@ const {
   validateCleanup,
   validateCaptureEnvironment,
 } = require('./postmanCaptureUtils');
-const { createExample } = require('./postmanResponseExample');
+const { captureResponse, findHelperItem } = require('./postmanCaptureResponse');
 
-const MAX_RESPONSE_SIZE = 2 * 1024 * 1024;
 const REQUEST_DELAY_MS = 1000;
-function responseHeaders(headers) {
-  return headers.all().map(({ key, value }) => [key, value]);
-}
-
-function upsertHeader(headers, key, value) {
-  const existing = headers.find(
-    (header) => String(header.key).toLowerCase() === key.toLowerCase()
-  );
-  if (existing) {
-    existing.value = String(value);
-  } else {
-    headers.push({ key, value: String(value), type: 'text' });
-  }
-}
-
-function captureResponse(item, response, secrets) {
-  const body = response.stream.toString();
-  if (Buffer.byteLength(body, 'utf8') > MAX_RESPONSE_SIZE) {
-    throw new Error('Captured response exceeds the 2 MiB size limit.');
-  }
-  const example = createExample(
-    item,
-    {
-      status: response.code,
-      statusText: response.status,
-      headers: responseHeaders(response.headers),
-      body,
-    },
-    secrets
-  );
-  const headers = [
-    { key: 'x-mock-response-name', value: example.name },
-    { key: 'x-mock-response-code', value: response.code },
-  ];
-  item.request.header ||= [];
-  example.originalRequest.header ||= [];
-  for (const { key, value } of headers) {
-    upsertHeader(item.request.header, key, value);
-    upsertHeader(example.originalRequest.header, key, value);
-  }
-  const existing = Array.isArray(item.response) ? item.response : [];
-  item.response = existing.filter(
-    (entry) => entry.name !== example.name && entry.name !== 'Mock example'
-  );
-  item.response.push(example);
-}
+const MOCK_SUPPORT_FOLDER = 'Mock support';
 
 function runNewman(collection, environment, onResponse) {
   return new Promise((resolve, reject) => {
@@ -100,12 +54,19 @@ async function captureCollectionResponses(collection, env) {
   }
 
   const items = getRequestItems(collection.item);
+  const helperItems =
+    collection.item.find((item) => item.name === MOCK_SUPPORT_FOLDER)?.item ||
+    [];
   const queues = buildItemQueues(items);
   const secrets = [env.TRELLO_API_KEY, env.TRELLO_TOKEN];
-  let capturedCount = 0;
+  const capturedItems = new Set();
   let captureError = false;
+  const liveCollection = JSON.parse(JSON.stringify(collection));
+  liveCollection.item = liveCollection.item.filter(
+    (item) => item.name !== MOCK_SUPPORT_FOLDER
+  );
   const summary = await runNewman(
-    collection,
+    liveCollection,
     buildEnvironment(env, variables),
     (error, args) => {
       if (!args?.cursor?.ref || !args.item) {
@@ -113,7 +74,8 @@ async function captureCollectionResponses(collection, env) {
       }
       const method = args.request?.method || args.item.request?.method;
       const queue = queues.get(requestKey(args.item.name, method));
-      const item = queue?.shift();
+      const item =
+        queue?.shift() || findHelperItem(args.request, helperItems, variables);
       if (!item) {
         return;
       }
@@ -122,8 +84,8 @@ async function captureCollectionResponses(collection, env) {
         return;
       }
       try {
-        captureResponse(item, args.response, secrets);
-        capturedCount += 1;
+        captureResponse(item, args.response, secrets, env.TRELLO_WORKSPACE_ID);
+        capturedItems.add(item);
       } catch {
         captureError = true;
       }
@@ -131,12 +93,19 @@ async function captureCollectionResponses(collection, env) {
   );
 
   validateCleanup(summary);
-  if (captureError || capturedCount !== items.length) {
+  if (captureError || capturedItems.size !== items.length) {
     throw new Error(
-      `Captured ${capturedCount} of ${items.length} collection responses; examples were not saved.`
+      `Captured ${capturedItems.size} of ${items.length} collection responses; examples were not saved.`
     );
   }
-  return { capturedCount };
+  const run = summary.run;
+  return {
+    capturedCount: capturedItems.size,
+    requestCount: run.stats?.requests?.total || 0,
+    assertionCount: run.stats?.assertions?.total || 0,
+    failedAssertionCount: run.stats?.assertions?.failed || 0,
+    failureCount: run.failures?.length || 0,
+  };
 }
 
 module.exports = { captureCollectionResponses };
