@@ -47,6 +47,10 @@ function emitSuccessfulRun(callback, requests) {
     callback(null, {
       run: {
         failures: [],
+        stats: {
+          requests: { total: requests.length },
+          assertions: { total: cleanupAssertions.length, failed: 0 },
+        },
         executions: [
           {
             item: { name: 'Cleanup: Remove generated fixtures' },
@@ -135,7 +139,11 @@ describe('Postman capture utilities', () => {
       {
         status: 200,
         statusText: 'OK',
-        headers: [['authorization', 'Bearer live-token']],
+        headers: [
+          ['authorization', 'Bearer live-token'],
+          ['atl-traceid', '0123456789abcdef0123456789abcdef'],
+          ['atl-request-id', '01234567-89ab-cdef-0123-456789abcdef'],
+        ],
         body: JSON.stringify({
           id: '0123456789abcdef01234567',
           token: 'live-token',
@@ -149,6 +157,8 @@ describe('Postman capture utilities', () => {
     expect(example.body).toContain('mock-id-1');
     expect(JSON.stringify(example)).not.toContain('live-token');
     expect(example.header[0].value).toBe('[REDACTED]');
+    expect(example.header[1].value).toBe('[REDACTED_ID]');
+    expect(example.header[2].value).toBe('[REDACTED_ID]');
     expect(example.originalRequest.url.query[0]).toEqual({
       key: 'key',
       value: '{{apiKey}}',

@@ -24,15 +24,15 @@ async function main(args) {
     args.find((argument) => !argument.startsWith('--')) || defaultCollectionPath
   );
   const collection = JSON.parse(fs.readFileSync(collectionPath, 'utf8'));
-  const { capturedCount } = await captureCollectionResponses(
-    collection,
-    process.env
-  );
+  const result = await captureCollectionResponses(collection, process.env);
 
   fs.writeFileSync(collectionPath, `${JSON.stringify(collection, null, 2)}\n`);
-  process.stdout.write(
-    `Captured and saved ${capturedCount} sanitized Postman response example(s).\n`
-  );
+  const summary = [
+    `Captured and saved ${result.capturedCount} sanitized Postman response example(s);`,
+    `Newman: ${result.requestCount} requests, ${result.assertionCount} assertions,`,
+    `${result.failureCount} failures (${result.failedAssertionCount} failed assertions).`,
+  ].join(' ');
+  process.stdout.write(`${summary}\n`);
 }
 
 if (require.main === module) {
