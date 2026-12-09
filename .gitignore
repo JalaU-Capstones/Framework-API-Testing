@@ -10,3 +10,21 @@ reports/*
 allure-results/
 allure-report/
 public/
+
+# Postman CLI workspace metadata and generated resources
+/.postman/
+/postman/
+
+# Local development tooling metadata
+/.opencode/
+
+# Newman temporary files and reports
+/.newman/
+/newman/
+/newman-report*
+/newman-run-report*
+/newman*.json
+/newman*.html
+/newman*.xml
+/newman*.log
+/postman*.log

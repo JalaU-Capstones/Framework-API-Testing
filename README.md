@@ -200,6 +200,10 @@ profile fields, preserves unrelated saved examples, and suppresses Newman
 reporters/console output so credentials are not printed. Import the updated
 collection into Postman, create a Mock Server from it, and point performance
 tests at the Mock Server URL rather than Trello.
+The collection's `Mock support` folder exposes the read-only routes called
+inside hooks, allowing hosted mocks to match those helper requests as well.
+During capture these routes are recorded from the hook calls rather than sent
+again as extra live requests.
 
 Run the opt-in Newman mock verification without Trello credentials:
 
@@ -221,15 +225,30 @@ server URL and, for a private server, set `POSTMAN_MOCK_API_KEY` in the shell
 before invoking the same Make target. Keep the mock private; do not put its API
 key in the collection or commit it. The collection's
 `x-mock-response-name` and `x-mock-response-code` headers select each saved
-example.
+example. Hosted replays pause between requests to avoid cloud mock throttling.
+The Postman CLI can run the same hosted mock replay with a temporary sanitized
+collection clone:
+
+```sh
+set -a
+. ./.env
+set +a
+MOCK_URL="https://<mock-id>.mock.pstmn.io" make postman-mock-cli-test
+```
+
+The temporary collection and private-mock environment are created outside the
+repository and removed after the run. The API key is not written to the
+collection or printed.
 
 The Postman CLI can deploy a private mock from a collection already in your
-workspace (private access is the default):
+workspace (private access is the default). Use a short, unique kebab-case slug:
 
 ```sh
 postman mock generate --collection "$POSTMAN_COLLECTION_ID" \
-  --workspace "$POSTMAN_WORKSPACE_ID" --deploy --json
+  --workspace "$POSTMAN_WORKSPACE_ID" --deploy \
+  --name "Trello API SQE3 Group 2 Mock" --slug trello-api-lab7 --json
 MOCK_URL="https://<mock-id>.mock.pstmn.io" make postman-mock-test
+MOCK_URL="https://<mock-id>.mock.pstmn.io" make postman-mock-cli-test
 ```
 
 Keep the collection/workspace IDs in local environment variables and provide
