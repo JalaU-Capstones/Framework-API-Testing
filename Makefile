@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install format format-check lint check-lines test test-filter test-integration test-integration-filter postman-capture-responses postman-mock-test check clean report report-integration report-open docker-build docker-test docker-lint
+.PHONY: help install format format-check lint check-lines test test-filter test-integration test-integration-filter postman-capture-responses postman-mock-test postman-mock-cli-test check clean report report-integration report-open docker-build docker-test docker-lint
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -37,6 +37,9 @@ postman-capture-responses: ## Run the full Postman collection and save sanitized
 
 postman-mock-test: ## Run Newman against the saved Postman examples without Trello access
 	pnpm postman:mock-test
+
+postman-mock-cli-test: ## Run Postman CLI against a hosted Postman Mock Server
+	pnpm postman:mock-cli-test
 
 report: ## Run the offline tests and build the Allure report into public/
 	pnpm test:allure

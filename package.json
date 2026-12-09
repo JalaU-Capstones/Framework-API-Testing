@@ -12,6 +12,7 @@
     "test:integration:coverage": "JEST_INTEGRATION_COVERAGE=1 node scripts/runIntegration.js",
     "postman:capture-responses": "node scripts/capturePostmanResponses.js",
     "postman:mock-test": "node scripts/postmanMockTest.js",
+    "postman:mock-cli-test": "node scripts/postmanCliMockTest.js",
     "coverage:combine": "node scripts/combineCoverage.js",
     "test:integration:filter": "node scripts/runTaggedTests.js --type integration",
     "test:coverage": "jest --runInBand --coverage",
