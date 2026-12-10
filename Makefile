@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install format format-check lint check-lines test test-filter test-integration test-integration-filter postman-capture-responses postman-mock-test postman-mock-cli-test check clean report report-integration report-open docker-build docker-test docker-lint
+.PHONY: help install format format-check lint check-lines test test-filter test-integration test-integration-filter test-integration-coverage test-labels-performance postman-capture-responses postman-mock-test postman-mock-cli-test check clean report report-clean report-integration report-open docker-build docker-test docker-lint
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -32,6 +32,12 @@ test-integration: ## Run opt-in live Trello integration tests
 test-integration-filter: ## Run live integration tests matching FILTER tags
 	pnpm test:integration:filter -- $(FILTER)
 
+test-integration-coverage: ## Run safe live integration coverage
+	pnpm test:integration:coverage
+
+test-labels-performance: ## Run bounded offline labels performance profiles
+	pnpm test:labels:performance
+
 postman-capture-responses: ## Run the full Postman collection and save sanitized examples
 	pnpm postman:capture-responses -- --live
 
@@ -51,6 +57,9 @@ report-integration: ## Capture live integration results and rebuild the report
 
 report-open: ## Serve the built report locally
 	pnpm report:open
+
+report-clean: ## Remove generated Allure and public report artifacts
+	pnpm report:clean
 
 check: ## Run all quality gates sequentially
 	@$(MAKE) --no-print-directory format-check

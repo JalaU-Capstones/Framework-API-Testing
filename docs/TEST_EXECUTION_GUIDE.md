@@ -211,6 +211,54 @@ make check
 and offline unit coverage. Live integration tests remain opt-in in local runs
 and standard CI pipelines.
 
+## Delay and filtered runs
+
+Set `TEST_STEP_DELAY_MS` in `.env` for live or mock pacing. The precedence is
+`--delay-ms` > `TEST_STEP_DELAY_MS` > the mode default (`1000 ms` live,
+`0 ms` offline/mock). Live runs reject missing, negative, zero, or
+non-integer delay values.
+
+```sh
+pnpm test:integration:filter -- --area labels --delay-ms 1500
+pnpm test:integration:filter -- --area cards --suite crud --delay-ms=1000
+pnpm test:filter -- --area labels --suite performance --delay-ms 100
+make test-integration-filter FILTER="--area labels --delay-ms 1500"
+make test-filter FILTER="--area labels --suite performance"
+```
+
+## Allure reports and per-test logs
+
+Run offline Allure tests, build the report, and open it locally:
+
+```sh
+pnpm test:allure
+pnpm report:build
+pnpm report:open
+make report
+make report-open
+make report-clean
+```
+
+Allure results include sanitized per-test execution-log attachments. The
+sanitizer removes credentials and sensitive request values; report logs never
+contain API keys, tokens, or raw resource IDs.
+
+## Labels performance profiles
+
+```sh
+pnpm test:labels:performance
+make test-labels-performance
+```
+
+The offline `ramp-up`, `spike`, and `stress` profiles are deterministic and
+bounded to the live 38-request/10-second combined ceiling. Reports include
+minimum, average, p95, p99, nearest-rank percentile method, sample count,
+response payload bytes, requested versus achieved throughput, status counts,
+rate-limit headers, and `429` retry counts. Results are written to
+`reports/labels-performance-ramp-up.json`,
+`reports/labels-performance-spike.json`, and
+`reports/labels-performance-stress.json` when performance capture is enabled.
+
 ## Laboratory 7 performance and pacing spikes
 
 The Lab 7 performance profiles, safe Trello rate budgets, proposed soft-stop

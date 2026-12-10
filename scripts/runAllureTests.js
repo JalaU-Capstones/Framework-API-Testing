@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { RESULT_SUFFIX } = require('../src/utils/reportRunResolver');
+const { attachAllureLogs } = require('./attachAllureLogs');
 
 const projectRoot = path.resolve(__dirname, '..');
 const resultsDirectory = path.join(projectRoot, 'allure-results');
@@ -42,6 +43,10 @@ function writeRunManifest() {
     `${JSON.stringify(manifest, null, 2)}\n`
   );
   process.stdout.write(`Captured Allure run ${manifest.runId}\n`);
+  const attached = attachAllureLogs(resultsDirectory);
+  process.stdout.write(
+    `Attached sanitized logs to ${attached} Allure result(s).\n`
+  );
 }
 
 function main() {

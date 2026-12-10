@@ -19,25 +19,21 @@ function writeError(message) {
 }
 
 function getTestArguments(argumentsList) {
-  if (argumentsList.length === 0) {
-    return [];
+  if (argumentsList.length === 0) return [];
+  if (argumentsList.length === 2 && argumentsList[0] === '--testNamePattern') {
+    return argumentsList;
   }
-
+  if (/^--testNamePattern=.+$/.test(argumentsList[0])) {
+    return argumentsList;
+  }
   if (
-    argumentsList.length === 2 &&
+    argumentsList.length === 4 &&
     argumentsList[0] === '--testNamePattern' &&
-    argumentsList[1]
+    argumentsList[2] === '--delay-ms'
   ) {
+    if (!/^\d+$/.test(argumentsList[3])) return null;
     return argumentsList;
   }
-
-  if (
-    argumentsList.length === 1 &&
-    /^--testNamePattern=.+$/.test(argumentsList[0])
-  ) {
-    return argumentsList;
-  }
-
   return null;
 }
 
@@ -49,6 +45,10 @@ async function main() {
     );
     process.exitCode = 2;
     return;
+  }
+  const delayIndex = testArguments.indexOf('--delay-ms');
+  if (delayIndex >= 0) {
+    process.env.TEST_STEP_DELAY_MS = testArguments[delayIndex + 1];
   }
 
   // Read-only baseline: it is only compared afterwards, never used to delete.
@@ -83,7 +83,10 @@ async function main() {
       '--config',
       'jest.integration.config.js',
       '--runInBand',
-      ...testArguments,
+      ...testArguments.filter(
+        (argument, index) =>
+          argument !== '--delay-ms' && testArguments[index - 1] !== '--delay-ms'
+      ),
     ],
     {
       cwd: projectRoot,

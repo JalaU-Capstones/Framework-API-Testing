@@ -62,6 +62,8 @@ credentials.
 | `pnpm test:coverage` / `make test` | Run offline tests and create coverage reports      |
 | `pnpm test:integration`            | Run opt-in live tests; requires Trello credentials |
 | `pnpm test:integration:filter`     | Run selected live tests through the safe runner    |
+| `pnpm test:integration:coverage`   | Run live integration tests with API coverage       |
+| `pnpm test:labels:performance`     | Run bounded deterministic labels load profiles     |
 | `pnpm lint` / `make lint`          | Check JavaScript with ESLint                       |
 | `pnpm lint:fix`                    | Automatically fix supported lint findings          |
 | `pnpm format` / `make format`      | Format project files with Prettier                 |
@@ -145,12 +147,33 @@ Architecture and team references:
 
 ## Environment variables
 
-| Variable              | Description                                                     |
-| --------------------- | --------------------------------------------------------------- |
-| `TRELLO_BASE_URL`     | Trello API base URL; defaults to `https://api.trello.com/1`     |
-| `TRELLO_API_KEY`      | Trello API key                                                  |
-| `TRELLO_TOKEN`        | Trello API token                                                |
-| `TRELLO_WORKSPACE_ID` | Accessible test workspace ID; its Trello name must be non-empty |
+| Variable              | Description                                                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TRELLO_BASE_URL`     | Trello API base URL; defaults to `https://api.trello.com/1`                                                                                                                       |
+| `TRELLO_API_KEY`      | Trello API key                                                                                                                                                                    |
+| `TRELLO_TOKEN`        | Trello API token                                                                                                                                                                  |
+| `TRELLO_WORKSPACE_ID` | Accessible test workspace ID; its Trello name must be non-empty                                                                                                                   |
+| `TEST_STEP_DELAY_MS`  | Live/request pacing delay in milliseconds. CLI `--delay-ms` has precedence; live default is `1000`, offline default is `0`. Live runs reject zero or negative/non-integer values. |
+
+Examples:
+
+```sh
+pnpm test:integration:filter -- --area labels --delay-ms 1500
+pnpm test:integration:filter -- --area cards --suite crud --delay-ms=1000
+make test-integration-filter FILTER="--area labels --delay-ms 1500"
+pnpm test:integration:coverage
+make test-integration-coverage
+pnpm test:labels:performance
+```
+
+Allure reports contain sanitized per-test execution-log attachments:
+
+```sh
+pnpm test:allure
+pnpm report:build
+pnpm report:open
+make report-clean
+```
 
 The live integration runner verifies that this exact workspace is accessible
 and has a name whose trimmed value is non-empty. Other account workspaces and

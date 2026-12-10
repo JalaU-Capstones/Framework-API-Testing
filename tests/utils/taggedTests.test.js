@@ -49,4 +49,29 @@ describe('[type:unit][area:utils][importance:medium][suite:regression] Tagged te
     ]);
     expect(getTestArguments(['--config', 'other.config.js'])).toBeNull();
   });
+
+  test('Should parse delay forwarding without mixing it into taxonomy tags', () => {
+    const filters = parseArguments(['--area', 'labels', '--delay-ms', '1500']);
+    expect(filters.include.area).toEqual(['labels']);
+    expect(filters.delay.value).toBe(1500);
+    expect(buildTestNamePattern(filters)).toContain(
+      '(?=.*\\[area:(?:labels)\\])'
+    );
+  });
+
+  test('Should reject invalid delay values', () => {
+    expect(() => parseArguments(['--delay-ms', '-1'])).toThrow(
+      '--delay-ms must be a non-negative integer'
+    );
+  });
+
+  test('Should accept delay plus multiple area tags', () => {
+    const filters = parseArguments([
+      '--area',
+      'boards,labels',
+      '--delay-ms=200',
+    ]);
+    expect(filters.include.area).toEqual(['boards', 'labels']);
+    expect(filters.delay.value).toBe(200);
+  });
 });
