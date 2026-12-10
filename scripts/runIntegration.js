@@ -62,13 +62,19 @@ async function main() {
   );
   let snapshot;
   try {
-    require('../tests/integration/requireTrelloCredentials');
-    await getConfiguredWorkspace();
-    snapshot = await captureWorkspaceSnapshot();
+    const preflight = require('../tests/integration/requireTrelloCredentials');
+    if (!preflight.mockMode) {
+      await getConfiguredWorkspace();
+      snapshot = await captureWorkspaceSnapshot();
+    }
     startLedger(ledgerFile);
-    writeLog(
-      `Workspace isolation preflight passed; ${snapshot.boards.length} pre-existing board(s) will be preserved untouched.`
-    );
+    if (snapshot) {
+      writeLog(
+        `Workspace isolation preflight passed; ${snapshot.boards.length} pre-existing board(s) will be preserved untouched.`
+      );
+    } else {
+      writeLog('Mock integration mode: live workspace snapshot skipped.');
+    }
   } catch (error) {
     writeError(`Integration preflight failed: ${error.message}`);
     process.exitCode = 1;
@@ -101,15 +107,19 @@ async function main() {
   }
 
   let verificationFailed = false;
-  try {
-    const result = await verifyRunCleanup({ snapshot, ledgerFile });
-    writeLog(
-      `Workspace verification passed: ${result.checkedResources} registered resource(s) are gone; ${result.preservedBoards} pre-existing board(s) intact.`
-    );
+  if (snapshot) {
+    try {
+      const result = await verifyRunCleanup({ snapshot, ledgerFile });
+      writeLog(
+        `Workspace verification passed: ${result.checkedResources} registered resource(s) are gone; ${result.preservedBoards} pre-existing board(s) intact.`
+      );
+      fs.rmSync(ledgerFile, { force: true });
+    } catch (error) {
+      verificationFailed = true;
+      writeError(`${error.message}\nLedger kept at ${ledgerFile}`);
+    }
+  } else {
     fs.rmSync(ledgerFile, { force: true });
-  } catch (error) {
-    verificationFailed = true;
-    writeError(`${error.message}\nLedger kept at ${ledgerFile}`);
   }
 
   process.exitCode = testExitCode || verificationFailed ? 1 : 0;

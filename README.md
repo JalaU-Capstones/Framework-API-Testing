@@ -55,25 +55,28 @@ credentials.
 
 ## Common commands
 
-| Command                            | Purpose                                            |
-| ---------------------------------- | -------------------------------------------------- |
-| `pnpm test`                        | Run offline Jest tests serially                    |
-| `pnpm test:filter`                 | Run tagged tests (unit tests by default)           |
-| `pnpm test:coverage` / `make test` | Run offline tests and create coverage reports      |
-| `pnpm test:integration`            | Run opt-in live tests; requires Trello credentials |
-| `pnpm test:integration:filter`     | Run selected live tests through the safe runner    |
-| `pnpm test:integration:coverage`   | Run live integration tests with API coverage       |
-| `pnpm test:labels:performance`     | Run bounded deterministic labels load profiles     |
-| `pnpm lint` / `make lint`          | Check JavaScript with ESLint                       |
-| `pnpm lint:fix`                    | Automatically fix supported lint findings          |
-| `pnpm format` / `make format`      | Format project files with Prettier                 |
-| `pnpm format:check`                | Check formatting without modifying files           |
-| `make postman-mock-test`           | Replay the saved Postman examples with Newman      |
-| `make check`                       | Check formatting, lint, line limits and tests      |
-| `pnpm test:allure`                 | Run offline tests and write Allure results         |
-| `pnpm report:build`                | Build a local Allure report in `public/`           |
-| `pnpm report:open`                 | Open the generated report locally                  |
-| `make help`                        | List Make targets                                  |
+| Command                                                      | Purpose                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------- |
+| `pnpm test`                                                  | Run offline Jest tests serially                      |
+| `pnpm test:filter`                                           | Run tagged tests (unit tests by default)             |
+| `pnpm test:coverage` / `make test`                           | Run offline tests and create coverage reports        |
+| `pnpm test:integration`                                      | Run opt-in live tests; requires Trello credentials   |
+| `pnpm test:integration:filter`                               | Run selected live tests through the safe runner      |
+| `pnpm test:integration:coverage`                             | Run live integration tests with API coverage         |
+| `pnpm test:labels:performance`                               | Run bounded deterministic labels load profiles       |
+| `pnpm test:performance -- --module labels --profile spike`   | Run generic module-configurable performance profile  |
+| `pnpm test:integration:performance`                          | Run real Labels API performance integration tests    |
+| `pnpm test:module:integration:performance -- --module cards` | Run module-configurable mock integration performance |
+| `pnpm lint` / `make lint`                                    | Check JavaScript with ESLint                         |
+| `pnpm lint:fix`                                              | Automatically fix supported lint findings            |
+| `pnpm format` / `make format`                                | Format project files with Prettier                   |
+| `pnpm format:check`                                          | Check formatting without modifying files             |
+| `make postman-mock-test`                                     | Replay the saved Postman examples with Newman        |
+| `make check`                                                 | Check formatting, lint, line limits and tests        |
+| `pnpm test:allure`                                           | Run offline tests and write Allure results           |
+| `pnpm report:build`                                          | Build a local Allure report in `public/`             |
+| `pnpm report:open`                                           | Open the generated report locally                    |
+| `make help`                                                  | List Make targets                                    |
 
 The latest published Allure report is available on
 [GitLab Pages](https://framework-api-testing-71ed55.gitlab.io/).

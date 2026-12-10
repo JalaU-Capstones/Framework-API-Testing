@@ -247,8 +247,20 @@ contain API keys, tokens, or raw resource IDs.
 
 ```sh
 pnpm test:labels:performance
+pnpm test:performance -- --module labels --profile spike
+pnpm test:integration:performance
+pnpm test:module:integration:performance -- --module cards
+pnpm test:module:integration:performance -- --module labels --live --delay-ms 1500
 make test-labels-performance
+make test-performance MODULE=cards PROFILE=spike
+make test-integration-performance
 ```
+
+Use generic commands for every module. `test:labels:performance`,
+`test-labels-performance`, and `make test-labels-performance` remain
+backwards-compatible aliases for `labels`; new automation should use
+`test:performance -- --module <name>` or
+`test:module:integration:performance -- --module <name>`.
 
 The offline `ramp-up`, `spike`, and `stress` profiles are deterministic and
 bounded to the live 38-request/10-second combined ceiling. Reports include

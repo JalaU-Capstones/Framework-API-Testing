@@ -13,6 +13,7 @@ const { registerNegativeTests } = require('./cards.negative.integration');
 const { reportLatency } = require('./cardsTestSupport');
 
 jest.setTimeout(30000);
+require('./cardsPerformanceSupport').describeCardsPerformance();
 
 describe('[type:integration][area:cards][importance:high] Cards API', () => {
   let fixture;

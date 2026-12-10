@@ -3,6 +3,12 @@ const {
   parseArguments,
 } = require('../../scripts/runTaggedTests');
 const { getTestArguments } = require('../../scripts/runIntegration');
+const {
+  parseArguments: parseModuleArguments,
+} = require('../../scripts/runModulePerformance');
+const {
+  parseArguments: parseModuleIntegrationArguments,
+} = require('../../scripts/runModuleIntegrationPerformance');
 
 describe('[type:unit][area:utils][importance:medium][suite:regression] Tagged test filters', () => {
   test('Should combine requested tags and exclusions in the name pattern', () => {
@@ -73,5 +79,38 @@ describe('[type:unit][area:utils][importance:medium][suite:regression] Tagged te
     ]);
     expect(filters.include.area).toEqual(['boards', 'labels']);
     expect(filters.delay.value).toBe(200);
+  });
+
+  test('Should parse generic module performance targets', () => {
+    expect(
+      parseModuleArguments(['--module', 'cards', '--profile', 'spike'])
+    ).toEqual(
+      expect.objectContaining({
+        moduleName: 'cards',
+        profile: 'spike',
+      })
+    );
+  });
+
+  test('Should reject unsupported module performance targets', () => {
+    expect(() => parseModuleArguments(['--module', 'unknown'])).toThrow(
+      'Unsupported module'
+    );
+  });
+
+  test('Should parse generic integration module and live delay flags', () => {
+    expect(
+      parseModuleIntegrationArguments([
+        '--module',
+        'labels',
+        '--live',
+        '--delay-ms',
+        '1500',
+      ])
+    ).toEqual({
+      moduleName: 'labels',
+      live: true,
+      delay: '1500',
+    });
   });
 });

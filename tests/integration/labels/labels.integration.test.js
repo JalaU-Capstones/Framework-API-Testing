@@ -240,3 +240,4 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
 });
 
 require('../datasetSuite').describeDatasets(['labels']);
+require('./labelsPerformanceSupport').describeLabelsPerformance();

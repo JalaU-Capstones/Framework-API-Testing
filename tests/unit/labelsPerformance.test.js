@@ -34,7 +34,11 @@ function mockProfile(profileName) {
 }
 
 describe('[type:unit][area:labels][importance:medium][suite:performance] Labels load profiles', () => {
-  it.each(['ramp-up', 'spike', 'stress'])(
+  const selectedProfile = process.env.PERFORMANCE_PROFILE;
+  const profiles = selectedProfile
+    ? [selectedProfile]
+    : ['ramp-up', 'spike', 'stress'];
+  it.each(profiles)(
     'Should produce bounded deterministic %s metrics',
     (profileName) => {
       const profile = boundedProfile(profileName);
