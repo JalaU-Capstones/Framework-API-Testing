@@ -23,6 +23,8 @@ COPY tests/ ./tests/
 COPY collections/ ./collections/
 COPY scripts/ ./scripts/
 COPY .eslintrc.json .prettierrc jest.config.js jest.integration.config.js jest.allure.config.js ./
+COPY .gitlab-ci.yml ./
+COPY .husky/ ./.husky/
 
 RUN pnpm lint \
   && pnpm check:lines
@@ -37,6 +39,8 @@ COPY --from=builder --chown=node:node /app/src ./src
 COPY --from=builder --chown=node:node /app/tests ./tests
 COPY --from=builder --chown=node:node /app/collections ./collections
 COPY --from=builder --chown=node:node /app/scripts ./scripts
+COPY --from=builder --chown=node:node /app/.gitlab-ci.yml ./
+COPY --from=builder --chown=node:node /app/.husky ./.husky
 RUN mkdir -p /app/coverage /app/reports /app/allure-results /app/public \
   && chown node:node /app \
   && chown -R node:node /app/coverage /app/reports /app/allure-results /app/public

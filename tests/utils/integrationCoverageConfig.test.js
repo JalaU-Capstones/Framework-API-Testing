@@ -26,4 +26,16 @@ describe('[type:unit][area:utils][importance:high][suite:regression] Integration
     expect(config.coverageDirectory).toBe('coverage/integration');
     expect(config.coverageReporters).toContain('json');
   });
+
+  it('limits integration coverage to API implementation code', () => {
+    const config = require('../../jest.integration.config');
+    expect(config.collectCoverageFrom).toEqual([
+      'src/api/**/*.js',
+      'src/cards/**/*.js',
+      'src/config/**/*.js',
+      'src/context/**/*.js',
+      'src/hooks/**/*.js',
+    ]);
+    expect(config.coveragePathIgnorePatterns).toContain('/scripts/');
+  });
 });

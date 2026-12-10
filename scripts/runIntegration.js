@@ -2,6 +2,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { startLedger } = require('../src/utils/runLedger');
+const { getConfiguredWorkspace } = require('../src/utils/integrationWorkspace');
 const {
   captureWorkspaceSnapshot,
   verifyRunCleanup,
@@ -62,6 +63,7 @@ async function main() {
   let snapshot;
   try {
     require('../tests/integration/requireTrelloCredentials');
+    await getConfiguredWorkspace();
     snapshot = await captureWorkspaceSnapshot();
     startLedger(ledgerFile);
     writeLog(

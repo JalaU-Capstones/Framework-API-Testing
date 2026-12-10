@@ -29,6 +29,18 @@ pnpm test
 pnpm lint
 ```
 
+### Commit hooks
+
+Install the repository hooks once after cloning:
+
+```sh
+pnpm exec husky install
+pnpm exec husky add .husky/commit-msg 'grep -iEq "^Co-authored-by:" "$1"'
+```
+
+Commits containing a line beginning with `Co-authored-by:` (case-insensitive)
+are rejected. No co-author trailers are used in this repository's commits.
+
 Or, after pnpm is available:
 
 ```sh

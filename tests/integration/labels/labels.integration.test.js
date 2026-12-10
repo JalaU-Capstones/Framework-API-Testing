@@ -5,6 +5,10 @@ const {
   expectLabelPayload,
 } = require('./labelAssertions');
 const { createLabelsSuiteSetup } = require('./labelsSuiteSetup');
+const {
+  summarize,
+  responsePayloadBytes,
+} = require('../../../src/utils/latencyMetrics');
 
 jest.setTimeout(30000);
 
@@ -95,6 +99,15 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
     const elapsedMs = performance.now() - startedAt;
     process.stdout.write(
       `[labels latency] GET /labels/:id ${elapsedMs.toFixed(2)} ms\n`
+    );
+    const metrics = summarize([
+      {
+        latencyMs: elapsedMs,
+        payloadBytes: responsePayloadBytes(response.data),
+      },
+    ]);
+    process.stdout.write(
+      `[labels metrics] ${JSON.stringify(metrics)}; latency excludes setup/cleanup\n`
     );
 
     expect(response.status).toBe(200);

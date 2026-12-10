@@ -220,10 +220,26 @@ behavior, and proposed environment/CLI pacing interface are documented in:
 - [Jest performance profiles and soft stop](SPIKE_JEST_PERFORMANCE_AND_SOFT_STOP.md)
 - [Global pacing via environment and CLI](SPIKE_GLOBAL_PACING_SYSTEM.md)
 
-These are research and design documents. Performance profiles, the
-dependency-aware soft stop, and `--delay-ms` are not implemented by the
-current runner. Continue using the safe integration commands above; do not
-invoke live Jest suites directly or assume the proposed pacing flag works.
+These documents describe the implemented Lab 7 bounded profiles and shared
+outbound scheduler. Live runs use `--delay-ms` > `TEST_STEP_DELAY_MS` >
+mode default precedence, with a 1,000 ms live default and no live zero-delay
+override. API categories and the combined 38-request/10-second budget are
+enforced for setup, tests, retries, and cleanup. Live execution remains
+workspace-isolated to `TRELLO_WORKSPACE_ID=sqe3grupo2` (`Grupo 2`).
+
+## Commit hook setup
+
+Install Husky and hooks after dependencies are installed:
+
+```sh
+pnpm exec husky install
+# commit-msg and pre-commit hooks are repository-managed under .husky/
+pnpm exec husky
+```
+
+The `commit-msg` hook rejects every line matching `^Co-authored-by:` in a
+case-insensitive manner. The pre-commit hook runs the repository lint-staged
+checks.
 
 ## Unit and integration coverage
 
