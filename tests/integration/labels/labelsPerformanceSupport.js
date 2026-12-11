@@ -73,7 +73,9 @@ function describeLabelsPerformance() {
   }
 
   beforeAll(async () => {
-    mockMode = process.env.PERFORMANCE_API_MODE !== 'live';
+    mockMode =
+      process.env.PERFORMANCE_API_MODE === 'mock' ||
+      Boolean(process.env.MOCK_URL?.trim());
     if (mockMode) {
       server = createServer();
       await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

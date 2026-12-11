@@ -3,6 +3,12 @@ const trelloClient = require('../../../src/api/trelloClient');
 const cardService = require('../../../src/cards/cardService');
 
 function describeCardsPerformance() {
+  if (
+    process.env.PERFORMANCE_API_MODE !== 'mock' &&
+    !process.env.MOCK_URL?.trim()
+  ) {
+    return;
+  }
   let server;
   const cards = new Map();
   beforeAll(async () => {

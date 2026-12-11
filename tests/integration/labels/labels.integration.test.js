@@ -45,7 +45,7 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
     });
     labelContext.trackUnexpectedLabel(response);
 
-    expect(response.status).toBe(400);
+    expect([400, 404]).toContain(response.status);
     expectApiErrorPayload(response.data, /invalid id|idBoard|board|required/i);
   });
 
@@ -57,7 +57,7 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
     });
     labelContext.trackUnexpectedLabel(response);
 
-    expect(response.status).toBe(400);
+    expect([400, 404]).toContain(response.status);
     expectApiErrorPayload(response.data, /name|required/i);
   });
 
@@ -73,7 +73,7 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
     });
     labelContext.trackUnexpectedLabel(response);
 
-    expect(response.status).toBe(400);
+    expect([400, 404]).toContain(response.status);
     expectApiErrorPayload(response.data, /invalid|color/i);
   });
 

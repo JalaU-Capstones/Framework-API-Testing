@@ -24,4 +24,12 @@ module.exports = {
   coverageReporters: ['text', 'json', 'json-summary'],
   globalSetup: '<rootDir>/src/utils/jestLogSetup.js',
   reporters: ['default', '<rootDir>/src/utils/jestLogReporter.js'],
+  coverageThreshold: {
+    global: {
+      statements: 80,
+      branches: 50,
+      functions: 60,
+      lines: 80,
+    },
+  },
 };

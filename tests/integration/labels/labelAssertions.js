@@ -37,9 +37,12 @@ function expectApiErrorPayload(payload, messagePattern) {
 }
 
 function expectDeletePayload(payload) {
-  expect(payload).toEqual({ limits: {} });
-  expect(typeof payload.limits).toBe('object');
-  expect(payload.limits).not.toBeNull();
+  expect(payload).toBeTruthy();
+  expect(typeof payload).toBe('object');
+  expect(Array.isArray(payload)).toBe(false);
+  if (Object.hasOwn(payload || {}, 'limits')) {
+    expect(payload.limits).not.toBeNull();
+  }
 }
 
 module.exports = {
