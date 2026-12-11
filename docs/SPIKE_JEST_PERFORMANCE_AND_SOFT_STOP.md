@@ -1,7 +1,8 @@
 # Spike: Jest Performance Profiles and Soft Stop
 
-**Status:** Research and proposed approach; performance profiles and dependency
-soft-stop orchestration are not implemented.
+**Status:** Implemented with bounded offline Jest profiles and an explicit
+dependency-soft-stop utility. Live Trello use remains workspace-isolated and
+subject to the shared outbound pacer.
 **Research checked:** 2026-12-08.
 
 ## Fit for this repository
@@ -110,12 +111,12 @@ Execute eligible live cases serially under one run ledger:
    while keeping `blocked` distinct from an executed test failure in the
    report.
 
-The current integration runner executes Jest with `--runInBand`, checks
-workspace preflight, and verifies cleanup after the Jest process; it accepts
-only `--testNamePattern`. It does not yet implement this per-case manifest,
-blocked state, or performance profiles. This spike describes a follow-up
-design, not currently available CLI behavior. Preserve the existing runner
-contract until that work is implemented and tested.
+The integration runner executes Jest with `--runInBand`, checks workspace
+preflight, forwards the safe test-name filter, and verifies cleanup after the
+Jest process. The explicit dependency utility and deterministic labels profiles
+are implemented and unit-tested. Live case orchestration still uses Jest's
+suite lifecycle rather than a separate per-case manifest; critical
+prerequisite failures must continue to preserve teardown and cleanup.
 
 ## Sources and repository context
 

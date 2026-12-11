@@ -211,6 +211,66 @@ make check
 and offline unit coverage. Live integration tests remain opt-in in local runs
 and standard CI pipelines.
 
+## Delay and filtered runs
+
+Set `TEST_STEP_DELAY_MS` in `.env` for live or mock pacing. The precedence is
+`--delay-ms` > `TEST_STEP_DELAY_MS` > the mode default (`1000 ms` live,
+`0 ms` offline/mock). Live runs reject missing, negative, zero, or
+non-integer delay values.
+
+```sh
+pnpm test:integration:filter -- --area labels --delay-ms 1500
+pnpm test:integration:filter -- --area cards --suite crud --delay-ms=1000
+pnpm test:filter -- --area labels --suite performance --delay-ms 100
+make test-integration-filter FILTER="--area labels --delay-ms 1500"
+make test-filter FILTER="--area labels --suite performance"
+```
+
+## Allure reports and per-test logs
+
+Run offline Allure tests, build the report, and open it locally:
+
+```sh
+pnpm test:allure
+pnpm report:build
+pnpm report:open
+make report
+make report-open
+make report-clean
+```
+
+Allure results include sanitized per-test execution-log attachments. The
+sanitizer removes credentials and sensitive request values; report logs never
+contain API keys, tokens, or raw resource IDs.
+
+## Labels performance profiles
+
+```sh
+pnpm test:labels:performance
+pnpm test:performance -- --module labels --profile spike
+pnpm test:integration:performance
+pnpm test:module:integration:performance -- --module cards
+pnpm test:module:integration:performance -- --module labels --live --delay-ms 1500
+make test-labels-performance
+make test-performance MODULE=cards PROFILE=spike
+make test-integration-performance
+```
+
+Use generic commands for every module. `test:labels:performance`,
+`test-labels-performance`, and `make test-labels-performance` remain
+backwards-compatible aliases for `labels`; new automation should use
+`test:performance -- --module <name>` or
+`test:module:integration:performance -- --module <name>`.
+
+The offline `ramp-up`, `spike`, and `stress` profiles are deterministic and
+bounded to the live 38-request/10-second combined ceiling. Reports include
+minimum, average, p95, p99, nearest-rank percentile method, sample count,
+response payload bytes, requested versus achieved throughput, status counts,
+rate-limit headers, and `429` retry counts. Results are written to
+`reports/labels-performance-ramp-up.json`,
+`reports/labels-performance-spike.json`, and
+`reports/labels-performance-stress.json` when performance capture is enabled.
+
 ## Laboratory 7 performance and pacing spikes
 
 The Lab 7 performance profiles, safe Trello rate budgets, proposed soft-stop
@@ -220,10 +280,26 @@ behavior, and proposed environment/CLI pacing interface are documented in:
 - [Jest performance profiles and soft stop](SPIKE_JEST_PERFORMANCE_AND_SOFT_STOP.md)
 - [Global pacing via environment and CLI](SPIKE_GLOBAL_PACING_SYSTEM.md)
 
-These are research and design documents. Performance profiles, the
-dependency-aware soft stop, and `--delay-ms` are not implemented by the
-current runner. Continue using the safe integration commands above; do not
-invoke live Jest suites directly or assume the proposed pacing flag works.
+These documents describe the implemented Lab 7 bounded profiles and shared
+outbound scheduler. Live runs use `--delay-ms` > `TEST_STEP_DELAY_MS` >
+mode default precedence, with a 1,000 ms live default and no live zero-delay
+override. API categories and the combined 38-request/10-second budget are
+enforced for setup, tests, retries, and cleanup. Live execution remains
+workspace-isolated to `TRELLO_WORKSPACE_ID=sqe3grupo2` (`Grupo 2`).
+
+## Commit hook setup
+
+Install Husky and hooks after dependencies are installed:
+
+```sh
+pnpm exec husky install
+# commit-msg and pre-commit hooks are repository-managed under .husky/
+pnpm exec husky
+```
+
+The `commit-msg` hook rejects every line matching `^Co-authored-by:` in a
+case-insensitive manner. The pre-commit hook runs the repository lint-staged
+checks.
 
 ## Unit and integration coverage
 

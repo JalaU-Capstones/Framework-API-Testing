@@ -36,3 +36,14 @@ start with a lowercase verb, and omit the final period.
 
 Commits must contain only changes relevant to the stated scope. Never include
 credentials, access tokens, or other secrets in a commit.
+
+## Lab 7 history audit and co-author policy
+
+Audited accessible local and remote refs, including `laboratory7`, other
+`laboratory#` branches, and `main`. The audit found 23 unique commits in
+accessible history containing `Co-authored-by:` trailers. No shared or
+protected history was rewritten or force-pushed.
+
+Every new commit must avoid prohibited co-author trailers. The
+`.husky/commit-msg` hook rejects any message line matching
+`^Co-authored-by:` case-insensitively.

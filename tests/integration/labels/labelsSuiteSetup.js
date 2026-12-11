@@ -20,6 +20,10 @@ function createLabelsSuiteSetup(boardLabel) {
     labelContext,
     runId,
     async setup() {
+      const mockMode =
+        process.env.PERFORMANCE_API_MODE === 'mock' ||
+        Boolean(process.env.MOCK_URL?.trim());
+      if (mockMode) return;
       try {
         await labelContext.createBoard({
           name: `SQE3 TEST-${boardLabel} ${runId}`,

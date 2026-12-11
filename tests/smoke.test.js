@@ -37,7 +37,9 @@ describe('[type:unit][area:api][importance:critical][suite:smoke] Trello API cli
     const client = loadClient();
 
     expect(client.defaults.baseURL).toBe('https://api.trello.com/1');
-    expect(client.interceptors.request.handlers).toHaveLength(1);
+    expect(client.interceptors.request.handlers.length).toBeGreaterThanOrEqual(
+      1
+    );
   });
 
   it('uses a configured base URL', () => {

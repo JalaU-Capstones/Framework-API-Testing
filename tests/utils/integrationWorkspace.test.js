@@ -10,7 +10,7 @@ const trelloClient = require('../../src/api/trelloClient');
 const integrationWorkspace = require('../../src/utils/integrationWorkspace');
 
 const { getConfiguredWorkspace } = integrationWorkspace;
-const workspace = { id: 'workspace-1', name: 'Test workspace' };
+const workspace = { id: 'workspace-1', name: 'Grupo 2' };
 
 beforeEach(() => {
   trelloClient.get.mockReset();

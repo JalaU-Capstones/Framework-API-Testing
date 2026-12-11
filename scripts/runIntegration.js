@@ -2,6 +2,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { startLedger } = require('../src/utils/runLedger');
+const { getConfiguredWorkspace } = require('../src/utils/integrationWorkspace');
 const {
   captureWorkspaceSnapshot,
   verifyRunCleanup,
@@ -18,25 +19,21 @@ function writeError(message) {
 }
 
 function getTestArguments(argumentsList) {
-  if (argumentsList.length === 0) {
-    return [];
+  if (argumentsList.length === 0) return [];
+  if (argumentsList.length === 2 && argumentsList[0] === '--testNamePattern') {
+    return argumentsList;
   }
-
+  if (/^--testNamePattern=.+$/.test(argumentsList[0])) {
+    return argumentsList;
+  }
   if (
-    argumentsList.length === 2 &&
+    argumentsList.length === 4 &&
     argumentsList[0] === '--testNamePattern' &&
-    argumentsList[1]
+    argumentsList[2] === '--delay-ms'
   ) {
+    if (!/^\d+$/.test(argumentsList[3])) return null;
     return argumentsList;
   }
-
-  if (
-    argumentsList.length === 1 &&
-    /^--testNamePattern=.+$/.test(argumentsList[0])
-  ) {
-    return argumentsList;
-  }
-
   return null;
 }
 
@@ -48,6 +45,10 @@ async function main() {
     );
     process.exitCode = 2;
     return;
+  }
+  const delayIndex = testArguments.indexOf('--delay-ms');
+  if (delayIndex >= 0) {
+    process.env.TEST_STEP_DELAY_MS = testArguments[delayIndex + 1];
   }
 
   // Read-only baseline: it is only compared afterwards, never used to delete.
@@ -61,12 +62,19 @@ async function main() {
   );
   let snapshot;
   try {
-    require('../tests/integration/requireTrelloCredentials');
-    snapshot = await captureWorkspaceSnapshot();
+    const preflight = require('../tests/integration/requireTrelloCredentials');
+    if (!preflight.mockMode) {
+      await getConfiguredWorkspace();
+      snapshot = await captureWorkspaceSnapshot();
+    }
     startLedger(ledgerFile);
-    writeLog(
-      `Workspace isolation preflight passed; ${snapshot.boards.length} pre-existing board(s) will be preserved untouched.`
-    );
+    if (snapshot) {
+      writeLog(
+        `Workspace isolation preflight passed; ${snapshot.boards.length} pre-existing board(s) will be preserved untouched.`
+      );
+    } else {
+      writeLog('Mock integration mode: live workspace snapshot skipped.');
+    }
   } catch (error) {
     writeError(`Integration preflight failed: ${error.message}`);
     process.exitCode = 1;
@@ -81,7 +89,10 @@ async function main() {
       '--config',
       'jest.integration.config.js',
       '--runInBand',
-      ...testArguments,
+      ...testArguments.filter(
+        (argument, index) =>
+          argument !== '--delay-ms' && testArguments[index - 1] !== '--delay-ms'
+      ),
     ],
     {
       cwd: projectRoot,
@@ -96,15 +107,19 @@ async function main() {
   }
 
   let verificationFailed = false;
-  try {
-    const result = await verifyRunCleanup({ snapshot, ledgerFile });
-    writeLog(
-      `Workspace verification passed: ${result.checkedResources} registered resource(s) are gone; ${result.preservedBoards} pre-existing board(s) intact.`
-    );
+  if (snapshot) {
+    try {
+      const result = await verifyRunCleanup({ snapshot, ledgerFile });
+      writeLog(
+        `Workspace verification passed: ${result.checkedResources} registered resource(s) are gone; ${result.preservedBoards} pre-existing board(s) intact.`
+      );
+      fs.rmSync(ledgerFile, { force: true });
+    } catch (error) {
+      verificationFailed = true;
+      writeError(`${error.message}\nLedger kept at ${ledgerFile}`);
+    }
+  } else {
     fs.rmSync(ledgerFile, { force: true });
-  } catch (error) {
-    verificationFailed = true;
-    writeError(`${error.message}\nLedger kept at ${ledgerFile}`);
   }
 
   process.exitCode = testExitCode || verificationFailed ? 1 : 0;

@@ -36,6 +36,12 @@ async function getConfiguredWorkspace() {
       `Configured workspace ${workspaceId} has a missing or empty name; choose an accessible Trello workspace with a non-empty name`
     );
   }
+  const workspaceLabel = String(workspace.displayName || workspace.name).trim();
+  if (!['Grupo 2', 'sqe3grupo2'].includes(workspaceLabel)) {
+    throw new Error(
+      'Configured workspace is not the approved Grupo 2 Lab 7 workspace'
+    );
+  }
 
   return workspace;
 }

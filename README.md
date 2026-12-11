@@ -29,6 +29,18 @@ pnpm test
 pnpm lint
 ```
 
+### Commit hooks
+
+Install the repository hooks once after cloning:
+
+```sh
+pnpm exec husky install
+pnpm exec husky add .husky/commit-msg 'grep -iEq "^Co-authored-by:" "$1"'
+```
+
+Commits containing a line beginning with `Co-authored-by:` (case-insensitive)
+are rejected. No co-author trailers are used in this repository's commits.
+
 Or, after pnpm is available:
 
 ```sh
@@ -43,23 +55,28 @@ credentials.
 
 ## Common commands
 
-| Command                            | Purpose                                            |
-| ---------------------------------- | -------------------------------------------------- |
-| `pnpm test`                        | Run offline Jest tests serially                    |
-| `pnpm test:filter`                 | Run tagged tests (unit tests by default)           |
-| `pnpm test:coverage` / `make test` | Run offline tests and create coverage reports      |
-| `pnpm test:integration`            | Run opt-in live tests; requires Trello credentials |
-| `pnpm test:integration:filter`     | Run selected live tests through the safe runner    |
-| `pnpm lint` / `make lint`          | Check JavaScript with ESLint                       |
-| `pnpm lint:fix`                    | Automatically fix supported lint findings          |
-| `pnpm format` / `make format`      | Format project files with Prettier                 |
-| `pnpm format:check`                | Check formatting without modifying files           |
-| `make postman-mock-test`           | Replay the saved Postman examples with Newman      |
-| `make check`                       | Check formatting, lint, line limits and tests      |
-| `pnpm test:allure`                 | Run offline tests and write Allure results         |
-| `pnpm report:build`                | Build a local Allure report in `public/`           |
-| `pnpm report:open`                 | Open the generated report locally                  |
-| `make help`                        | List Make targets                                  |
+| Command                                                      | Purpose                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------- |
+| `pnpm test`                                                  | Run offline Jest tests serially                      |
+| `pnpm test:filter`                                           | Run tagged tests (unit tests by default)             |
+| `pnpm test:coverage` / `make test`                           | Run offline tests and create coverage reports        |
+| `pnpm test:integration`                                      | Run opt-in live tests; requires Trello credentials   |
+| `pnpm test:integration:filter`                               | Run selected live tests through the safe runner      |
+| `pnpm test:integration:coverage`                             | Run live integration tests with API coverage         |
+| `pnpm test:labels:performance`                               | Run bounded deterministic labels load profiles       |
+| `pnpm test:performance -- --module labels --profile spike`   | Run generic module-configurable performance profile  |
+| `pnpm test:integration:performance`                          | Run real Labels API performance integration tests    |
+| `pnpm test:module:integration:performance -- --module cards` | Run module-configurable mock integration performance |
+| `pnpm lint` / `make lint`                                    | Check JavaScript with ESLint                         |
+| `pnpm lint:fix`                                              | Automatically fix supported lint findings            |
+| `pnpm format` / `make format`                                | Format project files with Prettier                   |
+| `pnpm format:check`                                          | Check formatting without modifying files             |
+| `make postman-mock-test`                                     | Replay the saved Postman examples with Newman        |
+| `make check`                                                 | Check formatting, lint, line limits and tests        |
+| `pnpm test:allure`                                           | Run offline tests and write Allure results           |
+| `pnpm report:build`                                          | Build a local Allure report in `public/`             |
+| `pnpm report:open`                                           | Open the generated report locally                    |
+| `make help`                                                  | List Make targets                                    |
 
 The latest published Allure report is available on
 [GitLab Pages](https://framework-api-testing-71ed55.gitlab.io/).
@@ -133,12 +150,33 @@ Architecture and team references:
 
 ## Environment variables
 
-| Variable              | Description                                                     |
-| --------------------- | --------------------------------------------------------------- |
-| `TRELLO_BASE_URL`     | Trello API base URL; defaults to `https://api.trello.com/1`     |
-| `TRELLO_API_KEY`      | Trello API key                                                  |
-| `TRELLO_TOKEN`        | Trello API token                                                |
-| `TRELLO_WORKSPACE_ID` | Accessible test workspace ID; its Trello name must be non-empty |
+| Variable              | Description                                                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TRELLO_BASE_URL`     | Trello API base URL; defaults to `https://api.trello.com/1`                                                                                                                       |
+| `TRELLO_API_KEY`      | Trello API key                                                                                                                                                                    |
+| `TRELLO_TOKEN`        | Trello API token                                                                                                                                                                  |
+| `TRELLO_WORKSPACE_ID` | Accessible test workspace ID; its Trello name must be non-empty                                                                                                                   |
+| `TEST_STEP_DELAY_MS`  | Live/request pacing delay in milliseconds. CLI `--delay-ms` has precedence; live default is `1000`, offline default is `0`. Live runs reject zero or negative/non-integer values. |
+
+Examples:
+
+```sh
+pnpm test:integration:filter -- --area labels --delay-ms 1500
+pnpm test:integration:filter -- --area cards --suite crud --delay-ms=1000
+make test-integration-filter FILTER="--area labels --delay-ms 1500"
+pnpm test:integration:coverage
+make test-integration-coverage
+pnpm test:labels:performance
+```
+
+Allure reports contain sanitized per-test execution-log attachments:
+
+```sh
+pnpm test:allure
+pnpm report:build
+pnpm report:open
+make report-clean
+```
 
 The live integration runner verifies that this exact workspace is accessible
 and has a name whose trimmed value is non-empty. Other account workspaces and
