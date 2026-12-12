@@ -247,5 +247,4 @@ function describeCardsPerformance() {
     );
   });
 }
-
 module.exports = { describeCardsPerformance };
