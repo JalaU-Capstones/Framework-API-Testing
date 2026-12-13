@@ -60,3 +60,6 @@ remain available after conservative backoff. Quota failures are not replayed.
 
 The offline CI test job also executes the mock HTTP profiles after unit coverage.
 It does not enable live Trello execution or change deployment gates.
+
+Board ownership follows the executing suite, not the test-name filter spelling.
+Common preflight requests conservatively consume each module allocation once.
