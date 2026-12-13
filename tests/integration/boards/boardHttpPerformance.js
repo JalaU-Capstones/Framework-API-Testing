@@ -2,6 +2,7 @@ const {
   createPerformanceReport,
 } = require('../../../src/utils/performanceReport');
 const { responsePayloadBytes } = require('../../../src/utils/latencyMetrics');
+const { rateLimitReport } = require('./boardHttpPerformanceLimits');
 
 const monotonicMs = () => Number(process.hrtime.bigint()) / 1e6;
 
@@ -34,12 +35,15 @@ async function requestSample(endpoint, client, requestStarted) {
 
 async function runStage({
   config,
+  endpoints,
+  client,
   requestedRate,
   sampleCount,
   deadlineAt,
   sleep,
   nextStart,
 }) {
+  const intervalMs = 1000 / requestedRate;
   const startedAt = monotonicMs();
   const samples = [];
   let stopCondition = null;
@@ -60,7 +64,35 @@ async function runStage({
       stopCondition = 'deadline';
       break;
     }
-    break;
+
+    const endpoint =
+      endpoints[(sampleCount + samples.length) % endpoints.length];
+    const requestStarted = monotonicMs();
+    const result = await requestSample(endpoint, client, requestStarted);
+    samples.push(result.sample);
+    if (result.transportError) {
+      stopCondition = 'transport-error';
+      break;
+    }
+    if (result.response.status === 429) {
+      stopCondition = 'http-429';
+      rateLimit = rateLimitReport(result.response, intervalMs);
+      await sleep(rateLimit.backoffMs);
+      break;
+    }
+    if (result.response.status < 200 || result.response.status >= 300) {
+      stopCondition = 'http-error';
+      break;
+    }
+    if (result.sample.latencyMs > config.maxLatencyMs) {
+      stopCondition = 'max-latency';
+      break;
+    }
+    if (monotonicMs() >= deadlineAt) {
+      stopCondition = 'deadline';
+      break;
+    }
+    nextStart = requestStarted + intervalMs;
   }
 
   const elapsedMs = Math.max(0, monotonicMs() - startedAt);
