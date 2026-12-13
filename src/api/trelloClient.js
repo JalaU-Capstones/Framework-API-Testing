@@ -13,14 +13,13 @@ let boardMutationsStopped = false;
 
 function isBoardMutation(config) {
   const method = (config.method || 'get').toLowerCase();
-  const url = config.url || '';
-  const path = /^https?:\/\//i.test(url)
-    ? new URL(url).pathname.replace(/^\/\d+(?=\/)/, '')
-    : url;
-  return (
-    ['post', 'put', 'patch'].includes(method) &&
-    /^\/?boards(?:\/|[?#]|$)/i.test(path)
+  if (!['post', 'put', 'patch'].includes(method)) return false;
+  const url = new URL(
+    config.url || '',
+    config.baseURL || configuration.trelloBaseUrl
   );
+  const pathname = decodeURIComponent(url.pathname);
+  return /(?:^|\/)boards(?:\/|$)/i.test(pathname);
 }
 
 function credentialParams() {

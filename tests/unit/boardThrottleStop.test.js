@@ -23,8 +23,12 @@ test('live 429 blocks board writes but permits cleanup and verification', async 
   const limited = client.get('/boards/b1', { validateStatus: () => true });
   await jest.advanceTimersByTimeAsync(10000);
   await limited;
+  expect(adapter).toHaveBeenCalledTimes(1);
   const writes = [
     client.post('/boards'),
+    client.post('./boards'),
+    client.put('/./boards/b1'),
+    client.patch('https://trello.test/1/%62oards/b1'),
     client.put('https://trello.test/1/boards/b1'),
     client.patch('boards/b1'),
   ];
@@ -33,6 +37,7 @@ test('live 429 blocks board writes but permits cleanup and verification', async 
       expect(request).rejects.toMatchObject({ code: 'BOARD_MUTATIONS_STOPPED' })
     )
   );
+  expect(adapter).toHaveBeenCalledTimes(1);
   await client.delete('/boards/b1');
   await client.get('https://trello.test/1/boards/b1');
   expect(adapter).toHaveBeenCalledTimes(3);
