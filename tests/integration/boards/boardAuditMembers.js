@@ -24,22 +24,18 @@ describe('[type:integration][area:boards][importance:high][suite:crud] Board mem
     expect(response.headers['content-type']).toEqual(
       expect.stringContaining('application/json')
     );
-    expect(response.data).toEqual(
-      expect.objectContaining({
-        id: board.id,
-        name: expect.any(String),
-        closed: expect.any(Boolean),
-        prefs: expect.objectContaining({ permissionLevel: expect.any(String) }),
-      })
-    );
-    expect(response.data.members).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: expect.any(String),
-          fullName: expect.any(String),
-          username: expect.any(String),
-        }),
-      ])
-    );
+    expect(response.data.id === board.id).toBe(true);
+    expect(typeof response.data.name).toBe('string');
+    expect(typeof response.data.closed).toBe('boolean');
+    expect(typeof response.data.prefs?.permissionLevel).toBe('string');
+    expect(Array.isArray(response.data.members)).toBe(true);
+    expect(response.data.members.length).toBeGreaterThan(0);
+    expect(
+      response.data.members.every((member) =>
+        ['id', 'fullName', 'username'].every(
+          (field) => typeof member[field] === 'string'
+        )
+      )
+    ).toBe(true);
   });
 });
