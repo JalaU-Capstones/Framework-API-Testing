@@ -33,3 +33,17 @@ test('waits longer when Retry-After exceeds the token interval', async () => {
   await jest.advanceTimersByTimeAsync(1);
   await expect(waiting).resolves.toBeUndefined();
 });
+
+test('honors reported quota interval headers before allowing cleanup', async () => {
+  let settled = false;
+  const pending = waitForThrottleBackoff({
+    'x-rate-limit-api-token-interval-ms': '20000',
+  }).then(() => {
+    settled = true;
+  });
+  await jest.advanceTimersByTimeAsync(19999);
+  expect(settled).toBe(false);
+  await jest.advanceTimersByTimeAsync(1);
+  await pending;
+  expect(settled).toBe(true);
+});

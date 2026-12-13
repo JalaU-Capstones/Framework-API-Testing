@@ -11,9 +11,16 @@ function retryAfterMilliseconds(headers = {}) {
 }
 
 function waitForThrottleBackoff(headers, intervalMs = MINIMUM_BACKOFF_MS) {
+  const intervals = Object.entries(headers || {})
+    .filter(([name]) =>
+      /^x-rate-limit-api-(key|token)-interval-ms$/i.test(name)
+    )
+    .map(([, value]) => Number(value))
+    .filter(Number.isFinite);
   const delay = Math.max(
     MINIMUM_BACKOFF_MS,
     intervalMs,
+    ...intervals,
     retryAfterMilliseconds(headers)
   );
   return new Promise((resolve) => setTimeout(resolve, delay));
