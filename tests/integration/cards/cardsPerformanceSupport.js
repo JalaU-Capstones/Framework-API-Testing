@@ -1,4 +1,3 @@
-const http = require('node:http');
 const trelloClient = require('../../../src/api/trelloClient');
 const cardService = require('../../../src/cards/cardService');
 const configuration = require('../../../src/config/configuration');
@@ -12,6 +11,9 @@ const {
 const {
   getWorkspaceBoards,
 } = require('../../../src/utils/integrationWorkspace');
+const {
+  createCardsPerformanceServer,
+} = require('./cardsPerformanceMockServer');
 
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 
@@ -27,65 +29,9 @@ function describeCardsPerformance() {
   let server;
   let listId = 'list-performance';
   let boardId = 'board-performance';
-  let sequence = 0;
-  const cards = new Map();
   const original = {};
 
-  function createServer() {
-    return http.createServer((request, response) => {
-      const url = new URL(request.url, 'http://127.0.0.1');
-      const match = /^\/cards\/([^/]+)(?:\/(board|list|actions|[^/]+))?$/.exec(
-        url.pathname
-      );
-      let status = 200;
-      let data = {};
-      if (request.method === 'POST' && url.pathname === '/cards') {
-        sequence += 1;
-        const id = `card-performance-${sequence}`;
-        data = {
-          id,
-          name: url.searchParams.get('name') || 'Performance card',
-          desc: url.searchParams.get('desc') || '',
-          idList: url.searchParams.get('idList') || listId,
-          idBoard: boardId,
-        };
-        cards.set(id, data);
-        status = 201;
-      } else if (match) {
-        const id = decodeURIComponent(match[1]);
-        const sub = match[2];
-        if (request.method === 'GET') {
-          data = cards.get(id);
-          if (!data) status = 404;
-          else if (sub === 'board') data = { id: boardId };
-          else if (sub === 'list') data = { id: listId };
-          else if (sub === 'actions') data = [];
-          else if (sub === 'name') data = { _value: data.name };
-        } else if (request.method === 'PUT') {
-          if (!cards.has(id)) {
-            status = 404;
-            data = { message: 'not found' };
-          } else {
-            data = {
-              ...cards.get(id),
-              name: url.searchParams.get('name') || cards.get(id).name,
-              desc: url.searchParams.get('desc') ?? cards.get(id).desc,
-            };
-            cards.set(id, data);
-          }
-        } else if (request.method === 'DELETE') {
-          cards.delete(id);
-        }
-      } else {
-        status = 404;
-        data = { message: 'not found' };
-      }
-      response.writeHead(status, { 'content-type': 'application/json' });
-      response.end(JSON.stringify(data));
-    });
-  }
-
-  async function timed(operation) {
+  async function timed(operation, metadata = {}) {
     const startedAt = process.hrtime.bigint();
     const response = await operation();
     const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
@@ -98,6 +44,9 @@ function describeCardsPerformance() {
       latencyMs: elapsedMs,
       data: response.data,
       payloadBytes: Buffer.byteLength(body),
+      method: metadata.method,
+      endpoint: metadata.endpoint,
+      headers: response.__rateLimitHeaders || {},
     };
   }
 
@@ -112,7 +61,10 @@ function describeCardsPerformance() {
   describe('[type:integration][area:cards][importance:medium][suite:performance] Cards API performance', () => {
     beforeAll(async () => {
       if (mockMode) {
-        server = createServer();
+        server = createCardsPerformanceServer({
+          getListId: () => listId,
+          getBoardId: () => boardId,
+        });
         await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
         original.baseURL = trelloClient.defaults.baseURL;
         original.validateStatus = trelloClient.defaults.validateStatus;
@@ -159,32 +111,49 @@ function describeCardsPerformance() {
               const name = testContext.markName(
                 testContext.uniqueName(`Perf-${profileName}`)
               );
-              sample = await timed(() =>
-                trelloClient.post('/cards', null, {
-                  ...ACCEPT_ANY_STATUS,
-                  params: { name, idList: listId },
-                })
+              sample = await timed(
+                () =>
+                  trelloClient.post('/cards', null, {
+                    ...ACCEPT_ANY_STATUS,
+                    params: { name, idList: listId },
+                  }),
+                { method: 'POST', endpoint: '/cards' }
               );
               cardId = sample.status < 300 ? sample.data?.id : undefined;
               if (cardId && !mockMode) {
-                testContext.track('cards', cardId, name);
+                testContext.track('cards', cardId, { name });
               }
             } else if (index === 1 && cardId) {
-              sample = await timed(() =>
-                trelloClient.put(`/cards/${cardId}`, null, {
-                  ...ACCEPT_ANY_STATUS,
-                  params: { name: 'Perf-updated', desc: 'Perf description' },
-                })
+              sample = await timed(
+                () =>
+                  trelloClient.put(`/cards/${cardId}`, null, {
+                    ...ACCEPT_ANY_STATUS,
+                    params: { name: 'Perf-updated', desc: 'Perf description' },
+                  }),
+                { method: 'PUT', endpoint: '/cards/{id}' }
               );
             } else if (cardId) {
               const read = readOperations[(index - 2) % readOperations.length];
-              sample = await timed(() => read(cardId));
+              const endpoint =
+                index % 4 === 2
+                  ? '/cards/{id}'
+                  : index % 4 === 3
+                    ? '/cards/{id}/name'
+                    : index % 4 === 0
+                      ? '/cards/{id}/list'
+                      : '/cards/{id}/board';
+              sample = await timed(() => read(cardId), {
+                method: 'GET',
+                endpoint,
+              });
             } else {
-              sample = await timed(() =>
-                trelloClient.get(
-                  '/cards/performance-missing',
-                  ACCEPT_ANY_STATUS
-                )
+              sample = await timed(
+                () =>
+                  trelloClient.get(
+                    '/cards/performance-missing',
+                    ACCEPT_ANY_STATUS
+                  ),
+                { method: 'GET', endpoint: '/cards/performance-missing' }
               );
             }
             samples.push(sample);
@@ -193,9 +162,13 @@ function describeCardsPerformance() {
           }
         } finally {
           if (cardId) {
-            await timed(() =>
-              trelloClient.delete(`/cards/${cardId}`, ACCEPT_ANY_STATUS)
+            const deletion = await timed(
+              () => trelloClient.delete(`/cards/${cardId}`, ACCEPT_ANY_STATUS),
+              { method: 'DELETE', endpoint: '/cards/{id}' }
             );
+            if (deletion.status >= 200 && deletion.status < 300) {
+              testContext.untrack('cards', cardId);
+            }
           }
         }
         const report = createPerformanceReport(profileName, samples, {
@@ -203,6 +176,23 @@ function describeCardsPerformance() {
           achievedThroughput: samples.length,
           statusCounts,
           retry429Count: statusCounts[429] || 0,
+          httpSamples: samples.map(
+            ({
+              method,
+              endpoint,
+              status,
+              latencyMs,
+              payloadBytes,
+              headers,
+            }) => ({
+              method,
+              endpoint,
+              status,
+              latencyMs,
+              payloadBytes,
+              headers,
+            })
+          ),
         });
         expect(report.minMs).toBeGreaterThanOrEqual(0);
         expect(report.p95Ms).toBeGreaterThanOrEqual(report.minMs);

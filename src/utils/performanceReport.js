@@ -10,6 +10,7 @@ function createPerformanceReport(profileName, samples, extra = {}) {
     statusCounts: extra.statusCounts ?? {},
     rateLimitHeaders: extra.rateLimitHeaders ?? {},
     retry429Count: extra.retry429Count ?? 0,
+    httpSamples: extra.httpSamples ?? [],
     ...metrics,
   };
 }

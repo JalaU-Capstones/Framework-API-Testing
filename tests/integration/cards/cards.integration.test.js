@@ -19,78 +19,89 @@ const { getBoardLists } = require('../../../src/hooks');
 jest.setTimeout(30000);
 require('./cardsPerformanceSupport').describeCardsPerformance();
 
-describe('[type:integration][area:cards][importance:high] Cards API', () => {
-  let fixture;
+const liveCardsSuite =
+  process.env.PERFORMANCE_API_MODE !== 'mock' && !process.env.MOCK_URL?.trim();
 
-  beforeAll(async () => {
-    fixture = await setupCard();
+(liveCardsSuite ? describe : describe.skip)(
+  '[type:integration][area:cards][importance:high] Cards API',
+  () => {
+    let fixture;
 
-    if (!fixture?.board?.id || !fixture?.list?.id || !fixture?.card?.id) {
-      throw new Error(
-        'Cards precondition failed: board, list or card was not created.'
+    beforeAll(async () => {
+      fixture = await setupCard();
+
+      if (!fixture?.board?.id || !fixture?.list?.id || !fixture?.card?.id) {
+        throw new Error(
+          'Cards precondition failed: board, list or card was not created.'
+        );
+      }
+    });
+
+    afterAll(async () => {
+      try {
+        await cleanupTrackedResources();
+      } finally {
+        reportLatency();
+      }
+    });
+
+    it('[suite:performance] Should exercise card service operations through the live client', async () => {
+      const cardId = fixture.card.id;
+      expect((await cardService.getCard(cardId)).status).toBe(200);
+      expect((await cardService.getCardField(cardId, 'name')).status).toBe(200);
+      expect((await cardService.getCardActions(cardId)).status).toBe(200);
+      expect((await cardService.getCardBoard(cardId)).status).toBe(200);
+      expect((await cardService.getCardList(cardId)).status).toBe(200);
+      const lists = await getBoardLists(fixture.board.id);
+      expect(lists).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: fixture.list.id }),
+        ])
       );
-    }
-  });
+      expect(
+        (
+          await cardService.updateCard(cardId, {
+            desc: 'Coverage verification',
+          })
+        ).status
+      ).toBe(200);
+    });
 
-  afterAll(async () => {
-    try {
-      await cleanupTrackedResources();
-    } finally {
-      reportLatency();
-    }
-  });
+    it('[suite:configuration] Should expose configuration and track run context', () => {
+      expect(configuration.trelloWorkspaceId).toBe(
+        process.env.TRELLO_WORKSPACE_ID
+      );
+      expect(configuration.trelloBaseUrl).toBeTruthy();
+      expect(configuration.testLogDirectory).toBeTruthy();
+      expect(configuration.testReportDirectory).toBeTruthy();
+      expect(testContext.snapshot().resources.cards).toContain(fixture.card.id);
+    });
 
-  it('[suite:performance] Should exercise card service operations through the live client', async () => {
-    const cardId = fixture.card.id;
-    expect((await cardService.getCard(cardId)).status).toBe(200);
-    expect((await cardService.getCardField(cardId, 'name')).status).toBe(200);
-    expect((await cardService.getCardActions(cardId)).status).toBe(200);
-    expect((await cardService.getCardBoard(cardId)).status).toBe(200);
-    expect((await cardService.getCardList(cardId)).status).toBe(200);
-    const lists = await getBoardLists(fixture.board.id);
-    expect(lists).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: fixture.list.id })])
-    );
-    expect(
-      (await cardService.updateCard(cardId, { desc: 'Coverage verification' }))
-        .status
-    ).toBe(200);
-  });
+    it('[suite:configuration][suite:negative] Should validate configuration integer values', () => {
+      const saved = process.env.TEST_LOG_MAX_AGE_DAYS;
+      process.env.TEST_LOG_MAX_AGE_DAYS = '-1';
+      jest.resetModules();
+      expect(
+        () => require('../../../src/config/configuration').testLogMaxAgeDays
+      ).toThrow(/non-negative integer/);
+      process.env.TEST_LOG_MAX_AGE_DAYS = saved || '';
+    });
 
-  it('[suite:configuration] Should expose configuration and track run context', () => {
-    expect(configuration.trelloWorkspaceId).toBe(
-      process.env.TRELLO_WORKSPACE_ID
-    );
-    expect(configuration.trelloBaseUrl).toBeTruthy();
-    expect(configuration.testLogDirectory).toBeTruthy();
-    expect(configuration.testReportDirectory).toBeTruthy();
-    expect(testContext.snapshot().resources.cards).toContain(fixture.card.id);
-  });
+    it('[suite:negative] Should guard invalid card and list identifiers', async () => {
+      await expect(cardService.getCard('')).rejects.toThrow(
+        'cardId must be a non-empty string'
+      );
+      await expect(getBoardLists('')).rejects.toThrow(
+        'boardId must be a non-empty string'
+      );
+    });
 
-  it('[suite:configuration][suite:negative] Should validate configuration integer values', () => {
-    const saved = process.env.TEST_LOG_MAX_AGE_DAYS;
-    process.env.TEST_LOG_MAX_AGE_DAYS = '-1';
-    jest.resetModules();
-    expect(
-      () => require('../../../src/config/configuration').testLogMaxAgeDays
-    ).toThrow(/non-negative integer/);
-    process.env.TEST_LOG_MAX_AGE_DAYS = saved || '';
-  });
-
-  it('[suite:negative] Should guard invalid card and list identifiers', async () => {
-    await expect(cardService.getCard('')).rejects.toThrow(
-      'cardId must be a non-empty string'
-    );
-    await expect(getBoardLists('')).rejects.toThrow(
-      'boardId must be a non-empty string'
-    );
-  });
-
-  registerCreateTests(() => fixture);
-  registerReadTests(() => fixture);
-  registerUpdateDeleteTests(() => fixture);
-  registerNegativeTests();
-});
+    registerCreateTests(() => fixture);
+    registerReadTests(() => fixture);
+    registerUpdateDeleteTests(() => fixture);
+    registerNegativeTests();
+  }
+);
 
 // Mantener los tests de datasets existentes.
 require('../datasetSuite').describeDatasets(['cards']);
