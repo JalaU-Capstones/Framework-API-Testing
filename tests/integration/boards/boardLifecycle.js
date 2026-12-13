@@ -15,11 +15,17 @@ function createBoardInWorkspace(name) {
         idOrganization: configuration.trelloWorkspaceId,
       },
     })
-    .then((response) => {
+    .then(async (response) => {
+      const board = response.data;
+      if (typeof board?.id === 'string') {
+        trackCreated('boards', board, markedName);
+      }
       if (response.data?.idOrganization !== configuration.trelloWorkspaceId) {
+        if (typeof board?.id === 'string') {
+          await cleanupOwnedBoards([board.id]);
+        }
         throw new Error('Created board is outside TRELLO_WORKSPACE_ID');
       }
-      trackCreated('boards', response.data, markedName);
       return response;
     });
 }
