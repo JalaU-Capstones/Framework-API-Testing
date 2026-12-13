@@ -1,5 +1,6 @@
 const cardService = require('../../../src/cards/cardService');
 const { createCardsScopeEnvironment } = require('./cardsScopeEnvironment');
+const { deleteTestCard } = require('../../../src/hooks');
 const {
   ID,
   LATENCY_CEILING_MS,
@@ -28,7 +29,7 @@ function describeCardsScope() {
     });
 
     afterEach(async () => {
-      if (card?.id) await cardService.deleteCard(card.id);
+      if (card?.id) await deleteTestCard(card.id);
       card = undefined;
     });
 

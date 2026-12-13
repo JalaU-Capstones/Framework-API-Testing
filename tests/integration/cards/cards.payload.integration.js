@@ -1,7 +1,7 @@
 const trelloClient = require('../../../src/api/trelloClient');
 const cardService = require('../../../src/cards/cardService');
-const { testContext } = require('../../../src/context/testContext');
 const { responsePayloadBytes } = require('../../../src/utils/latencyMetrics');
+const { createTestCard, deleteTestCard } = require('../../../src/hooks');
 const { createCardsScopeEnvironment } = require('./cardsScopeEnvironment');
 const { createCardsPayloadMockServer } = require('./cardsPayloadMockServer');
 const {
@@ -30,20 +30,18 @@ function describeCardsPayload() {
 
     afterEach(async () => {
       while (createdIds.length > 0) {
-        await cardService.deleteCard(createdIds.pop());
+        await deleteTestCard(createdIds.pop());
       }
     });
 
     async function createWithDesc(label, length) {
-      const name = testContext.markName(testContext.uniqueName(label));
-      const response = await trelloClient.post('/cards', {
-        name,
-        idList: scope.env.listA,
-        desc: 'd'.repeat(length),
+      const card = await createTestCard({
+        name: label,
+        listId: scope.env.listA,
+        description: 'd'.repeat(length),
       });
-      createdIds.push(response.data.id);
-      if (!scope.mockMode) testContext.track('cards', response.data.id, name);
-      return response.data;
+      createdIds.push(card.id);
+      return card;
     }
 
     it('CARD-29 - payload grows with description size within the latency ceiling', async () => {

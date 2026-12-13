@@ -103,5 +103,9 @@ const liveCardsSuite =
   }
 );
 
-// Mantener los tests de datasets existentes.
-require('../datasetSuite').describeDatasets(['cards']);
+if (liveCardsSuite) {
+  require('../datasetSuite').describeDatasets(['cards']);
+}
+
+require('./cards.scope.integration').describeCardsScope();
+require('./cards.payload.integration').describeCardsPayload();

@@ -101,10 +101,17 @@ function createCardsScopeEnvironment({
   async function makeCard(label) {
     const name = testContext.uniqueName(label);
     if (mockMode) {
+      const markedName = testContext.markName(name);
       const { data } = await cardService.createCard({
-        name: testContext.markName(name),
+        name: markedName,
         idList: env.listA,
       });
+      if (data?.id) {
+        testContext.track('cards', data.id, {
+          name: markedName,
+          parentId: env.listA,
+        });
+      }
       return data;
     }
     // createTestCard marks the name and tracks the card for cleanup itself.
