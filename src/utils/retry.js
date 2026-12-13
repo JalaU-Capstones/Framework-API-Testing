@@ -5,7 +5,7 @@ const RETRYABLE_CODES = new Set([
   'ENETUNREACH',
   'ETIMEDOUT',
 ]);
-const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+const RETRYABLE_STATUSES = new Set([408, 500, 502, 503, 504]);
 
 function isTransientError(error) {
   const responseText =
@@ -13,11 +13,11 @@ function isTransientError(error) {
       ? error.response.data
       : JSON.stringify(error?.response?.data || '');
   const limitExceeded = /API_(KEY|TOKEN)_LIMIT_EXCEEDED/i.test(responseText);
+  if (error?.response?.status === 429 || limitExceeded) return false;
   return (
     RETRYABLE_CODES.has(error?.code) ||
     /socket hang up/i.test(error?.message || '') ||
-    RETRYABLE_STATUSES.has(error?.response?.status) ||
-    limitExceeded
+    RETRYABLE_STATUSES.has(error?.response?.status)
   );
 }
 
