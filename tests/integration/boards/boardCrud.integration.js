@@ -27,7 +27,10 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
   describe('[type:integration][area:boards][importance:high][suite:regression][suite:negative] BRD-07 - Create a board without name', () => {
     let response;
     beforeAll(async () => {
-      response = await trelloClient.post('/boards', null, ACCEPT_ANY_STATUS);
+      response = await trelloClient.post('/boards', null, {
+        ...ACCEPT_ANY_STATUS,
+        params: { idOrganization: workspaceId },
+      });
     });
     afterAll(() => cleanupOwnedBoards([response?.data?.id]));
     it('Should return status 400 when the board name is missing', () => {
