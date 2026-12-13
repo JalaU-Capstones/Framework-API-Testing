@@ -44,6 +44,46 @@ function createBoardHttpServer() {
       send(response, 200, board);
       return;
     }
+
+    const listRoute = /^\/boards\/([^/]+)\/lists$/.exec(url.pathname);
+    if (listRoute && request.method === 'POST') {
+      const boardId = decodeURIComponent(listRoute[1]);
+      if (!state.boards.has(boardId))
+        return send(response, 404, { error: 'NOT_FOUND' });
+      const list = {
+        id: `mock-list-${++sequence}`,
+        idBoard: boardId,
+        name: url.searchParams.get('name'),
+        closed: false,
+      };
+      state.lists.get(boardId).push(list);
+      send(response, 200, list);
+      return;
+    }
+
+    const boardRoute = /^\/boards\/([^/]+)$/.exec(url.pathname);
+    if (boardRoute) {
+      const id = decodeURIComponent(boardRoute[1]);
+      const board = state.boards.get(id);
+      if (!board) return send(response, 404, { error: 'NOT_FOUND' });
+      if (request.method === 'DELETE') {
+        state.boards.delete(id);
+        state.lists.delete(id);
+        state.deletedBoards.push(id);
+        return send(response, 200, { _value: null });
+      }
+      if (request.method === 'GET') {
+        const result = { ...board };
+        if (url.searchParams.get('lists') === 'all')
+          result.lists = state.lists.get(id);
+        if (url.searchParams.get('members') === 'all')
+          result.members = [
+            { id: 'mock-member-1', fullName: 'Local Mock Member' },
+          ];
+        return send(response, 200, result);
+      }
+    }
+    send(response, 404, { error: 'NOT_FOUND' });
   });
 
   return {
