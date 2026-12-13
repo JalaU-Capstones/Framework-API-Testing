@@ -29,3 +29,31 @@ it.each([
   expect(afterAll).toHaveBeenCalledTimes(expected);
   expect(describe).toHaveBeenCalledTimes(expected);
 });
+it('creates and deletes an owned fixture before exposing its missing ID', async () => {
+  const remove = jest.fn().mockResolvedValue(null);
+  jest.resetModules();
+  jest.doMock('../../src/hooks/hookUtils', () => ({
+    deleteTrackedResource: remove,
+  }));
+  const { deletedFixture } = require('../integration/deletedFixture');
+  const create = jest.fn().mockResolvedValue({ id: 'created-card' });
+  expect(await deletedFixture('cards', create)).toBe('created-card');
+  expect(create).toHaveBeenCalledTimes(1);
+  expect(remove).toHaveBeenCalledWith(
+    'cards',
+    'created-card',
+    '/cards/created-card'
+  );
+});
+
+it('never exposes a missing fixture ID when owned deletion fails', async () => {
+  const remove = jest.fn().mockRejectedValue(new Error('cleanup failed'));
+  jest.resetModules();
+  jest.doMock('../../src/hooks/hookUtils', () => ({
+    deleteTrackedResource: remove,
+  }));
+  const { deletedFixture } = require('../integration/deletedFixture');
+  await expect(
+    deletedFixture('labels', async () => ({ id: 'created-label' }))
+  ).rejects.toThrow('cleanup failed');
+});
