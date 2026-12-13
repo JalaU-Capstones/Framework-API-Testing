@@ -1,3 +1,5 @@
+const { boundedProfile } = require('../../../src/utils/loadProfiles');
+
 const SAFE_HEADERS = new Set([
   'retry-after',
   'x-rate-limit-remaining',
@@ -43,4 +45,46 @@ function rateLimitReport(response, intervalMs) {
     backoffMs: Math.max(10000, intervalMs, retryMs),
   };
 }
-module.exports = { rateLimitReport, safeRateHeaders };
+
+function validateRun({
+  profileName,
+  endpoints,
+  maxSamples,
+  deadlineMs,
+  maxLatencyMs,
+}) {
+  const profile = boundedProfile(
+    profileName || process.env.PERFORMANCE_PROFILE || 'ramp-up'
+  );
+  if (
+    !Array.isArray(endpoints) ||
+    !endpoints.length ||
+    endpoints.some(({ name, path }) => !name || !path) ||
+    new Set(endpoints.map(({ name }) => name)).size !== endpoints.length
+  ) {
+    throw new TypeError('Board performance endpoints require names and paths');
+  }
+  const maximum = profile.requestsPerStep * profile.rampSteps.length;
+  if (
+    maxSamples !== undefined &&
+    (!Number.isInteger(maxSamples) || maxSamples < 1 || maxSamples > maximum)
+  ) {
+    throw new TypeError(`maxSamples must be between 1 and ${maximum}`);
+  }
+  for (const [name, value] of [
+    ['deadlineMs', deadlineMs],
+    ['maxLatencyMs', maxLatencyMs],
+  ]) {
+    if (value !== undefined && (!Number.isFinite(value) || value <= 0))
+      throw new TypeError(`${name} must be positive`);
+  }
+  return {
+    profile,
+    profileName: profile.name,
+    maxSamples: maxSamples ?? maximum,
+    deadlineMs: deadlineMs ?? 60000,
+    maxLatencyMs: maxLatencyMs ?? 5000,
+  };
+}
+
+module.exports = { rateLimitReport, safeRateHeaders, validateRun };
