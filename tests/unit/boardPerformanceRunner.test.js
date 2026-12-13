@@ -17,3 +17,16 @@ test('board profiles use the safe mock integration runner', () => {
     MOCK_URL: 'http://127.0.0.1:1',
   });
 });
+
+test('board integration profiles reject live load and isolate coverage', () => {
+  const {
+    parseArguments,
+    runModuleIntegrationPerformance,
+  } = require('../../scripts/runModuleIntegrationPerformance');
+  expect(() => parseArguments(['--module', 'boards', '--live'])).toThrow(
+    /mock-only/
+  );
+  spawnSync.mockClear();
+  expect(runModuleIntegrationPerformance(['--module', 'boards'])).toBe(0);
+  expect(spawnSync.mock.calls[0][2].env.JEST_INTEGRATION_COVERAGE).toBe('0');
+});

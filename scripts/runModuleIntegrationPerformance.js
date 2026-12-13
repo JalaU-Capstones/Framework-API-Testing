@@ -18,6 +18,9 @@ function parseArguments(argumentsList) {
   if (delay !== undefined && !/^\d+$/.test(delay)) {
     throw new TypeError('--delay-ms must be a non-negative integer');
   }
+  if (moduleName === 'boards' && live) {
+    throw new TypeError('Board performance profiles are mock-only');
+  }
   return { moduleName, live, delay };
 }
 
@@ -34,7 +37,7 @@ function runModuleIntegrationPerformance(
   const env = {
     ...process.env,
     PERFORMANCE_API_MODE: options.live ? 'live' : 'mock',
-    JEST_INTEGRATION_COVERAGE: '1',
+    JEST_INTEGRATION_COVERAGE: options.moduleName === 'boards' ? '0' : '1',
   };
   if (!options.live) env.MOCK_URL = env.MOCK_URL || 'http://127.0.0.1:1';
   if (options.delay !== undefined) env.TEST_STEP_DELAY_MS = options.delay;
