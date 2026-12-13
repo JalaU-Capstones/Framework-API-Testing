@@ -63,3 +63,27 @@ It does not enable live Trello execution or change deployment gates.
 
 Board ownership follows the executing suite, not the test-name filter spelling.
 Common preflight requests conservatively consume each module allocation once.
+
+## Coverage evidence is separate from performance
+
+Board performance commands explicitly use `JEST_INTEGRATION_COVERAGE=0`: a
+bounded mock workload is not a complete live integration-coverage run. This
+does not lower the dedicated integration gate, which remains at 80% statements
+and lines in `jest.integration.config.js`.
+
+After explicit live authorization, a board-only diagnostic selection can use:
+
+```sh
+pnpm exec cross-env TRELLO_WORKSPACE_ID=sqe3grupo2 pnpm test:integration:coverage -- --testNamePattern='\[area:boards\]' --delay-ms 1000
+```
+
+This command was not executed as part of the offline checks. A board-only
+selection can still fail the shared gate because its coverage collection also
+includes other modules. Coordinate the complete safe integration selection with
+the team; do not present partial mock or unit coverage as a live coverage pass.
+An existing canonical workspace ID must resolve to the approved organization;
+the diagnostic command pins the required alias without editing credentials.
+
+Stress requests 10, 20, then 38 requests **per second** against the local mock,
+not 38 requests per ten seconds. Live board traffic remains limited to 12/10s;
+the team ceiling is 38/10s. Board performance `--live` remains rejected.
