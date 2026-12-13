@@ -42,7 +42,10 @@ async function getConfiguredWorkspace() {
     );
   }
   const workspaceLabel = String(workspace.displayName || workspace.name).trim();
-  if (!['Grupo 2', 'sqe3grupo2'].includes(workspaceLabel)) {
+  if (
+    workspace.name !== 'sqe3grupo2' ||
+    !['Grupo 2', 'sqe3grupo2'].includes(workspaceLabel)
+  ) {
     throw new Error(
       'Configured workspace is not the approved Grupo 2 Lab 7 workspace'
     );
