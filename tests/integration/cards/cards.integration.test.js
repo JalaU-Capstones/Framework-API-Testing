@@ -15,6 +15,10 @@ const cardService = require('../../../src/cards/cardService');
 const configuration = require('../../../src/config/configuration');
 const { testContext } = require('../../../src/context/testContext');
 const { getBoardLists } = require('../../../src/hooks');
+const {
+  trackCreated,
+  releaseDeleted,
+} = require('../../../src/hooks/hookUtils');
 
 jest.setTimeout(30000);
 require('./cardsPerformanceSupport').describeCardsPerformance();
@@ -57,6 +61,21 @@ describe('[type:integration][area:cards][importance:high] Cards API', () => {
     ).toBe(200);
   });
 
+  it('[suite:crud] Should create and delete an owned card through the service and normalize its missing response', async () => {
+    const name = testContext.ownedName('Card service lifecycle');
+    const created = await cardService.createCard({
+      name,
+      idList: fixture.list.id,
+    });
+    trackCreated('cards', created.data, name, fixture.list.id);
+    expect(created.status).toBe(200);
+    expect((await cardService.getCard(created.data.id)).data.name).toBe(name);
+    const removed = await cardService.deleteCard(created.data.id);
+    expect(removed.status).toBe(200);
+    releaseDeleted('cards', created.data.id, removed.data);
+    expect((await cardService.getCard(created.data.id)).status).toBe(404);
+  });
+
   it('[suite:configuration] Should expose configuration and track run context', () => {
     expect(configuration.trelloWorkspaceId).toBe(
       process.env.TRELLO_WORKSPACE_ID
@@ -89,7 +108,7 @@ describe('[type:integration][area:cards][importance:high] Cards API', () => {
   registerCreateTests(() => fixture);
   registerReadTests(() => fixture);
   registerUpdateDeleteTests(() => fixture);
-  registerNegativeTests();
+  registerNegativeTests(() => fixture);
 });
 
 // Mantener los tests de datasets existentes.

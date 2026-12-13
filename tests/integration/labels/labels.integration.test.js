@@ -1,4 +1,5 @@
 const trelloClient = require('../../../src/api/trelloClient');
+const { deletedFixture } = require('../deletedFixture');
 const {
   expectApiErrorPayload,
   expectDeletePayload,
@@ -163,11 +164,13 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
   });
 
   it('[suite:negative] Should report an invalid label ID when updating (LBL-13)', async () => {
-    const response = await trelloClient.put(
-      `/labels/${MISSING_LABEL_ID}`,
-      null,
-      { params: { name: `LBL13-${RUN_ID}` }, ...ACCEPT_ANY_STATUS }
+    const id = await deletedFixture('labels', () =>
+      labelContext.createTrackedLabel(`LBL13-deleted-${RUN_ID}`)
     );
+    const response = await trelloClient.put(`/labels/${id}`, null, {
+      params: { name: `LBL13-${RUN_ID}` },
+      ...ACCEPT_ANY_STATUS,
+    });
 
     expect([400, 404]).toContain(response.status);
     expectApiErrorPayload(response.data, /not found|invalid|does not exist/i);
