@@ -69,9 +69,7 @@ if (fs.existsSync(integrationDirectory)) {
     if (entry.isDirectory()) {
       checkResourceDirectory(
         path.join(integrationDirectory, entry.name),
-        entry.name === 'boards'
-          ? 'boardCrud.integration.test.js'
-          : `${entry.name}.integration.test.js`
+        `${entry.name}.integration.test.js`
       );
     }
   }

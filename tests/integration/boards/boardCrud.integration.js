@@ -20,8 +20,6 @@ const {
   createTestList,
 } = require('../../../src/hooks');
 
-jest.setTimeout(30000);
-
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const workspaceId = configuration.trelloWorkspaceId;
 
@@ -41,7 +39,6 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     let board;
     let response;
     const name = `SQE3 BRD-05 list ${randomUUID()}`;
-
     beforeAll(async () => {
       board = await createTestBoard({ name: `SQE3 BRD-05 ${randomUUID()}` });
       response = await measureRequest('BRD-05 POST list', () =>
@@ -50,13 +47,10 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
         })
       );
     });
-
     afterAll(() => cleanupOwnedBoards([board && board.id]));
-
     it('Should return status 200 and JSON when a valid list name is provided', () => {
       expectSuccess(response, LIST_SCHEMA);
     });
-
     it('Should associate the named list with the board when it is created', () => {
       expect(response.data).toMatchObject({
         name,
@@ -69,13 +63,10 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
   describe('[type:integration][area:boards][importance:high][suite:regression] BRD-01 - Create a board with valid data', () => {
     let response;
     const name = `SQE3 BRD-01 ${randomUUID()}`;
-
     beforeAll(async () => {
       response = await createBoardInWorkspace(name);
     });
-
     afterAll(() => cleanupOwnedBoards([response?.data?.id]));
-
     it('Should return a valid open board when valid data is provided', () => {
       expectRunOwnedBoard(response, {
         desc: '',
@@ -124,7 +115,6 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     let board;
     let list;
     let response;
-
     beforeAll(async () => {
       board = await createTestBoard({ name: `SQE3 BRD-04 ${randomUUID()}` });
       list = await createTestList({
@@ -133,13 +123,10 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       });
       response = await trelloClient.get(`/boards/${board.id}/lists`);
     });
-
     afterAll(() => cleanupOwnedBoards([board && board.id]));
-
     it('Should return status 200 and JSON when board lists are requested', () => {
       expectSuccess(response, expect.any(Array));
     });
-
     it('Should return the created list when the board has one list', () => {
       expect(response.data).toHaveLength(1);
       expect(response.data[0]).toEqual(LIST_SCHEMA);
@@ -155,16 +142,13 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     let board;
     let response;
     const name = `SQE3 BRD-02 ${randomUUID()}`;
-
     beforeAll(async () => {
       board = await createTestBoard({ name });
       response = await measureRequest('BRD-02 GET board', () =>
         trelloClient.get(`/boards/${board.id}`)
       );
     });
-
     afterAll(() => cleanupOwnedBoards([board && board.id]));
-
     it('Should return the original board when its ID exists', () => {
       expectSuccess(response);
       expect(response.data).toMatchObject({
@@ -217,7 +201,6 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     const name = `Updated QA board ${randomUUID()}`;
     const description = 'Updated board description';
     const expected = { name, desc: description };
-
     beforeAll(async () => {
       board = await createTestBoard({ name: `SQE3 BRD-03 ${randomUUID()}` });
       response = await measureRequest('BRD-03 PUT board', () =>
@@ -226,25 +209,16 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
       expectSuccess(response);
       persisted = await trelloClient.get(`/boards/${board.id}`);
     });
-
     afterAll(() => cleanupOwnedBoards([board && board.id]));
-
     it('Should return status 200 and JSON when new board values are sent', () => {
       expectSuccess(response);
     });
-
     it('Should return the updated board when name and description change', () => {
       expect(response.data).toMatchObject({ id: board.id, ...expected });
     });
-
-    it('Should persist the new values when the updated board is requested', () => {
+    it('Should persist the new values when the requested board is retrieved', () => {
       expect(persisted.status).toBe(200);
       expect(persisted.data).toMatchObject({ id: board.id, ...expected });
     });
   });
 });
-require('../datasetSuite').describeDatasets(['boards']);
-require('./boardAuditMembers');
-require('./boardAuditPreferences');
-require('./boardAuditBoundaries');
-require('./boardHttpPerformanceSuite').describeBoardHttpPerformance();
