@@ -32,18 +32,15 @@ function parseDelay(value, name) {
 }
 
 function cliDelay() {
-  const index = process.argv.findIndex((argument) => argument === '--delay-ms');
-  if (index >= 0) {
-    const value = process.argv[index + 1];
-    if (!/^\d+$/.test(value || ''))
-      throw new TypeError('--delay-ms must be a non-negative integer');
-  }
-  const inline = process.argv.find((argument) =>
-    /^--delay-ms=\d+$/.test(argument)
-  );
-  if (inline) return Number(inline.split('=')[1]);
-  if (index >= 0) return Number(process.argv[index + 1]);
-  return undefined;
+  const argument = process.argv.find((item) => item.startsWith('--delay-ms'));
+  if (argument === undefined) return undefined;
+  if (argument === '--delay-ms')
+    return parseDelay(
+      process.argv[process.argv.indexOf(argument) + 1],
+      '--delay-ms'
+    );
+  if (!argument.startsWith('--delay-ms=')) return parseDelay('', '--delay-ms');
+  return parseDelay(argument.slice('--delay-ms='.length), '--delay-ms');
 }
 
 function resolveDelay({ live = false } = {}) {
