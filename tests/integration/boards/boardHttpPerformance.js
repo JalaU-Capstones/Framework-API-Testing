@@ -1,8 +1,12 @@
+const { desiredThroughput } = require('../../../src/utils/loadProfiles');
 const {
   createPerformanceReport,
 } = require('../../../src/utils/performanceReport');
 const { responsePayloadBytes } = require('../../../src/utils/latencyMetrics');
-const { rateLimitReport } = require('./boardHttpPerformanceLimits');
+const {
+  rateLimitReport,
+  validateRun,
+} = require('./boardHttpPerformanceLimits');
 
 const monotonicMs = () => Number(process.hrtime.bigint()) / 1e6;
 
@@ -167,4 +171,50 @@ function buildReport({
     rateLimit,
   };
 }
-module.exports = { buildReport, requestSample, runStage };
+
+async function runBoardHttpProfile(options) {
+  const config = validateRun(options);
+  const client = require('../../../src/api/trelloClient');
+  const startedAt = monotonicMs();
+  const deadlineAt = startedAt + config.deadlineMs;
+  const samples = [];
+  const stages = [];
+  let stopCondition = 'profile-complete';
+  let rateLimit = null;
+  let nextStart = startedAt;
+  const sleep =
+    options.sleep ||
+    ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+
+  for (let step = 0; step < config.profile.rampSteps.length; step += 1) {
+    const stage = await runStage({
+      config,
+      endpoints: options.endpoints,
+      client,
+      requestedRate: desiredThroughput(config.profile, step),
+      sampleCount: samples.length,
+      deadlineAt,
+      sleep,
+      nextStart,
+    });
+    samples.push(...stage.samples);
+    stages.push(stage.report);
+    nextStart = stage.nextStart;
+    if (stage.stopCondition) {
+      stopCondition = stage.stopCondition;
+      rateLimit = stage.rateLimit;
+      break;
+    }
+  }
+  return buildReport({
+    config,
+    endpoints: options.endpoints,
+    samples,
+    stages,
+    startedAt,
+    stopCondition,
+    rateLimit,
+  });
+}
+
+module.exports = { buildReport, requestSample, runBoardHttpProfile, runStage };
