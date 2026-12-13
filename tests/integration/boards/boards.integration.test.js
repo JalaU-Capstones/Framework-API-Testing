@@ -244,3 +244,7 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
   });
 });
 require('../datasetSuite').describeDatasets(['boards']);
+require('./boardAuditMembers');
+require('./boardAuditPreferences');
+require('./boardAuditBoundaries');
+require('./boardHttpPerformanceSuite').describeBoardHttpPerformance();

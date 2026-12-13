@@ -73,6 +73,7 @@ offline_unit_tests:
   script:
     - pnpm install --frozen-lockfile
     - pnpm test:coverage
+    - pnpm test:module:integration:performance -- --module boards
   artifacts:
     when: always
     expire_in: 1 week

@@ -7,7 +7,7 @@ node scripts/runIntegration.js --testNamePattern='\[area:boards\]'
 ```
 
 The safe runner snapshots the workspace and verifies run-owned cleanup afterward.
-The suite is opt-in and is not part of standard CI.
+Live checks are opt-in and are not part of standard CI.
 
 Board responses must contain a nonempty name, ID, description, closed flag,
 workspace ID, and URL. Optional short URLs and links, preferences, and board
@@ -57,3 +57,6 @@ The filesystem ledger coordinates local processes sharing an API key, not
 separate machines. Serialize team live runs; do not infer global coordination.
 On live 429, new board writes stop while GET verification and DELETE cleanup
 remain available after conservative backoff. Quota failures are not replayed.
+
+The offline CI test job also executes the mock HTTP profiles after unit coverage.
+It does not enable live Trello execution or change deployment gates.
