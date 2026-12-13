@@ -1,6 +1,7 @@
 const axios = require('axios');
 const configuration = require('../config/configuration');
 const { schedule, recordHeaders } = require('../utils/outboundScheduler');
+const { waitForThrottleBackoff } = require('../utils/boardThrottleBackoff');
 
 // Singleton request manager: Node caches this module, so every consumer that
 // requires it receives the same Axios instance. This is the only file allowed
@@ -8,7 +9,6 @@ const { schedule, recordHeaders } = require('../utils/outboundScheduler');
 const trelloClient = axios.create({
   baseURL: configuration.trelloBaseUrl,
 });
-
 function credentialParams() {
   const credentials = {};
 
@@ -47,7 +47,7 @@ trelloClient.interceptors.request.use(async (config) => {
 });
 
 trelloClient.interceptors.response.use(
-  (response) => {
+  async (response) => {
     response.__rateLimitHeaders = recordHeaders(response.headers);
     const body =
       typeof response.data === 'string'
@@ -60,24 +60,8 @@ trelloClient.interceptors.response.use(
       configuration.trelloApiKey &&
       configuration.trelloToken
     );
-    if (live && limited) {
-      const retries = response.config.__trelloRetryCount || 0;
-      if (retries < 3) {
-        response.config.__trelloRetryCount = retries + 1;
-        const retryAfter = Number(
-          response.headers?.['retry-after'] ||
-            response.headers?.['Retry-After'] ||
-            0
-        );
-        const delay = retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** retries;
-        return new Promise((resolve) =>
-          setTimeout(
-            () => resolve(trelloClient.request(response.config)),
-            delay
-          )
-        );
-      }
-    }
+
+    if (live && limited) await waitForThrottleBackoff(response.headers);
     return response;
   },
   (error) => {
