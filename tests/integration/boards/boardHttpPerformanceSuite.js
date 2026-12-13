@@ -89,6 +89,36 @@ function describeBoardHttpPerformance() {
         expect(backoffs).toContain(report.rateLimit.backoffMs);
         expect(report.rateLimit.backoffMs).toBeGreaterThanOrEqual(10000);
       });
+
+      it('Should stop safely on not-found, sample, latency, and deadline limits', async () => {
+        const notFound = await runBoardHttpProfile({
+          profileName: 'ramp-up',
+          endpoints: [{ name: 'missing', path: '/boards/missing' }],
+          maxSamples: 1,
+        });
+        const bounded = await runBoardHttpProfile({
+          profileName: 'ramp-up',
+          endpoints: fixture.endpoints,
+          maxSamples: 1,
+        });
+        const slow = await runBoardHttpProfile({
+          profileName: 'ramp-up',
+          endpoints: fixture.endpoints,
+          maxLatencyMs: 0.000001,
+        });
+        const deadline = await runBoardHttpProfile({
+          profileName: 'ramp-up',
+          endpoints: fixture.endpoints,
+          deadlineMs: 1,
+        });
+        expect(notFound).toMatchObject({
+          stopCondition: 'http-error',
+          statusCounts: { 404: 1 },
+        });
+        expect(bounded.stopCondition).toBe('max-samples');
+        expect(slow.stopCondition).toBe('max-latency');
+        expect(deadline.stopCondition).toBe('deadline');
+      });
     }
   );
 }
