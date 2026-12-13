@@ -7,7 +7,7 @@ const previousModule = process.env.TEST_REQUEST_MODULE;
 // run after this setup-file safety net.
 beforeAll(() => {
   if (
-    /[\\/]boards[\\/]boards\.integration\.test\.js$/.test(
+    /[\\/]boards[\\/](?:boards|boardCrud)\.integration\.test\.js$/.test(
       expect.getState().testPath || ''
     )
   ) {
