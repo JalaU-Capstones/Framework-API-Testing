@@ -66,6 +66,29 @@ function describeBoardHttpPerformance() {
           }
         }
       );
+
+      it('Should stop with sanitized rate evidence when the local server returns 429', async () => {
+        fixture.rateLimitNext();
+        const backoffs = [];
+        const report = await runBoardHttpProfile({
+          profileName: 'ramp-up',
+          endpoints: fixture.endpoints,
+          maxSamples: 1,
+          sleep: async (milliseconds) => {
+            backoffs.push(milliseconds);
+          },
+        });
+        expect(report.stopCondition).toBe('http-429');
+        expect(report.rateLimit).toMatchObject({
+          status: 429,
+          error: 'RATE_LIMIT_EXCEEDED',
+        });
+        expect(report.rateLimit.headers['x-rate-limit-api-token']).toBe(
+          '[redacted]'
+        );
+        expect(backoffs).toContain(report.rateLimit.backoffMs);
+        expect(report.rateLimit.backoffMs).toBeGreaterThanOrEqual(10000);
+      });
     }
   );
 }
