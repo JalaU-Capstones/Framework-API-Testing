@@ -113,4 +113,58 @@ async function runStage({
     },
   };
 }
-module.exports = { requestSample, runStage };
+
+function buildReport({
+  config,
+  endpoints,
+  samples,
+  stages,
+  startedAt,
+  stopCondition,
+  rateLimit,
+}) {
+  const statusCounts = samples.reduce((counts, sample) => {
+    counts[sample.status] = (counts[sample.status] || 0) + 1;
+    return counts;
+  }, {});
+  const endpointReports = Object.fromEntries(
+    endpoints.map(({ name }) => {
+      const endpointSamples = samples.filter(
+        (sample) => sample.endpoint === name
+      );
+      return [
+        name,
+        createPerformanceReport(config.profileName, endpointSamples),
+      ];
+    })
+  );
+  const baseline = endpointReports[endpoints[0].name];
+  const payloadComparison = Object.fromEntries(
+    endpoints.map(({ name }) => [
+      name,
+      {
+        baseline: endpoints[0].name,
+        bytesDelta:
+          endpointReports[name].responseBodyBytes - baseline.responseBodyBytes,
+        latencyDeltaMs:
+          (endpointReports[name].averageMs || 0) - (baseline.averageMs || 0),
+      },
+    ])
+  );
+  const elapsedMs = Math.max(0, monotonicMs() - startedAt);
+  return {
+    profile: config.profileName,
+    method: 'process.hrtime.bigint around local trelloClient HTTP calls',
+    requestedRate: stages.at(-1)?.requestedRate ?? 0,
+    achievedRate: elapsedMs ? (samples.length * 1000) / elapsedMs : 0,
+    elapsedMs,
+    totalSamples: samples.length,
+    statusCounts,
+    stages,
+    endpoints: endpointReports,
+    payloadComparison,
+    stopCondition,
+    rateLimit,
+  };
+}
+module.exports = { buildReport, requestSample, runStage };
