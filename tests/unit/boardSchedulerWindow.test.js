@@ -58,3 +58,15 @@ test('board runs share a rolling 12-call window across setup and canonical works
   await next;
   expect(fs.writeFileSync.mock.calls.at(-2)[0]).toBe(stateFile);
 });
+
+test('unclassified preflight calls consume every module allocation once', async () => {
+  delete process.env.TEST_REQUEST_MODULE;
+  const pending = schedule({ url: '/organizations/sqe3grupo2' });
+  await jest.advanceTimersByTimeAsync(1);
+  await pending;
+  const stateFile = fs.writeFileSync.mock.calls.at(-2)[0];
+  const ledger = JSON.parse(mockFiles.get(stateFile));
+  for (const name of Object.keys(scheduler.BUDGETS)) {
+    expect(ledger[name]).toHaveLength(1);
+  }
+});

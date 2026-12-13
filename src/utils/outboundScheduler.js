@@ -95,6 +95,8 @@ async function schedule(config = {}) {
     process.env.TEST_REQUEST_MODULE === 'board'
       ? 'board'
       : categoryFromUrl(config.url);
+  const budgetNames =
+    category === 'combined' ? Object.keys(BUDGETS) : [category, 'combined'];
   const delay = resolveDelay({ live });
   if (!live) return { category, delay };
   const directory = stateDirectory();
@@ -121,7 +123,7 @@ async function schedule(config = {}) {
         }
         state = pruned;
         const limits = { ...BUDGETS, [category]: BUDGETS[category] };
-        const oldest = [category, 'combined']
+        const oldest = budgetNames
           .map((name) => ({
             name,
             count: (state[name] || []).length,
@@ -135,7 +137,7 @@ async function schedule(config = {}) {
           continue;
         }
         await wait(delay);
-        for (const name of [category, 'combined']) {
+        for (const name of budgetNames) {
           state[name] = [...(state[name] || []), Date.now()];
         }
         fs.writeFileSync(stateFile, JSON.stringify(state));
