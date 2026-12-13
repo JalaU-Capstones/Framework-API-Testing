@@ -1,3 +1,6 @@
+const {
+  createPerformanceReport,
+} = require('../../../src/utils/performanceReport');
 const { responsePayloadBytes } = require('../../../src/utils/latencyMetrics');
 
 const monotonicMs = () => Number(process.hrtime.bigint()) / 1e6;
@@ -28,7 +31,14 @@ async function requestSample(endpoint, client, requestStarted) {
     };
   }
 }
-async function runStage() {
-  return {};
+async function runStage({ config, requestedRate, nextStart }) {
+  const samples = [];
+  const stopCondition = null;
+  const rateLimit = null;
+  const report = createPerformanceReport(config.profileName, samples, {
+    requestedThroughput: requestedRate,
+    achievedThroughput: 0,
+  });
+  return { samples, nextStart, stopCondition, rateLimit, report };
 }
 module.exports = { requestSample, runStage };
