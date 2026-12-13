@@ -28,4 +28,7 @@ async function requestSample(endpoint, client, requestStarted) {
     };
   }
 }
-module.exports = { requestSample };
+async function runStage() {
+  return {};
+}
+module.exports = { requestSample, runStage };
