@@ -12,6 +12,8 @@ const BUDGETS = Object.freeze({
   combined: 38,
 });
 
+const MAX_DELAY_MS = 60000;
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function categoryFromUrl(url = '') {
@@ -20,6 +22,13 @@ function categoryFromUrl(url = '') {
   if (/\/boards?\b/i.test(url)) return 'board';
   if (/\/labels?\b/i.test(url)) return 'labels';
   return 'combined';
+}
+
+function parseDelay(value, name) {
+  if (!/^\d+$/.test(String(value)) || Number(value) > MAX_DELAY_MS) {
+    throw new TypeError(`${name} must be an integer between 0 and 60000`);
+  }
+  return Number(value);
 }
 
 function cliDelay() {
@@ -45,10 +54,10 @@ function resolveDelay({ live = false } = {}) {
     return cli;
   }
   if (process.env.TEST_STEP_DELAY_MS !== undefined) {
-    if (!/^\d+$/.test(process.env.TEST_STEP_DELAY_MS)) {
-      throw new TypeError('TEST_STEP_DELAY_MS must be a non-negative integer');
-    }
-    const env = Number(process.env.TEST_STEP_DELAY_MS);
+    const env = parseDelay(
+      process.env.TEST_STEP_DELAY_MS,
+      'TEST_STEP_DELAY_MS'
+    );
     if (live && env === 0)
       throw new TypeError('Live Trello requests reject 0 ms delay');
     return env;
