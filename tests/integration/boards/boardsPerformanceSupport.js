@@ -1,3 +1,5 @@
+const path = require('node:path');
+
 const ENV_KEYS = [
   'DOTENV_CONFIG_PATH',
   'TRELLO_BASE_URL',
@@ -18,4 +20,20 @@ function restoreEnvironment(saved) {
   }
 }
 
-module.exports = { restoreEnvironment, saveEnvironment };
+async function createBoardsPerformanceFixture() {
+  const savedEnv = saveEnvironment();
+  process.env.DOTENV_CONFIG_PATH = path.join(
+    require('node:os').tmpdir(),
+    'no-board-performance-env'
+  );
+  process.env.TRELLO_WORKSPACE_ID = 'local-mock-workspace';
+  process.env.TRELLO_API_KEY = '';
+  process.env.TRELLO_TOKEN = '';
+  process.env.TEST_STEP_DELAY_MS = '0';
+  return { savedEnv };
+}
+module.exports = {
+  createBoardsPerformanceFixture,
+  restoreEnvironment,
+  saveEnvironment,
+};
