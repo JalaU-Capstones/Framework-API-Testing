@@ -1,4 +1,5 @@
 const axios = require('axios');
+const fs = require('node:fs');
 const configuration = require('../config/configuration');
 const { schedule, recordHeaders } = require('../utils/outboundScheduler');
 const { waitForThrottleBackoff } = require('../utils/boardThrottleBackoff');
@@ -10,6 +11,28 @@ const trelloClient = axios.create({
   baseURL: configuration.trelloBaseUrl,
 });
 let boardMutationsStopped = false;
+let liveMutationsStopped = false;
+
+function fullRunStopFile() {
+  return process.env.TEST_STOP_ALL_MUTATIONS_ON_429 === '1' &&
+    process.env.TEST_RUN_LEDGER_FILE
+    ? `${process.env.TEST_RUN_LEDGER_FILE}.mutations-stopped`
+    : undefined;
+}
+
+function stopLiveMutations() {
+  liveMutationsStopped = true;
+  const stopFile = fullRunStopFile();
+  if (!stopFile) return;
+  try {
+    fs.writeFileSync(stopFile, 'Live rate limit; writes stopped.\n', {
+      flag: 'wx',
+      mode: 0o600,
+    });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
+}
 
 function isBoardMutation(config) {
   const method = (config.method || 'get').toLowerCase();
@@ -60,6 +83,15 @@ trelloClient.interceptors.request.use(async (config) => {
 });
 
 trelloClient.interceptors.request.use((config) => {
+  const stopFile = fullRunStopFile();
+  if (
+    (liveMutationsStopped || (stopFile && fs.existsSync(stopFile))) &&
+    ['post', 'put', 'patch'].includes(config.method)
+  ) {
+    const error = new Error('Live mutations stopped after a rate limit');
+    error.code = 'LIVE_MUTATIONS_STOPPED';
+    throw error;
+  }
   if (boardMutationsStopped && isBoardMutation(config)) {
     const error = new Error('Board mutations stopped after a live 429');
     error.code = 'BOARD_MUTATIONS_STOPPED';
@@ -83,6 +115,9 @@ trelloClient.interceptors.response.use(
       configuration.trelloToken
     );
     if (live && response.status === 429) boardMutationsStopped = true;
+    if (live && limited && process.env.TEST_STOP_ALL_MUTATIONS_ON_429 === '1') {
+      stopLiveMutations();
+    }
     if (live && limited) await waitForThrottleBackoff(response.headers);
     return response;
   },
@@ -102,6 +137,13 @@ trelloClient.interceptors.response.use(
         configuration.trelloToken
       );
       if (live && error.response.status === 429) boardMutationsStopped = true;
+      if (
+        live &&
+        limited &&
+        process.env.TEST_STOP_ALL_MUTATIONS_ON_429 === '1'
+      ) {
+        stopLiveMutations();
+      }
       if (live && limited) await waitForThrottleBackoff(error.response.headers);
     }
     throw error;
