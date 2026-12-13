@@ -13,7 +13,6 @@ const {
 } = require('./checklistsSuiteSetup');
 
 jest.setTimeout(30000);
-
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const MISSING_ID = '000000000000000000000000';
 const NOT_FOUND = /not found|invalid|does not exist|cannot get/i;
@@ -248,3 +247,4 @@ describe('[type:integration][area:checklists][importance:high][suite:regression]
 
 if (!mockMode)
   require('../datasetSuite').describeDatasets(['checklists', 'checkItems']);
+require('./checklistsScopeSuite').describeChecklistsScope();
