@@ -1,4 +1,5 @@
 const path = require('node:path');
+const { createBoardHttpServer } = require('./boardHttpMockServer');
 
 const ENV_KEYS = [
   'DOTENV_CONFIG_PATH',
@@ -19,7 +20,6 @@ function restoreEnvironment(saved) {
     else process.env[key] = value;
   }
 }
-const { createBoardHttpServer } = require('./boardHttpMockServer');
 
 async function createBoardsPerformanceFixture() {
   const savedEnv = saveEnvironment();
@@ -144,19 +144,24 @@ async function createBoardsPerformanceFixture() {
   }
 
   return {
-    savedEnv,
-    trelloClient,
-    testContext,
-    previousClient,
-    previousContext,
-    ownsContext,
-    mock,
     board,
+    server: mock.server,
+    state: mock.state,
+    rateLimitNext: mock.rateLimitNext,
+    endpoints: [
+      {
+        name: 'board',
+        path: `/boards/${board.id}`,
+        params: { fields: 'id,name,idOrganization' },
+      },
+      {
+        name: 'nested',
+        path: `/boards/${board.id}`,
+        params: { lists: 'all', members: 'all' },
+      },
+    ],
     teardown,
   };
 }
-module.exports = {
-  createBoardsPerformanceFixture,
-  restoreEnvironment,
-  saveEnvironment,
-};
+
+module.exports = { createBoardsPerformanceFixture };
