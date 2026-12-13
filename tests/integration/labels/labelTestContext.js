@@ -1,3 +1,5 @@
+const { trackCreated } = require('../../../src/hooks/hookUtils');
+
 function createLabelTestContext({
   cleanupOwnedBoards,
   cleanupLabels,
@@ -60,6 +62,12 @@ function createLabelTestContext({
 
     trackUnexpectedLabel(response) {
       if (response.data?.id) {
+        trackCreated(
+          'labels',
+          response.data,
+          response.data.name,
+          response.data.idBoard || board?.id
+        );
         trackedLabelIds.add(response.data.id);
       }
     },
