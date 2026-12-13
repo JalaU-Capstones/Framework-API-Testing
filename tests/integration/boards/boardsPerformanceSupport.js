@@ -19,6 +19,7 @@ function restoreEnvironment(saved) {
     else process.env[key] = value;
   }
 }
+const { createBoardHttpServer } = require('./boardHttpMockServer');
 
 async function createBoardsPerformanceFixture() {
   const savedEnv = saveEnvironment();
@@ -33,7 +34,11 @@ async function createBoardsPerformanceFixture() {
 
   const trelloClient = require('../../../src/api/trelloClient');
   const { testContext } = require('../../../src/context/testContext');
-  const { createTestBoard, createTestList } = require('../../../src/hooks');
+  const {
+    createTestBoard,
+    createTestList,
+    cleanupOwnedBoards,
+  } = require('../../../src/hooks');
   const previousClient = {
     baseURL: trelloClient.defaults.baseURL,
     validateStatus: trelloClient.defaults.validateStatus,
@@ -50,15 +55,60 @@ async function createBoardsPerformanceFixture() {
     );
   }
 
+  const mock = createBoardHttpServer();
+  let board;
+  try {
+    await new Promise((resolve, reject) => {
+      mock.server.once('error', reject);
+      mock.server.listen(0, '127.0.0.1', resolve);
+    });
+    const address = mock.server.address();
+    if (address.address !== '127.0.0.1')
+      throw new Error('HTTP mock must bind to 127.0.0.1');
+    process.env.TRELLO_BASE_URL = `http://127.0.0.1:${address.port}`;
+    trelloClient.defaults.baseURL = process.env.TRELLO_BASE_URL;
+    trelloClient.defaults.validateStatus = () => true;
+    if (ownsContext) {
+      testContext.begin({ datasetId: 'board-http-performance' });
+    }
+    board = await createTestBoard({ name: 'Board HTTP Performance Fixture' });
+    await createTestList({
+      boardId: board.id,
+      name: 'Nested Performance List',
+    });
+  } catch (startupError) {
+    let cleanupError;
+    try {
+      const createdBoards = testContext.getResources('boards');
+      if (createdBoards.length) await cleanupOwnedBoards(createdBoards);
+    } catch (error) {
+      cleanupError = error;
+    } finally {
+      if (mock.server.listening)
+        await new Promise((resolve) => mock.server.close(resolve));
+      trelloClient.defaults.baseURL = previousClient.baseURL;
+      trelloClient.defaults.validateStatus = previousClient.validateStatus;
+      if (ownsContext) testContext.reset();
+      restoreEnvironment(savedEnv);
+    }
+    if (cleanupError) {
+      throw new AggregateError(
+        [startupError, cleanupError],
+        'Board performance setup and owned cleanup failed'
+      );
+    }
+    throw startupError;
+  }
+
   return {
     savedEnv,
     trelloClient,
     testContext,
-    createTestBoard,
-    createTestList,
     previousClient,
     previousContext,
     ownsContext,
+    mock,
+    board,
   };
 }
 module.exports = {
