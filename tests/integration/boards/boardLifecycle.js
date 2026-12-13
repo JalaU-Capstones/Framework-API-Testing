@@ -21,10 +21,18 @@ function createBoardInWorkspace(name) {
         trackCreated('boards', board, markedName);
       }
       if (response.data?.idOrganization !== configuration.trelloWorkspaceId) {
+        const error = new Error('Created board is outside TRELLO_WORKSPACE_ID');
         if (typeof board?.id === 'string') {
-          await cleanupOwnedBoards([board.id]);
+          try {
+            await cleanupOwnedBoards([board.id]);
+          } catch (cleanupError) {
+            throw new AggregateError(
+              [error, cleanupError],
+              'Board validation and cleanup failed'
+            );
+          }
         }
-        throw new Error('Created board is outside TRELLO_WORKSPACE_ID');
+        throw error;
       }
       return response;
     });

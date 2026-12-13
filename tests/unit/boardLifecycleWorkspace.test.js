@@ -37,4 +37,19 @@ describe('[type:unit][area:boards][importance:high][suite:cleanup] Board creatio
       cleanupOwnedBoards.mock.invocationCallOrder[0]
     );
   });
+  it('preserves validation and cleanup failures together', async () => {
+    const cleanupError = new Error('cleanup failed');
+    trelloClient.post.mockResolvedValueOnce({
+      data: { id: 'created-board', idOrganization: 'foreign' },
+    });
+    cleanupOwnedBoards.mockRejectedValueOnce(cleanupError);
+    await expect(createBoardInWorkspace('audit board')).rejects.toMatchObject({
+      errors: [
+        expect.objectContaining({
+          message: 'Created board is outside TRELLO_WORKSPACE_ID',
+        }),
+        cleanupError,
+      ],
+    });
+  });
 });
