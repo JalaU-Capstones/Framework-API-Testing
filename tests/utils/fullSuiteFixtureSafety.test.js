@@ -57,3 +57,17 @@ it('never exposes a missing fixture ID when owned deletion fails', async () => {
     deletedFixture('labels', async () => ({ id: 'created-label' }))
   ).rejects.toThrow('cleanup failed');
 });
+
+it('does not register card load profiles against live boards', () => {
+  const describe = jest.fn();
+  const module = { exports: {} };
+  vm.runInNewContext(
+    fs.readFileSync(
+      require.resolve('../integration/cards/cardsPerformanceSupport'),
+      'utf8'
+    ),
+    { require: jest.fn(() => ({})), module, process: { env: {} }, describe }
+  );
+  module.exports.describeCardsPerformance();
+  expect(describe).not.toHaveBeenCalled();
+});

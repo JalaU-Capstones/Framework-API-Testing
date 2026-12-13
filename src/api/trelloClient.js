@@ -1,7 +1,11 @@
 const axios = require('axios');
 const fs = require('node:fs');
 const configuration = require('../config/configuration');
-const { schedule, recordHeaders } = require('../utils/outboundScheduler');
+const {
+  schedule,
+  recordHeaders,
+  recordRateLimitResponse,
+} = require('../utils/outboundScheduler');
 const { waitForThrottleBackoff } = require('../utils/boardThrottleBackoff');
 
 // Singleton request manager: Node caches this module, so every consumer that
@@ -118,7 +122,10 @@ trelloClient.interceptors.response.use(
     if (live && limited && process.env.TEST_STOP_ALL_MUTATIONS_ON_429 === '1') {
       stopLiveMutations();
     }
-    if (live && limited) await waitForThrottleBackoff(response.headers);
+    if (live && limited) {
+      await recordRateLimitResponse(429, response.headers);
+      await waitForThrottleBackoff(response.headers);
+    }
     return response;
   },
   async (error) => {
@@ -144,7 +151,10 @@ trelloClient.interceptors.response.use(
       ) {
         stopLiveMutations();
       }
-      if (live && limited) await waitForThrottleBackoff(error.response.headers);
+      if (live && limited) {
+        await recordRateLimitResponse(429, error.response.headers);
+        await waitForThrottleBackoff(error.response.headers);
+      }
     }
     throw error;
   }

@@ -97,6 +97,14 @@ describe('[type:unit][area:api][importance:high][suite:regression] Retry limits'
     expect(operation).toHaveBeenCalledTimes(1);
   });
 
+  it('Should not retry an API key or token limit error', () => {
+    expect(
+      isTransientError({
+        response: { data: { message: 'API_TOKEN_LIMIT_EXCEEDED' } },
+      })
+    ).toBe(false);
+  });
+
   it.each([400, 401, 403, 404])(
     'Should not retry when the HTTP status is %i',
     async (status) => {

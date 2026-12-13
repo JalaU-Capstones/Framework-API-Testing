@@ -1,3 +1,4 @@
+const { mockMode, describe } = require('../integrationMode')();
 const { setupCard, cleanupTrackedResources } = require('../../../src/hooks');
 
 const { registerCreateTests } = require('./cards.create.integration');
@@ -112,4 +113,6 @@ describe('[type:integration][area:cards][importance:high] Cards API', () => {
 });
 
 // Mantener los tests de datasets existentes.
-require('../datasetSuite').describeDatasets(['cards']);
+if (!mockMode) require('../datasetSuite').describeDatasets(['cards']);
+require('./cards.scope.integration').describeCardsScope();
+require('./cards.payload.integration').describeCardsPayload();

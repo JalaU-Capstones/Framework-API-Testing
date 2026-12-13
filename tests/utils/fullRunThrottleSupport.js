@@ -6,6 +6,7 @@ jest.mock('../../src/config/configuration', () => ({
 }));
 jest.mock('../../src/utils/outboundScheduler', () => ({
   schedule: jest.fn(async () => ({})),
+  recordRateLimitResponse: jest.fn(async () => {}),
   recordHeaders: jest.fn(() => ({})),
 }));
 jest.mock('../../src/utils/boardThrottleBackoff', () => ({

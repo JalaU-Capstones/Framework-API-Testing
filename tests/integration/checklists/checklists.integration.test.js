@@ -21,11 +21,12 @@ const MISSING_ID = '000000000000000000000000';
 const NOT_FOUND = /not found|invalid|does not exist|cannot get/i;
 const suite = createChecklistsSuiteSetup('Checklists API tests');
 const { checklistContext: ctx, readChecklistName, runId: RUN_ID } = suite;
+const { mockMode, describe } = require('../integrationMode')();
 
-beforeAll(suite.setup);
-afterAll(suite.cleanup);
+if (!mockMode) beforeAll(suite.setup);
+if (!mockMode) afterAll(suite.cleanup);
 
-registerChecklistCreateCases(ctx, RUN_ID);
+if (!mockMode) registerChecklistCreateCases(ctx, RUN_ID);
 
 describe('[type:integration][area:checklists][importance:high][suite:regression][suite:crud] GET /checklists', () => {
   it('Should return the stored checklist by ID within the latency ceiling (CHK-02)', async () => {
@@ -215,4 +216,5 @@ describe('[type:integration][area:checklists][importance:high][suite:regression]
   });
 });
 
-require('../datasetSuite').describeDatasets(['checklists', 'checkItems']);
+if (!mockMode)
+  require('../datasetSuite').describeDatasets(['checklists', 'checkItems']);
