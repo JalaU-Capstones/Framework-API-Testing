@@ -9,6 +9,17 @@ const { waitForThrottleBackoff } = require('../utils/boardThrottleBackoff');
 const trelloClient = axios.create({
   baseURL: configuration.trelloBaseUrl,
 });
+let boardMutationsStopped = false;
+
+function isBoardMutation(config) {
+  const method = (config.method || 'get').toLowerCase();
+  const path = config.url || '';
+  return (
+    ['post', 'put', 'patch'].includes(method) &&
+    /^\/?boards(?:\/|[?#]|$)/i.test(path)
+  );
+}
+
 function credentialParams() {
   const credentials = {};
 
@@ -46,6 +57,15 @@ trelloClient.interceptors.request.use(async (config) => {
   return config;
 });
 
+trelloClient.interceptors.request.use((config) => {
+  if (boardMutationsStopped && isBoardMutation(config)) {
+    const error = new Error('Board mutations stopped after a live 429');
+    error.code = 'BOARD_MUTATIONS_STOPPED';
+    throw error;
+  }
+  return config;
+});
+
 trelloClient.interceptors.response.use(
   async (response) => {
     response.__rateLimitHeaders = recordHeaders(response.headers);
@@ -60,7 +80,7 @@ trelloClient.interceptors.response.use(
       configuration.trelloApiKey &&
       configuration.trelloToken
     );
-
+    if (live && response.status === 429) boardMutationsStopped = true;
     if (live && limited) await waitForThrottleBackoff(response.headers);
     return response;
   },
@@ -79,7 +99,7 @@ trelloClient.interceptors.response.use(
         configuration.trelloApiKey &&
         configuration.trelloToken
       );
-
+      if (live && error.response.status === 429) boardMutationsStopped = true;
       if (live && limited) await waitForThrottleBackoff(error.response.headers);
     }
     throw error;
