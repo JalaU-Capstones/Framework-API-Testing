@@ -36,6 +36,8 @@ function createBoardHttpServer() {
       const board = {
         id,
         name: url.searchParams.get('name'),
+        desc: url.searchParams.get('desc') || '',
+        prefs: { permissionLevel: 'private' },
         idOrganization: url.searchParams.get('idOrganization'),
         closed: false,
       };
@@ -72,13 +74,29 @@ function createBoardHttpServer() {
         state.deletedBoards.push(id);
         return send(response, 200, { _value: null });
       }
+      if (request.method === 'PUT') {
+        for (const field of ['name', 'desc']) {
+          if (url.searchParams.has(field))
+            board[field] = url.searchParams.get(field);
+        }
+        if (url.searchParams.has('prefs_permissionLevel')) {
+          board.prefs.permissionLevel = url.searchParams.get(
+            'prefs_permissionLevel'
+          );
+        }
+        return send(response, 200, board);
+      }
       if (request.method === 'GET') {
         const result = { ...board };
         if (url.searchParams.get('lists') === 'all')
           result.lists = state.lists.get(id);
         if (url.searchParams.get('members') === 'all')
           result.members = [
-            { id: 'mock-member-1', fullName: 'Local Mock Member' },
+            {
+              id: 'mock-member-1',
+              fullName: 'Local Mock Member',
+              username: 'local-member',
+            },
           ];
         return send(response, 200, result);
       }

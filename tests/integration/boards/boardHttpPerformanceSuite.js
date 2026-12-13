@@ -1,3 +1,4 @@
+const client = require('../../../src/api/trelloClient');
 const { boundedProfile } = require('../../../src/utils/loadProfiles');
 const {
   writePerformanceReport,
@@ -22,6 +23,28 @@ function describeBoardHttpPerformance() {
       });
       afterAll(async () => {
         if (fixture) await fixture.teardown();
+      });
+
+      it('Should persist owned board preferences and nested fields through HTTP', async () => {
+        const path = fixture.endpoints[0].path;
+        const updated = await client.put(path, null, {
+          params: {
+            desc: 'Local HTTP update',
+            prefs_permissionLevel: 'public',
+          },
+        });
+        expect(updated.status).toBe(200);
+        const readback = await client.get(path, {
+          params: { lists: 'all', members: 'all' },
+        });
+        expect(readback.data).toMatchObject({
+          id: fixture.board.id,
+          desc: 'Local HTTP update',
+          closed: false,
+          prefs: { permissionLevel: 'public' },
+        });
+        expect(readback.data.lists).toHaveLength(1);
+        expect(typeof readback.data.members[0].username).toBe('string');
       });
 
       it.each(profiles)(
