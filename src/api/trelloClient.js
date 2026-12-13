@@ -13,7 +13,10 @@ let boardMutationsStopped = false;
 
 function isBoardMutation(config) {
   const method = (config.method || 'get').toLowerCase();
-  const path = config.url || '';
+  const url = config.url || '';
+  const path = /^https?:\/\//i.test(url)
+    ? new URL(url).pathname.replace(/^\/\d+(?=\/)/, '')
+    : url;
   return (
     ['post', 'put', 'patch'].includes(method) &&
     /^\/?boards(?:\/|[?#]|$)/i.test(path)

@@ -23,7 +23,11 @@ test('live 429 blocks board writes but permits cleanup and verification', async 
   const limited = client.get('/boards/b1', { validateStatus: () => true });
   await jest.advanceTimersByTimeAsync(10000);
   await limited;
-  const writes = [client.post('/boards')];
+  const writes = [
+    client.post('/boards'),
+    client.put('https://trello.test/1/boards/b1'),
+    client.patch('boards/b1'),
+  ];
   await Promise.all(
     writes.map((request) =>
       expect(request).rejects.toMatchObject({ code: 'BOARD_MUTATIONS_STOPPED' })
