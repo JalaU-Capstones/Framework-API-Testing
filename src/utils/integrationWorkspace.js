@@ -26,7 +26,8 @@ async function getConfiguredWorkspace() {
   const approvedAlias =
     workspaceId === 'sqe3grupo2' &&
     workspace?.name === 'sqe3grupo2' &&
-    Boolean(workspace?.id);
+    typeof workspace?.id === 'string' &&
+    workspace.id.length > 0;
   if (!workspace || (!approvedAlias && workspace.id !== workspaceId)) {
     throw new Error(
       `Trello did not return the configured workspace ${workspaceId}; verify TRELLO_WORKSPACE_ID`

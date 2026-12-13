@@ -29,3 +29,15 @@ test('resolves only the approved exact workspace alias', async () => {
     /configured workspace/
   );
 });
+
+test.each(['', null, 123])(
+  'rejects invalid canonical workspace ID %s',
+  async (id) => {
+    client.get.mockResolvedValueOnce({
+      data: { id, name: 'sqe3grupo2', displayName: 'Grupo 2' },
+    });
+    await expect(getConfiguredWorkspace()).rejects.toThrow(
+      /configured workspace/
+    );
+  }
+);
