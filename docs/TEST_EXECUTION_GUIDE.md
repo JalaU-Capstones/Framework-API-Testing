@@ -286,6 +286,10 @@ mode default precedence, with a 1,000 ms live default and no live zero-delay
 override. API categories and the combined 38-request/10-second budget are
 enforced for setup, tests, retries, and cleanup. Live execution remains
 workspace-isolated to `TRELLO_WORKSPACE_ID=sqe3grupo2` (`Grupo 2`).
+After a live `429`, requests are held for at least 10 seconds or the longer
+`Retry-After` / Trello interval header value. The shared cooldown applies to
+later calls, including owned-resource cleanup and workspace verification; the
+failed request is not retried automatically.
 
 ## Commit hook setup
 
