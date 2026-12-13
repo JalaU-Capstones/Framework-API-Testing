@@ -68,8 +68,9 @@ async function main() {
     return;
   }
 
+  const pnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
   const tests = spawnSync(
-    'pnpm',
+    pnpmCommand,
     [
       'exec',
       'jest',
@@ -85,6 +86,7 @@ async function main() {
       cwd: projectRoot,
       stdio: 'inherit',
       env: { ...process.env, TEST_RUN_LEDGER_FILE: ledgerFile },
+      shell: process.platform === 'win32',
     }
   );
   const testExitCode = tests.error || tests.status === null ? 1 : tests.status;
