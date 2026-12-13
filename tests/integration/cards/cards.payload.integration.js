@@ -1,7 +1,8 @@
 const trelloClient = require('../../../src/api/trelloClient');
 const cardService = require('../../../src/cards/cardService');
 const { responsePayloadBytes } = require('../../../src/utils/latencyMetrics');
-const { createTestCard, deleteTestCard } = require('../../../src/hooks');
+const { deleteTestCard } = require('../../../src/hooks');
+const { createPayloadCard } = require('./cardsPayloadFixture');
 const { createCardsScopeEnvironment } = require('./cardsScopeEnvironment');
 const { createCardsPayloadMockServer } = require('./cardsPayloadMockServer');
 const {
@@ -35,11 +36,7 @@ function describeCardsPayload() {
     });
 
     async function createWithDesc(label, length) {
-      const card = await createTestCard({
-        name: label,
-        listId: scope.env.listA,
-        description: 'd'.repeat(length),
-      });
+      const card = await createPayloadCard(scope.env.listA, label, length);
       createdIds.push(card.id);
       return card;
     }
