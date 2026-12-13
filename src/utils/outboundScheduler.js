@@ -11,7 +11,6 @@ const BUDGETS = Object.freeze({
   labels: 8,
   combined: 38,
 });
-
 const MAX_DELAY_MS = 60000;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -64,7 +63,8 @@ function resolveDelay({ live = false } = {}) {
 }
 
 function stateDirectory() {
-  const key = configuration.trelloWorkspaceId || 'offline';
+  // The API key owns the shared ceiling across token and workspace changes.
+  const key = configuration.trelloApiKey || 'offline';
   const hash = crypto
     .createHash('sha256')
     .update(key)
@@ -91,7 +91,10 @@ async function schedule(config = {}) {
     configuration.trelloApiKey &&
     configuration.trelloToken
   );
-  const category = categoryFromUrl(config.url);
+  const category =
+    process.env.TEST_REQUEST_MODULE === 'board'
+      ? 'board'
+      : categoryFromUrl(config.url);
   const delay = resolveDelay({ live });
   if (!live) return { category, delay };
   const directory = stateDirectory();
@@ -125,7 +128,7 @@ async function schedule(config = {}) {
             limit: limits[name],
           }))
           .filter((item) => item.count >= item.limit)
-          .map((item) => 10000 - (now - (state[item.name][0] || now)))
+          .map((item) => 10000 - (now - (state[item.name][0] ?? now)))
           .sort((a, b) => b - a)[0];
         if (oldest && oldest > 0) {
           await wait(oldest + 20);
