@@ -30,7 +30,36 @@ async function createBoardsPerformanceFixture() {
   process.env.TRELLO_API_KEY = '';
   process.env.TRELLO_TOKEN = '';
   process.env.TEST_STEP_DELAY_MS = '0';
-  return { savedEnv };
+
+  const trelloClient = require('../../../src/api/trelloClient');
+  const { testContext } = require('../../../src/context/testContext');
+  const { createTestBoard, createTestList } = require('../../../src/hooks');
+  const previousClient = {
+    baseURL: trelloClient.defaults.baseURL,
+    validateStatus: trelloClient.defaults.validateStatus,
+  };
+  const previousContext = testContext.snapshot();
+  const ownsContext = previousContext.runId === null;
+  const hasResources = Object.values(previousContext.resources).some(
+    (items) => items.length > 0
+  );
+  if (hasResources) {
+    restoreEnvironment(savedEnv);
+    throw new Error(
+      'Board HTTP performance fixture requires an empty resource context'
+    );
+  }
+
+  return {
+    savedEnv,
+    trelloClient,
+    testContext,
+    createTestBoard,
+    createTestList,
+    previousClient,
+    previousContext,
+    ownsContext,
+  };
 }
 module.exports = {
   createBoardsPerformanceFixture,
