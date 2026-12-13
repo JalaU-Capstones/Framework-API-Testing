@@ -64,7 +64,7 @@ trelloClient.interceptors.response.use(
     if (live && limited) await waitForThrottleBackoff(response.headers);
     return response;
   },
-  (error) => {
+  async (error) => {
     if (error.response) {
       error.__rateLimitHeaders = recordHeaders(error.response.headers);
       const body =
@@ -79,22 +79,8 @@ trelloClient.interceptors.response.use(
         configuration.trelloApiKey &&
         configuration.trelloToken
       );
-      if (live && limited) {
-        const retries = error.config?.__trelloRetryCount || 0;
-        if (retries < 3 && error.config) {
-          error.config.__trelloRetryCount = retries + 1;
-          const retryAfter = Number(
-            error.response.headers?.['retry-after'] ||
-              error.response.headers?.['Retry-After'] ||
-              0
-          );
-          const delay =
-            retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** retries;
-          return new Promise((resolve) =>
-            setTimeout(() => resolve(trelloClient.request(error.config)), delay)
-          );
-        }
-      }
+
+      if (live && limited) await waitForThrottleBackoff(error.response.headers);
     }
     throw error;
   }
