@@ -1,8 +1,11 @@
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const crypto = require('node:crypto');
-const configuration = require('../config/configuration');
+const { rateLimitBackoffMs } = require('./rateLimitCooldown');
+const {
+  isLiveConfiguration,
+  readState,
+  stateDirectory,
+} = require('./schedulerState');
 
 const BUDGETS = Object.freeze({
   checklist: 8,
@@ -11,8 +14,8 @@ const BUDGETS = Object.freeze({
   labels: 8,
   combined: 38,
 });
-
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, Math.min(ms, 2147483647)));
 
 function categoryFromUrl(url = '') {
   if (/\/checklists?|\bcheckItems?\b/i.test(url)) return 'checklist';
@@ -57,16 +60,6 @@ function resolveDelay({ live = false } = {}) {
   return 0;
 }
 
-function stateDirectory() {
-  const key = configuration.trelloWorkspaceId || 'offline';
-  const hash = crypto
-    .createHash('sha256')
-    .update(key)
-    .digest('hex')
-    .slice(0, 12);
-  return path.join(os.tmpdir(), `framework-api-scheduler-${hash}`);
-}
-
 function acquireLock(directory) {
   fs.mkdirSync(directory, { recursive: true });
   const lock = path.join(directory, 'lock');
@@ -80,11 +73,7 @@ function acquireLock(directory) {
 }
 
 async function schedule(config = {}) {
-  const live = Boolean(
-    configuration.trelloWorkspaceId &&
-    configuration.trelloApiKey &&
-    configuration.trelloToken
-  );
+  const live = isLiveConfiguration();
   const category = categoryFromUrl(config.url);
   const delay = resolveDelay({ live });
   if (!live) return { category, delay };
@@ -94,23 +83,13 @@ async function schedule(config = {}) {
 
   let scheduled = false;
   while (!scheduled) {
+    let pauseMs = 0;
     const release = acquireLock(directory);
     if (release) {
       try {
-        let state = {};
-        try {
-          state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-        } catch {
-          state = {};
-        }
         const now = Date.now();
-        const pruned = {};
-        for (const [name, timestamps] of Object.entries(state)) {
-          pruned[name] = timestamps.filter(
-            (timestamp) => now - timestamp < 10000
-          );
-        }
-        state = pruned;
+        const state = readState(stateFile, now);
+        pauseMs = Math.max(0, (state.cooldownUntil || 0) - now);
         const limits = { ...BUDGETS, [category]: BUDGETS[category] };
         const oldest = [category, 'combined']
           .map((name) => ({
@@ -121,23 +100,56 @@ async function schedule(config = {}) {
           .filter((item) => item.count >= item.limit)
           .map((item) => 10000 - (now - (state[item.name][0] || now)))
           .sort((a, b) => b - a)[0];
-        if (oldest && oldest > 0) {
-          await wait(oldest + 20);
-          continue;
+        if (pauseMs === 0 && oldest && oldest > 0) {
+          pauseMs = oldest + 20;
         }
-        await wait(delay);
-        for (const name of [category, 'combined']) {
-          state[name] = [...(state[name] || []), Date.now()];
+        if (pauseMs === 0) {
+          await wait(delay);
+          for (const name of [category, 'combined']) {
+            state[name] = [...(state[name] || []), Date.now()];
+          }
+          fs.writeFileSync(stateFile, JSON.stringify(state));
+          fs.writeFileSync(path.join(directory, 'last-headers.json'), '{}');
+          scheduled = true;
         }
-        fs.writeFileSync(stateFile, JSON.stringify(state));
-        fs.writeFileSync(path.join(directory, 'last-headers.json'), '{}');
-        scheduled = true;
-        return { category, delay };
       } finally {
         release();
       }
+      if (!scheduled && pauseMs > 0) await wait(pauseMs);
+      continue;
     }
     await wait(5);
+  }
+  return { category, delay };
+}
+
+async function recordRateLimitResponse(status, headers = {}) {
+  if (status !== 429 || !isLiveConfiguration()) return;
+
+  const directory = stateDirectory();
+  fs.mkdirSync(directory, { recursive: true });
+  const stateFile = path.join(directory, 'state.json');
+  const cooldownUntil = Date.now() + rateLimitBackoffMs(headers);
+
+  let recorded = false;
+  while (!recorded) {
+    const release = acquireLock(directory);
+    if (!release) {
+      await wait(5);
+      continue;
+    }
+    try {
+      const state = readState(stateFile);
+      state.cooldownUntil = Math.max(state.cooldownUntil || 0, cooldownUntil);
+      fs.writeFileSync(stateFile, JSON.stringify(state));
+      fs.writeFileSync(
+        path.join(directory, 'last-headers.json'),
+        JSON.stringify(recordHeaders(headers))
+      );
+      recorded = true;
+    } finally {
+      release();
+    }
   }
 }
 
@@ -152,6 +164,7 @@ function recordHeaders(headers = {}) {
 module.exports = {
   BUDGETS,
   categoryFromUrl,
+  recordRateLimitResponse,
   resolveDelay,
   schedule,
   recordHeaders,

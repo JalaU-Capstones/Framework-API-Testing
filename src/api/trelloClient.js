@@ -1,6 +1,10 @@
 const axios = require('axios');
 const configuration = require('../config/configuration');
-const { schedule, recordHeaders } = require('../utils/outboundScheduler');
+const {
+  schedule,
+  recordHeaders,
+  recordRateLimitResponse,
+} = require('../utils/outboundScheduler');
 
 // Singleton request manager: Node caches this module, so every consumer that
 // requires it receives the same Axios instance. This is the only file allowed
@@ -47,13 +51,18 @@ trelloClient.interceptors.request.use(async (config) => {
 });
 
 trelloClient.interceptors.response.use(
-  (response) => {
+  async (response) => {
     response.__rateLimitHeaders = recordHeaders(response.headers);
+    await recordRateLimitResponse(response.status, response.headers);
     return response;
   },
-  (error) => {
+  async (error) => {
     if (error.response) {
       error.__rateLimitHeaders = recordHeaders(error.response.headers);
+      await recordRateLimitResponse(
+        error.response.status,
+        error.response.headers
+      );
     }
     throw error;
   }
