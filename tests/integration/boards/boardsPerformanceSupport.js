@@ -57,6 +57,7 @@ async function createBoardsPerformanceFixture() {
 
   const mock = createBoardHttpServer();
   let board;
+  let closed = false;
   try {
     await new Promise((resolve, reject) => {
       mock.server.once('error', reject);
@@ -100,6 +101,48 @@ async function createBoardsPerformanceFixture() {
     throw startupError;
   }
 
+  async function teardown() {
+    if (closed) return;
+    closed = true;
+    let cleanupError;
+    try {
+      await cleanupOwnedBoards([board.id]);
+      if (mock.state.boards.size || mock.state.lists.size) {
+        throw new Error('Owned board cleanup left local mock resources behind');
+      }
+    } catch (error) {
+      cleanupError = error;
+    } finally {
+      if (mock.server.listening)
+        await new Promise((resolve) => mock.server.close(resolve));
+      if (ownsContext) testContext.reset();
+      trelloClient.defaults.baseURL = previousClient.baseURL;
+      trelloClient.defaults.validateStatus = previousClient.validateStatus;
+      restoreEnvironment(savedEnv);
+    }
+    const restoredContext = testContext.snapshot();
+    const resourcesClean = Object.values(restoredContext.resources).every(
+      (items) => items.length === 0
+    );
+    const contextRestored = ownsContext
+      ? !restoredContext.runId && resourcesClean
+      : restoredContext.runId === previousContext.runId &&
+        restoredContext.datasetId === previousContext.datasetId &&
+        resourcesClean;
+    const clientRestored =
+      trelloClient.defaults.baseURL === previousClient.baseURL &&
+      trelloClient.defaults.validateStatus === previousClient.validateStatus;
+    const environmentRestored = Object.entries(savedEnv).every(
+      ([key, value]) => process.env[key] === value
+    );
+    if (!contextRestored || !clientRestored || !environmentRestored) {
+      cleanupError ||= new Error(
+        'Board performance fixture state was not restored'
+      );
+    }
+    if (cleanupError) throw cleanupError;
+  }
+
   return {
     savedEnv,
     trelloClient,
@@ -109,6 +152,7 @@ async function createBoardsPerformanceFixture() {
     ownsContext,
     mock,
     board,
+    teardown,
   };
 }
 module.exports = {
