@@ -15,6 +15,7 @@ jest.setTimeout(30000);
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const MISSING_LABEL_ID = '000000000000000000000000';
 const LABEL_NAME_LIMIT = 128;
+const { mockMode, describe } = require('../integrationMode')();
 const {
   labelContext,
   runId: RUN_ID,
@@ -22,8 +23,10 @@ const {
   cleanup,
 } = createLabelsSuiteSetup('Labels API tests');
 
-beforeAll(setup);
-afterAll(cleanup);
+if (!mockMode) {
+  beforeAll(setup);
+  afterAll(cleanup);
+}
 
 describe('[type:integration][area:labels][importance:high][suite:regression][suite:crud] POST /labels', () => {
   it('Should create a label on the configured workspace board when valid fields are provided (LBL-01)', async () => {
@@ -239,5 +242,5 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
   });
 });
 
-require('../datasetSuite').describeDatasets(['labels']);
+if (!mockMode) require('../datasetSuite').describeDatasets(['labels']);
 require('./labelsPerformanceSupport').describeLabelsPerformance();
