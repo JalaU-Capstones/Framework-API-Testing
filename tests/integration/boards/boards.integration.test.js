@@ -24,6 +24,7 @@ jest.setTimeout(30000);
 
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const workspaceId = configuration.trelloWorkspaceId;
+const { mockMode, describe } = require('../integrationMode')();
 
 describe('[type:integration][area:boards][importance:high][suite:regression][suite:crud] POST /boards', () => {
   describe('[type:integration][area:boards][importance:high][suite:regression][suite:negative] BRD-07 - Create a board without name', () => {
@@ -243,4 +244,4 @@ describe('[type:integration][area:boards][importance:high][suite:regression][sui
     });
   });
 });
-require('../datasetSuite').describeDatasets(['boards']);
+if (!mockMode) require('../datasetSuite').describeDatasets(['boards']);
