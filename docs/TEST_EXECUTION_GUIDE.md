@@ -253,6 +253,7 @@ pnpm test:module:integration:performance -- --module cards
 pnpm test:module:integration:performance -- --module labels --live --delay-ms 1500
 make test-labels-performance
 make test-performance MODULE=cards PROFILE=spike
+make test-module-integration-performance MODULE=checklists
 make test-integration-performance
 ```
 
