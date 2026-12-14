@@ -113,7 +113,8 @@ function registerChecklistItemTests(scope) {
 
         expect(top.data.pos).toBeLessThan(middle.data.pos);
         expect(bottom.data.pos).toBeGreaterThan(middle.data.pos);
-        expect(data.map(({ name }) => name)).toEqual([
+        const byPos = [...data].sort((a, b) => a.pos - b.pos);
+        expect(byPos.map(({ name }) => name)).toEqual([
           'Top',
           'Middle',
           'Bottom',

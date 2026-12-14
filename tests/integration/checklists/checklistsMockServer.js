@@ -70,7 +70,6 @@ function createChecklistsMockServer() {
       idMember: null,
     };
     checklist.checkItems.push(item);
-    checklist.checkItems.sort((a, b) => a.pos - b.pos);
     return ok(item);
   }
 
