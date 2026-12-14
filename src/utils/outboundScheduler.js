@@ -14,6 +14,8 @@ const BUDGETS = Object.freeze({
   labels: 8,
   combined: 38,
 });
+const MAX_DELAY_MS = 60000;
+
 const wait = (ms) =>
   new Promise((resolve) => setTimeout(resolve, Math.min(ms, 2147483647)));
 
@@ -25,19 +27,23 @@ function categoryFromUrl(url = '') {
   return 'combined';
 }
 
-function cliDelay() {
-  const index = process.argv.findIndex((argument) => argument === '--delay-ms');
-  if (index >= 0) {
-    const value = process.argv[index + 1];
-    if (!/^\d+$/.test(value || ''))
-      throw new TypeError('--delay-ms must be a non-negative integer');
+function parseDelay(value, name) {
+  if (!/^\d+$/.test(String(value)) || Number(value) > MAX_DELAY_MS) {
+    throw new TypeError(`${name} must be an integer between 0 and 60000`);
   }
-  const inline = process.argv.find((argument) =>
-    /^--delay-ms=\d+$/.test(argument)
-  );
-  if (inline) return Number(inline.split('=')[1]);
-  if (index >= 0) return Number(process.argv[index + 1]);
-  return undefined;
+  return Number(value);
+}
+
+function cliDelay() {
+  const argument = process.argv.find((item) => item.startsWith('--delay-ms'));
+  if (argument === undefined) return undefined;
+  if (argument === '--delay-ms')
+    return parseDelay(
+      process.argv[process.argv.indexOf(argument) + 1],
+      '--delay-ms'
+    );
+  if (!argument.startsWith('--delay-ms=')) return parseDelay('', '--delay-ms');
+  return parseDelay(argument.slice('--delay-ms='.length), '--delay-ms');
 }
 
 function resolveDelay({ live = false } = {}) {
@@ -48,10 +54,10 @@ function resolveDelay({ live = false } = {}) {
     return cli;
   }
   if (process.env.TEST_STEP_DELAY_MS !== undefined) {
-    if (!/^\d+$/.test(process.env.TEST_STEP_DELAY_MS)) {
-      throw new TypeError('TEST_STEP_DELAY_MS must be a non-negative integer');
-    }
-    const env = Number(process.env.TEST_STEP_DELAY_MS);
+    const env = parseDelay(
+      process.env.TEST_STEP_DELAY_MS,
+      'TEST_STEP_DELAY_MS'
+    );
     if (live && env === 0)
       throw new TypeError('Live Trello requests reject 0 ms delay');
     return env;
@@ -74,7 +80,12 @@ function acquireLock(directory) {
 
 async function schedule(config = {}) {
   const live = isLiveConfiguration();
-  const category = categoryFromUrl(config.url);
+  const category =
+    process.env.TEST_REQUEST_MODULE === 'board'
+      ? 'board'
+      : categoryFromUrl(config.url);
+  const budgetNames =
+    category === 'combined' ? Object.keys(BUDGETS) : [category, 'combined'];
   const delay = resolveDelay({ live });
   if (!live) return { category, delay };
   const directory = stateDirectory();
@@ -91,21 +102,21 @@ async function schedule(config = {}) {
         const state = readState(stateFile, now);
         pauseMs = Math.max(0, (state.cooldownUntil || 0) - now);
         const limits = { ...BUDGETS, [category]: BUDGETS[category] };
-        const oldest = [category, 'combined']
+        const oldest = budgetNames
           .map((name) => ({
             name,
             count: (state[name] || []).length,
             limit: limits[name],
           }))
           .filter((item) => item.count >= item.limit)
-          .map((item) => 10000 - (now - (state[item.name][0] || now)))
+          .map((item) => 10000 - (now - (state[item.name][0] ?? now)))
           .sort((a, b) => b - a)[0];
         if (pauseMs === 0 && oldest && oldest > 0) {
           pauseMs = oldest + 20;
         }
         if (pauseMs === 0) {
           await wait(delay);
-          for (const name of [category, 'combined']) {
+          for (const name of budgetNames) {
             state[name] = [...(state[name] || []), Date.now()];
           }
           fs.writeFileSync(stateFile, JSON.stringify(state));

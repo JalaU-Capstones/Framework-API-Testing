@@ -89,7 +89,7 @@ describe('[type:unit][area:api][importance:high][suite:regression] Retry limits'
     }
   );
 
-  it('Should not retry a rate-limited request', async () => {
+  it('Should not retry when the HTTP status is 429', async () => {
     const error = withStatus(429);
     const operation = jest.fn().mockRejectedValue(error);
 

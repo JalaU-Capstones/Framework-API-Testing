@@ -46,10 +46,11 @@ function installAdapter(outcomes) {
 }
 
 beforeAll(() => {
-  configuration.trelloWorkspaceId = `rate-limit-test-${process.pid}-${Date.now()}`;
+  configuration.trelloWorkspaceId = 'rate-limit-workspace';
+  configuration.trelloApiKey = `rate-limit-test-${process.pid}-${Date.now()}`;
   const hash = crypto
     .createHash('sha256')
-    .update(configuration.trelloWorkspaceId)
+    .update(configuration.trelloApiKey)
     .digest('hex')
     .slice(0, 12);
   stateDirectory = path.join(os.tmpdir(), `framework-api-scheduler-${hash}`);
@@ -104,14 +105,18 @@ describe('[type:unit][area:pacing][importance:critical][suite:regression] Rate-l
     });
 
     await jest.advanceTimersByTimeAsync(1);
+    const recordedAt = Date.now();
+    const state = JSON.parse(
+      fs.readFileSync(path.join(stateDirectory, 'state.json'), 'utf8')
+    );
+    expect(state.cooldownUntil).toBe(recordedAt + RATE_LIMIT_BACKOFF_FLOOR_MS);
+    await jest.advanceTimersByTimeAsync(RATE_LIMIT_BACKOFF_FLOOR_MS);
     await expect(limitedWrite).resolves.toMatchObject({ status: 429 });
     expect(calls).toHaveLength(1);
 
     const cleanup = trelloClient.delete('/cards/owned-card');
     await Promise.resolve();
-    await jest.advanceTimersByTimeAsync(RATE_LIMIT_BACKOFF_FLOOR_MS - 1);
-    expect(calls).toHaveLength(1);
-    await jest.advanceTimersByTimeAsync(2);
+    await jest.advanceTimersByTimeAsync(1);
 
     await expect(cleanup).resolves.toMatchObject({ status: 200 });
     expect(calls).toHaveLength(2);
@@ -127,11 +132,13 @@ describe('[type:unit][area:pacing][importance:critical][suite:regression] Rate-l
     });
 
     await jest.advanceTimersByTimeAsync(1);
+    const recordedAt = Date.now();
+    await jest.advanceTimersByTimeAsync(RATE_LIMIT_BACKOFF_FLOOR_MS);
     await outcome;
     expect(calls).toHaveLength(1);
     const state = JSON.parse(
       fs.readFileSync(path.join(stateDirectory, 'state.json'), 'utf8')
     );
-    expect(state.cooldownUntil).toBe(Date.now() + RATE_LIMIT_BACKOFF_FLOOR_MS);
+    expect(state.cooldownUntil).toBe(recordedAt + RATE_LIMIT_BACKOFF_FLOOR_MS);
   });
 });

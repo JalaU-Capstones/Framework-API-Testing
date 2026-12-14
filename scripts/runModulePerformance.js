@@ -45,6 +45,20 @@ function runModulePerformance(argumentsList = process.argv.slice(2)) {
     PERFORMANCE_PROFILE: options.profile,
   };
   if (options.delay !== undefined) env.TEST_STEP_DELAY_MS = options.delay;
+  if (options.moduleName === 'boards') {
+    env.PERFORMANCE_API_MODE = 'mock';
+    env.MOCK_URL = 'http://127.0.0.1:1';
+    const result = spawnSync(
+      process.execPath,
+      [
+        path.join(__dirname, 'runIntegration.js'),
+        '--testNamePattern',
+        '(?=.*\\[area:boards\\])(?=.*\\[suite:performance\\])',
+      ],
+      { cwd: path.resolve(__dirname, '..'), env, stdio: 'inherit' }
+    );
+    return result.error ? 1 : (result.status ?? 1);
+  }
   const args =
     options.moduleName === 'labels'
       ? [

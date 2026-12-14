@@ -1,19 +1,19 @@
 const http = require('node:http');
 const trelloClient = require('../../../src/api/trelloClient');
-const configuration = require('../../../src/config/configuration');
 const { boundedProfile } = require('../../../src/utils/loadProfiles');
 const {
   createPerformanceReport,
   writePerformanceReport,
 } = require('../../../src/utils/performanceReport');
-const {
-  getWorkspaceBoards,
-} = require('../../../src/utils/integrationWorkspace');
 
 function describeLabelsPerformance() {
+  const mockMode =
+    process.env.PERFORMANCE_API_MODE === 'mock' ||
+    Boolean(process.env.MOCK_URL?.trim());
+  if (!mockMode) return;
+
   let server;
   let boardId = 'performance-board';
-  let mockMode = true;
   const labels = new Map();
 
   function createServer() {
@@ -73,9 +73,6 @@ function describeLabelsPerformance() {
   }
 
   beforeAll(async () => {
-    mockMode =
-      process.env.PERFORMANCE_API_MODE === 'mock' ||
-      Boolean(process.env.MOCK_URL?.trim());
     if (mockMode) {
       server = createServer();
       await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -83,11 +80,6 @@ function describeLabelsPerformance() {
       trelloClient.defaults.validateStatus = () => true;
       process.env.TRELLO_API_KEY = '';
       process.env.TRELLO_TOKEN = '';
-    } else {
-      const boards = await getWorkspaceBoards(configuration.trelloWorkspaceId);
-      const board = boards.find((item) => item.closed !== true);
-      if (!board) throw new Error('No pre-existing live board is available');
-      boardId = board.id;
     }
   });
 

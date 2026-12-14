@@ -5,6 +5,7 @@ const {
   cleanupOwnedBoards,
   createTestBoard,
   createTestCard,
+  createTestList,
 } = require('../../../src/hooks');
 const { testContext } = require('../../../src/context/testContext');
 const { IDS, createCardsScopeMockServer } = require('./cardsScopeMockServer');
@@ -32,10 +33,8 @@ function createCardsScopeEnvironment({
   let env;
 
   async function createList(name, boardId) {
-    const { data } = await trelloClient.post('/lists', null, {
-      params: { name, idBoard: boardId },
-    });
-    return data.id;
+    const list = await createTestList({ name, boardId });
+    return list.id;
   }
 
   async function createOwnedBoard(suffix) {

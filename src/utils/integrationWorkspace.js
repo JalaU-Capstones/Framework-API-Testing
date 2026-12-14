@@ -23,7 +23,12 @@ async function getConfiguredWorkspace() {
     );
   }
 
-  if (!workspace || workspace.id !== workspaceId) {
+  const approvedAlias =
+    workspaceId === 'sqe3grupo2' &&
+    workspace?.name === 'sqe3grupo2' &&
+    typeof workspace?.id === 'string' &&
+    workspace.id.length > 0;
+  if (!workspace || (!approvedAlias && workspace.id !== workspaceId)) {
     throw new Error(
       `Trello did not return the configured workspace ${workspaceId}; verify TRELLO_WORKSPACE_ID`
     );
@@ -37,7 +42,10 @@ async function getConfiguredWorkspace() {
     );
   }
   const workspaceLabel = String(workspace.displayName || workspace.name).trim();
-  if (!['Grupo 2', 'sqe3grupo2'].includes(workspaceLabel)) {
+  if (
+    workspace.name !== 'sqe3grupo2' ||
+    !['Grupo 2', 'sqe3grupo2'].includes(workspaceLabel)
+  ) {
     throw new Error(
       'Configured workspace is not the approved Grupo 2 Lab 7 workspace'
     );

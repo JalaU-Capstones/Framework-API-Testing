@@ -1,3 +1,4 @@
+const { getTestArguments } = require('./boardIntegrationOptions');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,30 +19,11 @@ function writeError(message) {
   process.stderr.write(`${message}\n`);
 }
 
-function getTestArguments(argumentsList) {
-  if (argumentsList.length === 0) return [];
-  if (argumentsList.length === 2 && argumentsList[0] === '--testNamePattern') {
-    return argumentsList;
-  }
-  if (/^--testNamePattern=.+$/.test(argumentsList[0])) {
-    return argumentsList;
-  }
-  if (
-    argumentsList.length === 4 &&
-    argumentsList[0] === '--testNamePattern' &&
-    argumentsList[2] === '--delay-ms'
-  ) {
-    if (!/^\d+$/.test(argumentsList[3])) return null;
-    return argumentsList;
-  }
-  return null;
-}
-
 async function main() {
   const testArguments = getTestArguments(process.argv.slice(2));
   if (!testArguments) {
     writeError(
-      'The safe integration runner accepts only the --testNamePattern filter.'
+      'Usage: runIntegration.js [--testNamePattern <pattern>] [--delay-ms <0..60000>]; live requests reject zero delay.'
     );
     process.exitCode = 2;
     return;
@@ -49,6 +31,10 @@ async function main() {
   const delayIndex = testArguments.indexOf('--delay-ms');
   if (delayIndex >= 0) {
     process.env.TEST_STEP_DELAY_MS = testArguments[delayIndex + 1];
+  }
+
+  if (testArguments.join(' ').includes('area:boards')) {
+    process.env.TEST_REQUEST_MODULE = 'board';
   }
 
   // Read-only baseline: it is only compared afterwards, never used to delete.
@@ -64,7 +50,8 @@ async function main() {
   try {
     const preflight = require('../tests/integration/requireTrelloCredentials');
     if (!preflight.mockMode) {
-      await getConfiguredWorkspace();
+      const workspace = await getConfiguredWorkspace();
+      process.env.TRELLO_WORKSPACE_ID = workspace.id;
       snapshot = await captureWorkspaceSnapshot();
     }
     startLedger(ledgerFile);
@@ -82,7 +69,6 @@ async function main() {
   }
 
   const pnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
-
   const tests = spawnSync(
     pnpmCommand,
     [
@@ -103,7 +89,6 @@ async function main() {
       shell: process.platform === 'win32',
     }
   );
-
   const testExitCode = tests.error || tests.status === null ? 1 : tests.status;
 
   if (tests.error) {

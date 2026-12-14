@@ -5,7 +5,8 @@ const crypto = require('node:crypto');
 const configuration = require('../config/configuration');
 
 function stateDirectory() {
-  const key = configuration.trelloWorkspaceId || 'offline';
+  // The API key owns the shared ceiling across token and workspace changes.
+  const key = configuration.trelloApiKey || 'offline';
   const hash = crypto
     .createHash('sha256')
     .update(key)

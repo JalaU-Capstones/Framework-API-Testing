@@ -2,15 +2,14 @@ const cardService = require('../../../src/cards/cardService');
 const { createCardsScopeEnvironment } = require('./cardsScopeEnvironment');
 const { deleteTestCard } = require('../../../src/hooks');
 const {
-  ID,
   LATENCY_CEILING_MS,
   MALFORMED_ID,
   MISSING_CARD_ID,
-  extractErrorMessage,
   timed,
 } = require('./cardsTestSupport');
 
-const ATTACHMENT_URL = 'https://example.com/cards-scope-attachment.txt';
+const { registerCardAttachmentCases } = require('./cardsAttachmentCases');
+const { deletedFixture } = require('../deletedFixture');
 const expectFast = (elapsedMs) => {
   expect(elapsedMs).toBeLessThanOrEqual(LATENCY_CEILING_MS);
 };
@@ -33,84 +32,7 @@ function describeCardsScope() {
       card = undefined;
     });
 
-    describe('[suite:crud] Attachments', () => {
-      it('CARD-14 - adds a URL attachment and lists it', async () => {
-        const { response, elapsedMs } = await timed(
-          'POST /cards/{id}/attachments',
-          () =>
-            cardService.addCardAttachment(card.id, {
-              url: ATTACHMENT_URL,
-              name: 'scope-attachment',
-            })
-        );
-
-        expect(response.status).toBe(200);
-        expect(response.data).toEqual(
-          expect.objectContaining({
-            id: expect.stringMatching(ID),
-            url: ATTACHMENT_URL,
-            name: 'scope-attachment',
-          })
-        );
-        expectFast(elapsedMs);
-
-        const listed = await cardService.getCardAttachments(card.id);
-        expect(listed.status).toBe(200);
-        expect(listed.data.map((item) => item.id)).toContain(response.data.id);
-      });
-
-      it('CARD-15 - deletes an attachment and removes it from the card', async () => {
-        const added = await cardService.addCardAttachment(card.id, {
-          url: ATTACHMENT_URL,
-        });
-        const { response, elapsedMs } = await timed(
-          'DELETE /cards/{id}/attachments/{id}',
-          () => cardService.deleteCardAttachment(card.id, added.data.id)
-        );
-
-        expect(response.status).toBe(200);
-        expectFast(elapsedMs);
-
-        const listed = await cardService.getCardAttachments(card.id);
-        expect(listed.data.map((item) => item.id)).not.toContain(added.data.id);
-      });
-    });
-
-    describe('[suite:negative] Attachments', () => {
-      it('CARD-16 - rejects an attachment without url', async () => {
-        const response = await cardService.addCardAttachment(card.id, {
-          name: 'no-url',
-        });
-
-        expect(response.status).toBe(400);
-        expect(extractErrorMessage(response.data)).toMatch(/url|invalid/i);
-      });
-
-      it('CARD-17 - returns 404 when attaching to a missing card', async () => {
-        const response = await cardService.addCardAttachment(MISSING_CARD_ID, {
-          url: ATTACHMENT_URL,
-        });
-
-        expect(response.status).toBe(404);
-      });
-
-      it('CARD-18 - rejects a malformed card ID when attaching', async () => {
-        const response = await cardService.addCardAttachment(MALFORMED_ID, {
-          url: ATTACHMENT_URL,
-        });
-
-        expect(response.status).toBe(400);
-      });
-
-      it('CARD-19 - reports an unknown attachment ID on delete', async () => {
-        const response = await cardService.deleteCardAttachment(
-          card.id,
-          MISSING_CARD_ID
-        );
-
-        expect([400, 404]).toContain(response.status);
-      });
-    });
+    registerCardAttachmentCases(scope, () => card);
 
     describe('[suite:crud] Members', () => {
       it('CARD-20 - adds the token owner as a card member', async () => {
@@ -161,8 +83,11 @@ function describeCardsScope() {
       });
 
       it('CARD-24 - returns 404 when adding a member to a missing card', async () => {
+        const id = await deletedFixture('cards', () =>
+          scope.makeCard('Deleted member target')
+        );
         const response = await cardService.addCardMember(
-          MISSING_CARD_ID,
+          id,
           scope.env.memberId
         );
 

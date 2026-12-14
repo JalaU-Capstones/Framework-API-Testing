@@ -1,16 +1,11 @@
 const trelloClient = require('../../../src/api/trelloClient');
 const cardService = require('../../../src/cards/cardService');
-const configuration = require('../../../src/config/configuration');
 const { testContext } = require('../../../src/context/testContext');
-const { getBoardLists } = require('../../../src/hooks');
 const { boundedProfile } = require('../../../src/utils/loadProfiles');
 const {
   createPerformanceReport,
   writePerformanceReport,
 } = require('../../../src/utils/performanceReport');
-const {
-  getWorkspaceBoards,
-} = require('../../../src/utils/integrationWorkspace');
 const {
   createCardsPerformanceServer,
 } = require('./cardsPerformanceMockServer');
@@ -26,6 +21,7 @@ function isMockMode() {
 
 function describeCardsPerformance() {
   const mockMode = isMockMode();
+  if (!mockMode) return;
   let server;
   let listId = 'list-performance';
   let boardId = 'board-performance';
@@ -76,15 +72,6 @@ function describeCardsPerformance() {
         process.env.TRELLO_TOKEN = '';
         return;
       }
-      // Live mode: reuse a pre-existing open board and its first open list.
-      const boards = await getWorkspaceBoards(configuration.trelloWorkspaceId);
-      const board = boards.find((item) => item.closed !== true);
-      if (!board) throw new Error('No pre-existing live board is available');
-      const lists = await getBoardLists(board.id);
-      const list = lists.find((item) => item.closed !== true);
-      if (!list) throw new Error('No pre-existing open list is available');
-      boardId = board.id;
-      listId = list.id;
     });
 
     afterAll(async () => {

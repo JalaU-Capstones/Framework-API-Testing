@@ -1,3 +1,5 @@
+jest.mock('../../src/hooks/hookUtils', () => ({ trackCreated: jest.fn() }));
+const { trackCreated } = require('../../src/hooks/hookUtils');
 const {
   createLabelTestContext,
 } = require('../integration/labels/labelTestContext');
@@ -28,6 +30,12 @@ describe('[type:unit][area:context][importance:high][suite:regression] Labels in
       boardId: 'board-1',
       color: 'blue',
     });
+    expect(trackCreated).toHaveBeenCalledWith(
+      'labels',
+      { id: 'unexpected-label' },
+      undefined,
+      'board-1'
+    );
     expect(hooks.cleanupLabels).toHaveBeenCalledWith(['unexpected-label']);
     expect(hooks.cleanupOwnedBoards).toHaveBeenCalledWith(['board-1']);
   });

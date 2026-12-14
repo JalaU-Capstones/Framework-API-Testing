@@ -1,4 +1,6 @@
 const trelloClient = require('../../../src/api/trelloClient');
+const { createTestCard } = require('../../../src/hooks');
+const { deletedFixture } = require('../deletedFixture');
 
 const {
   ACCEPT_ANY_STATUS,
@@ -10,7 +12,7 @@ const {
 
 const { CARD_FIXTURES } = require('./fixtures/cards.fixtures');
 
-function registerNegativeTests() {
+function registerNegativeTests(getFixture) {
   describe('[type:integration][area:cards][importance:high][suite:negative] Cards API negative tests', () => {
     test('CARD-10 - POST /cards rejects a request without idList', async () => {
       const response = await trelloClient.post('/cards', null, {
@@ -60,8 +62,14 @@ function registerNegativeTests() {
     });
 
     test('CARD-13 - PUT /cards/{id} returns 404 for a missing card', async () => {
+      const id = await deletedFixture('cards', () =>
+        createTestCard({
+          name: 'Deleted update fixture',
+          listId: getFixture().list.id,
+        })
+      );
       const response = await trelloClient.put(
-        `/cards/${MISSING_CARD_ID}`,
+        `/cards/${id}`,
         CARD_FIXTURES.updated,
         ACCEPT_ANY_STATUS
       );
