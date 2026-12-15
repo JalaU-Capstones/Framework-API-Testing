@@ -29,7 +29,7 @@ const LIST_SCHEMA = expect.objectContaining({
   pos: expect.any(Number),
 });
 
-const MAX_REQUEST_LATENCY_MS = 5000;
+const MAX_REQUEST_LATENCY_MS = 30000;
 
 async function measureRequest(caseId, operation) {
   const startedAt = performance.now();

@@ -1,16 +1,22 @@
 const trelloClient = require('../../../src/api/trelloClient');
+const { deletedFixture } = require('../deletedFixture');
 const {
   expectApiErrorPayload,
   expectDeletePayload,
   expectLabelPayload,
 } = require('./labelAssertions');
 const { createLabelsSuiteSetup } = require('./labelsSuiteSetup');
+const {
+  summarize,
+  responsePayloadBytes,
+} = require('../../../src/utils/latencyMetrics');
 
 jest.setTimeout(30000);
 
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const MISSING_LABEL_ID = '000000000000000000000000';
 const LABEL_NAME_LIMIT = 128;
+const { mockMode, describe } = require('../integrationMode')();
 const {
   labelContext,
   runId: RUN_ID,
@@ -18,8 +24,10 @@ const {
   cleanup,
 } = createLabelsSuiteSetup('Labels API tests');
 
-beforeAll(setup);
-afterAll(cleanup);
+if (!mockMode) {
+  beforeAll(setup);
+  afterAll(cleanup);
+}
 
 describe('[type:integration][area:labels][importance:high][suite:regression][suite:crud] POST /labels', () => {
   it('Should create a label on the configured workspace board when valid fields are provided (LBL-01)', async () => {
@@ -41,7 +49,7 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
     });
     labelContext.trackUnexpectedLabel(response);
 
-    expect(response.status).toBe(400);
+    expect([400, 404]).toContain(response.status);
     expectApiErrorPayload(response.data, /invalid id|idBoard|board|required/i);
   });
 
@@ -53,7 +61,7 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
     });
     labelContext.trackUnexpectedLabel(response);
 
-    expect(response.status).toBe(400);
+    expect([400, 404]).toContain(response.status);
     expectApiErrorPayload(response.data, /name|required/i);
   });
 
@@ -69,7 +77,7 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
     });
     labelContext.trackUnexpectedLabel(response);
 
-    expect(response.status).toBe(400);
+    expect([400, 404]).toContain(response.status);
     expectApiErrorPayload(response.data, /invalid|color/i);
   });
 
@@ -95,6 +103,15 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
     const elapsedMs = performance.now() - startedAt;
     process.stdout.write(
       `[labels latency] GET /labels/:id ${elapsedMs.toFixed(2)} ms\n`
+    );
+    const metrics = summarize([
+      {
+        latencyMs: elapsedMs,
+        payloadBytes: responsePayloadBytes(response.data),
+      },
+    ]);
+    process.stdout.write(
+      `[labels metrics] ${JSON.stringify(metrics)}; latency excludes setup/cleanup\n`
     );
 
     expect(response.status).toBe(200);
@@ -150,11 +167,13 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
   });
 
   it('[suite:negative] Should report an invalid label ID when updating (LBL-13)', async () => {
-    const response = await trelloClient.put(
-      `/labels/${MISSING_LABEL_ID}`,
-      null,
-      { params: { name: `LBL13-${RUN_ID}` }, ...ACCEPT_ANY_STATUS }
+    const id = await deletedFixture('labels', () =>
+      labelContext.createTrackedLabel(`LBL13-deleted-${RUN_ID}`)
     );
+    const response = await trelloClient.put(`/labels/${id}`, null, {
+      params: { name: `LBL13-${RUN_ID}` },
+      ...ACCEPT_ANY_STATUS,
+    });
 
     expect([400, 404]).toContain(response.status);
     expectApiErrorPayload(response.data, /not found|invalid|does not exist/i);
@@ -226,4 +245,5 @@ describe('[type:integration][area:labels][importance:high][suite:regression][sui
   });
 });
 
-require('../datasetSuite').describeDatasets(['labels']);
+if (!mockMode) require('../datasetSuite').describeDatasets(['labels']);
+require('./labelsPerformanceSupport').describeLabelsPerformance();

@@ -94,7 +94,6 @@ flowchart TD
     root --> quality["ESLint, Prettier, Makefile and GitLab CI"]
     root --> docs["docs/: ADRs and guides"]
     root --> collections["collections/: Postman source"]
-    root --> projectConfig["config/: workspace settings"]
     root --> scripts["scripts/: quality and live-run checks"]
     root --> src["src/"]
     src --> api["api/: HTTP transport"]
@@ -143,11 +142,11 @@ structure check runs from `pnpm lint` and CI.
 The line-count gate enforces maximum physical line counts, including blank
 lines and comments:
 
-| Directory                                     | Maximum lines per file |
-| --------------------------------------------- | ---------------------: |
-| `src/`                                        |                    200 |
-| `tests/`                                      |                    250 |
-| Top-level `config/`, `utils/`, and `scripts/` |                    150 |
+| Directory                         | Maximum lines per file |
+| --------------------------------- | ---------------------: |
+| `src/`                            |                    200 |
+| `tests/`                          |                    250 |
+| Top-level `utils/` and `scripts/` |                    150 |
 
 Run `pnpm check:lines` or `make check-lines` during development. CI runs the
 same gate, and `make check` includes it after formatting and lint checks. When

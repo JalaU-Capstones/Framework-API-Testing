@@ -27,11 +27,11 @@ commit messages in this repository.
 
 Keep files within these enforced physical line limits:
 
-| Path                                          | Maximum lines |
-| --------------------------------------------- | ------------: |
-| `src/`                                        |           200 |
-| `tests/`                                      |           250 |
-| Top-level `config/`, `utils/`, and `scripts/` |           150 |
+| Path                              | Maximum lines |
+| --------------------------------- | ------------: |
+| `src/`                            |           200 |
+| `tests/`                          |           250 |
+| Top-level `utils/` and `scripts/` |           150 |
 
 Blank lines and comments count toward the limit. Run `pnpm check:lines` or
 `make check-lines` locally; GitLab CI runs the same check. Do not bypass the

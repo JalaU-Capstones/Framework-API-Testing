@@ -211,6 +211,138 @@ make check
 and offline unit coverage. Live integration tests remain opt-in in local runs
 and standard CI pipelines.
 
+## Live integration jobs in GitLab CI
+
+Live suites never run in merge request pipelines. Pipelines on `main` and
+`laboratory#` branches add a manual `integration` stage that calls the same
+safe runner as `make test-integration`, so preflight, owned cleanup and final
+workspace verification still apply.
+
+| Job                      | Filter after `--type integration`                          |
+| ------------------------ | ---------------------------------------------------------- |
+| `integration:boards`     | `--area boards`                                            |
+| `integration:cards`      | `--area cards`                                             |
+| `integration:checklists` | `--area checklists`                                        |
+| `integration:labels`     | `--area labels`                                            |
+| `integration:custom`     | `FILTER` (default `--area cards --exclude-suite negative`) |
+
+- To run a module, select play next to its job.
+- To run any filter, select the name of `integration:custom`, add the
+  variable `FILTER` (for example `--area labels --suite e2e`) and select
+  **Run job**.
+- `resource_group: trello-live` runs one live job at a time to respect the
+  shared rate-limit budget. A queued job shows "waiting for resource".
+- Jobs need the protected, masked CI/CD variables `TRELLO_API_KEY`,
+  `TRELLO_TOKEN` and `TRELLO_WORKSPACE_ID`, and the branch must be protected.
+- Each job builds its own Allure report, even when tests fail. Open it from
+  **Job artifacts > Browse > public > index.html**. GitLab Pages keeps the
+  offline report.
+- Do not run a live job while another live run (local, CI or Postman) uses
+  the same workspace: the final verification fails when boards outside the
+  run are created or deleted.
+
+Pipeline schedules (**Build > Pipeline schedules**) work in two ways:
+
+- Without `SCHEDULE_FILTER`, the schedule runs the standard offline pipeline,
+  including the Pages report.
+- With `SCHEDULE_FILTER`, it runs only `scheduled_filtered_tests`, for example
+  `--suite smoke` (offline) or `--type integration --area labels` (live).
+
+## Delay and filtered runs
+
+Set `TEST_STEP_DELAY_MS` in `.env` for live or mock pacing. The precedence is
+`--delay-ms` > `TEST_STEP_DELAY_MS` > the mode default (`1000 ms` live,
+`0 ms` offline/mock). Live runs reject missing, negative, zero, or
+non-integer delay values.
+
+```sh
+pnpm test:integration:filter -- --area labels --delay-ms 1500
+pnpm test:integration:filter -- --area cards --suite crud --delay-ms=1000
+pnpm test:filter -- --area labels --suite performance --delay-ms 100
+make test-integration-filter FILTER="--area labels --delay-ms 1500"
+make test-filter FILTER="--area labels --suite performance"
+```
+
+## Allure reports and per-test logs
+
+Run offline Allure tests, build the report, and open it locally:
+
+```sh
+pnpm test:allure
+pnpm report:build
+pnpm report:open
+make report
+make report-open
+make report-clean
+```
+
+Allure results include sanitized per-test execution-log attachments. The
+sanitizer removes credentials and sensitive request values; report logs never
+contain API keys, tokens, or raw resource IDs.
+
+## Labels performance profiles
+
+```sh
+pnpm test:labels:performance
+pnpm test:performance -- --module labels --profile spike
+pnpm test:integration:performance
+pnpm test:module:integration:performance -- --module cards
+pnpm test:module:integration:performance -- --module labels --live --delay-ms 1500
+make test-labels-performance
+make test-performance MODULE=cards PROFILE=spike
+make test-module-integration-performance MODULE=checklists
+make test-integration-performance
+```
+
+Use generic commands for every module. `test:labels:performance`,
+`test-labels-performance`, and `make test-labels-performance` remain
+backwards-compatible aliases for `labels`; new automation should use
+`test:performance -- --module <name>` or
+`test:module:integration:performance -- --module <name>`.
+
+The offline `ramp-up`, `spike`, and `stress` profiles are deterministic and
+bounded to the live 38-request/10-second combined ceiling. Reports include
+minimum, average, p95, p99, nearest-rank percentile method, sample count,
+response payload bytes, requested versus achieved throughput, status counts,
+rate-limit headers, and `429` retry counts. Results are written to
+`reports/labels-performance-ramp-up.json`,
+`reports/labels-performance-spike.json`, and
+`reports/labels-performance-stress.json` when performance capture is enabled.
+
+## Laboratory 7 performance and pacing spikes
+
+The Lab 7 performance profiles, safe Trello rate budgets, proposed soft-stop
+behavior, and proposed environment/CLI pacing interface are documented in:
+
+- [Trello REST API rate limits (2026)](SPIKE_TRELLO_RATE_LIMITS_2026.md)
+- [Jest performance profiles and soft stop](SPIKE_JEST_PERFORMANCE_AND_SOFT_STOP.md)
+- [Global pacing via environment and CLI](SPIKE_GLOBAL_PACING_SYSTEM.md)
+
+These documents describe the implemented Lab 7 bounded profiles and shared
+outbound scheduler. Live runs use `--delay-ms` > `TEST_STEP_DELAY_MS` >
+mode default precedence, with a 1,000 ms live default and no live zero-delay
+override. API categories and the combined 38-request/10-second budget are
+enforced for setup, tests, retries, and cleanup. Live execution remains
+workspace-isolated to `TRELLO_WORKSPACE_ID=sqe3grupo2` (`Grupo 2`).
+After a live `429`, requests are held for at least 10 seconds or the longer
+`Retry-After` / Trello interval header value. The shared cooldown applies to
+later calls, including owned-resource cleanup and workspace verification; the
+failed request is not retried automatically.
+
+## Commit hook setup
+
+Install Husky and hooks after dependencies are installed:
+
+```sh
+pnpm exec husky install
+# commit-msg and pre-commit hooks are repository-managed under .husky/
+pnpm exec husky
+```
+
+The `commit-msg` hook rejects every line matching `^Co-authored-by:` in a
+case-insensitive manner. The pre-commit hook runs the repository lint-staged
+checks.
+
 ## Unit and integration coverage
 
 Run both test types before generating a combined coverage report:

@@ -105,6 +105,18 @@ non-secret workspace description, measured request latency in milliseconds
 (excluding setup and cleanup), and the runner's cleanup and inventory
 verification. Never include API keys, tokens, or other secrets.
 
+## Laboratory 7 performance research
+
+The proposed ramp-up, spike, and stress profiles; response-time and payload
+measurements; soft-stop policy; and global pacing design are documented in
+[the Jest performance spike](SPIKE_JEST_PERFORMANCE_AND_SOFT_STOP.md),
+[the Trello rate-limit spike](SPIKE_TRELLO_RATE_LIMITS_2026.md), and
+[the global pacing spike](SPIKE_GLOBAL_PACING_SYSTEM.md). These are not
+implemented runner features. Any live performance check must remain opt-in,
+use the safe workspace runner, respect the shared team budget, and preserve
+cleanup verification. Use mocked tests for workloads that would exceed the
+team's live API budget.
+
 ## Commands
 
 ```sh

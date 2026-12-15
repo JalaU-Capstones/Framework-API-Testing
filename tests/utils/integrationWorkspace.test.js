@@ -10,7 +10,11 @@ const trelloClient = require('../../src/api/trelloClient');
 const integrationWorkspace = require('../../src/utils/integrationWorkspace');
 
 const { getConfiguredWorkspace } = integrationWorkspace;
-const workspace = { id: 'workspace-1', name: 'Test workspace' };
+const workspace = {
+  id: 'workspace-1',
+  name: 'sqe3grupo2',
+  displayName: 'Grupo 2',
+};
 
 beforeEach(() => {
   trelloClient.get.mockReset();
@@ -42,4 +46,15 @@ describe('[type:unit][area:config][importance:high][suite:regression] Integratio
       'getWorkspaceBoards',
     ]);
   });
+});
+
+test('rejects a different workspace slug even when the friendly label matches', async () => {
+  trelloClient.get.mockResolvedValueOnce({
+    data: {
+      id: 'workspace-1',
+      name: 'another-team',
+      displayName: 'Grupo 2',
+    },
+  });
+  await expect(getConfiguredWorkspace()).rejects.toThrow(/approved Grupo 2/);
 });

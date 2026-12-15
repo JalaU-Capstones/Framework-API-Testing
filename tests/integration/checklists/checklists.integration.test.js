@@ -1,4 +1,6 @@
 const trelloClient = require('../../../src/api/trelloClient');
+const { deletedFixture } = require('../deletedFixture');
+const { registerChecklistCreateCases } = require('./checklistCreateCases');
 const {
   expectApiErrorPayload,
   expectCheckItemPayload,
@@ -13,55 +15,17 @@ const {
 } = require('./checklistsSuiteSetup');
 
 jest.setTimeout(30000);
-
 const ACCEPT_ANY_STATUS = { validateStatus: () => true };
 const MISSING_ID = '000000000000000000000000';
 const NOT_FOUND = /not found|invalid|does not exist|cannot get/i;
 const suite = createChecklistsSuiteSetup('Checklists API tests');
 const { checklistContext: ctx, readChecklistName, runId: RUN_ID } = suite;
+const { mockMode, describe } = require('../integrationMode')();
 
-beforeAll(suite.setup);
-afterAll(suite.cleanup);
+if (!mockMode) beforeAll(suite.setup);
+if (!mockMode) afterAll(suite.cleanup);
 
-describe('[type:integration][area:checklists][importance:high][suite:regression][suite:crud] POST /checklists', () => {
-  it('Should create an empty checklist on the card within the latency ceiling (CHK-01)', async () => {
-    const card = ctx.requireCard();
-    const name = `CHK01 Release readiness ${RUN_ID}`;
-    const { response, elapsedMs } = await timeRequest('POST /checklists', () =>
-      trelloClient.post('/checklists', null, {
-        params: { name, idCard: card.id },
-      })
-    );
-
-    expect(response.status).toBe(200);
-    expectJson(response);
-    expectChecklistPayload(response.data, {
-      name,
-      idCard: card.id,
-      idBoard: ctx.board.id,
-      checkItems: [],
-    });
-    expect(elapsedMs).toBeLessThanOrEqual(LATENCY_CEILING_MS);
-  });
-
-  it('Should add an incomplete check item at a numeric position (CHK-10)', async () => {
-    const checklist = await ctx.createChecklist(`CHK10 Smoke steps ${RUN_ID}`);
-    const response = await trelloClient.post(
-      `/checklists/${checklist.id}/checkItems`,
-      null,
-      { params: { name: 'Verify login page loads', pos: 1024 } }
-    );
-
-    expect(response.status).toBe(200);
-    expectJson(response);
-    expectCheckItemPayload(response.data, {
-      name: 'Verify login page loads',
-      idChecklist: checklist.id,
-      state: 'incomplete',
-      pos: 1024,
-    });
-  });
-});
+if (!mockMode) registerChecklistCreateCases(ctx, RUN_ID);
 
 describe('[type:integration][area:checklists][importance:high][suite:regression][suite:crud] GET /checklists', () => {
   it('Should return the stored checklist by ID within the latency ceiling (CHK-02)', async () => {
@@ -175,7 +139,10 @@ describe('[type:integration][area:checklists][importance:high][suite:regression]
   });
 
   it('[suite:negative] Should report an update to a checklist that does not exist (CHK-13)', async () => {
-    const response = await trelloClient.put(`/checklists/${MISSING_ID}`, null, {
+    const id = await deletedFixture('checklists', () =>
+      ctx.createChecklist(`Deleted negative fixture ${RUN_ID}`)
+    );
+    const response = await trelloClient.put(`/checklists/${id}`, null, {
       params: { name: `CHK13 Ghost ${RUN_ID}` },
       ...ACCEPT_ANY_STATUS,
     });
@@ -204,8 +171,11 @@ describe('[type:integration][area:checklists][importance:high][suite:regression]
   });
 
   it('[suite:negative] Should report a delete of a checklist that does not exist (CHK-14)', async () => {
+    const id = await deletedFixture('checklists', () =>
+      ctx.createChecklist(`Deleted negative fixture ${RUN_ID}`)
+    );
     const response = await trelloClient.delete(
-      `/checklists/${MISSING_ID}`,
+      `/checklists/${id}`,
       ACCEPT_ANY_STATUS
     );
 
@@ -245,4 +215,6 @@ describe('[type:integration][area:checklists][importance:high][suite:regression]
   });
 });
 
-require('../datasetSuite').describeDatasets(['checklists', 'checkItems']);
+if (!mockMode)
+  require('../datasetSuite').describeDatasets(['checklists', 'checkItems']);
+require('./checklistsScopeSuite').describeChecklistsScope();

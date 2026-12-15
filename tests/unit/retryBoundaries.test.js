@@ -74,7 +74,7 @@ describe('[type:unit][area:api][importance:high][suite:regression] Retry limits'
     await expect(outcome).resolves.toBe('ok');
   });
 
-  it.each([408, 429, 500, 502, 503, 504])(
+  it.each([408, 500, 502, 503, 504])(
     'Should retry once when the HTTP status is %i',
     async (status) => {
       const operation = jest
@@ -88,6 +88,22 @@ describe('[type:unit][area:api][importance:high][suite:regression] Retry limits'
       await expect(outcome).resolves.toBe('ok');
     }
   );
+
+  it('Should not retry when the HTTP status is 429', async () => {
+    const error = withStatus(429);
+    const operation = jest.fn().mockRejectedValue(error);
+
+    await expect(retryTransientRequest(operation)).rejects.toBe(error);
+    expect(operation).toHaveBeenCalledTimes(1);
+  });
+
+  it('Should not retry an API key or token limit error', () => {
+    expect(
+      isTransientError({
+        response: { data: { message: 'API_TOKEN_LIMIT_EXCEEDED' } },
+      })
+    ).toBe(false);
+  });
 
   it.each([400, 401, 403, 404])(
     'Should not retry when the HTTP status is %i',

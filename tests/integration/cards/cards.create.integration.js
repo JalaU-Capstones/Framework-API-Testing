@@ -1,6 +1,7 @@
 const trelloClient = require('../../../src/api/trelloClient');
 const { buildCardPayload } = require('../../../src/utils/testDataFactory');
 const { testContext } = require('../../../src/context/testContext');
+const { trackCreated } = require('../../../src/hooks/hookUtils');
 
 const {
   CARD_SCHEMA,
@@ -38,7 +39,7 @@ function registerCreateTests(getFixture) {
       elapsedMs = result.elapsedMs;
 
       if (response.data?.id) {
-        testContext.track('cards', response.data.id, name);
+        trackCreated('cards', response.data, name, fixture.list.id);
       }
     });
 

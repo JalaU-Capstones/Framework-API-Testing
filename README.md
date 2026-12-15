@@ -29,6 +29,18 @@ pnpm test
 pnpm lint
 ```
 
+### Commit hooks
+
+Install the repository hooks once after cloning:
+
+```sh
+pnpm exec husky install
+pnpm exec husky add .husky/commit-msg 'grep -iEq "^Co-authored-by:" "$1"'
+```
+
+Commits containing a line beginning with `Co-authored-by:` (case-insensitive)
+are rejected. No co-author trailers are used in this repository's commits.
+
 Or, after pnpm is available:
 
 ```sh
@@ -43,22 +55,28 @@ credentials.
 
 ## Common commands
 
-| Command                            | Purpose                                            |
-| ---------------------------------- | -------------------------------------------------- |
-| `pnpm test`                        | Run offline Jest tests serially                    |
-| `pnpm test:filter`                 | Run tagged tests (unit tests by default)           |
-| `pnpm test:coverage` / `make test` | Run offline tests and create coverage reports      |
-| `pnpm test:integration`            | Run opt-in live tests; requires Trello credentials |
-| `pnpm test:integration:filter`     | Run selected live tests through the safe runner    |
-| `pnpm lint` / `make lint`          | Check JavaScript with ESLint                       |
-| `pnpm lint:fix`                    | Automatically fix supported lint findings          |
-| `pnpm format` / `make format`      | Format project files with Prettier                 |
-| `pnpm format:check`                | Check formatting without modifying files           |
-| `make check`                       | Check formatting, lint, line limits and tests      |
-| `pnpm test:allure`                 | Run offline tests and write Allure results         |
-| `pnpm report:build`                | Build a local Allure report in `public/`           |
-| `pnpm report:open`                 | Open the generated report locally                  |
-| `make help`                        | List Make targets                                  |
+| Command                                                      | Purpose                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------- |
+| `pnpm test`                                                  | Run offline Jest tests serially                      |
+| `pnpm test:filter`                                           | Run tagged tests (unit tests by default)             |
+| `pnpm test:coverage` / `make test`                           | Run offline tests and create coverage reports        |
+| `pnpm test:integration`                                      | Run opt-in live tests; requires Trello credentials   |
+| `pnpm test:integration:filter`                               | Run selected live tests through the safe runner      |
+| `pnpm test:integration:coverage`                             | Run live integration tests with API coverage         |
+| `pnpm test:labels:performance`                               | Run bounded deterministic labels load profiles       |
+| `pnpm test:performance -- --module labels --profile spike`   | Run generic module-configurable performance profile  |
+| `pnpm test:integration:performance`                          | Run real Labels API performance integration tests    |
+| `pnpm test:module:integration:performance -- --module cards` | Run module-configurable mock integration performance |
+| `pnpm lint` / `make lint`                                    | Check JavaScript with ESLint                         |
+| `pnpm lint:fix`                                              | Automatically fix supported lint findings            |
+| `pnpm format` / `make format`                                | Format project files with Prettier                   |
+| `pnpm format:check`                                          | Check formatting without modifying files             |
+| `make postman-mock-test`                                     | Replay the saved Postman examples with Newman        |
+| `make check`                                                 | Check formatting, lint, line limits and tests        |
+| `pnpm test:allure`                                           | Run offline tests and write Allure results           |
+| `pnpm report:build`                                          | Build a local Allure report in `public/`             |
+| `pnpm report:open`                                           | Open the generated report locally                    |
+| `make help`                                                  | List Make targets                                    |
 
 The latest published Allure report is available on
 [GitLab Pages](https://framework-api-testing-71ed55.gitlab.io/).
@@ -113,7 +131,7 @@ tests/
 `-- integration/  # Opt-in live resource suites
 ```
 
-The repository also contains `collections/`, `config/`, `docs/`, and `scripts/`.
+The repository also contains `collections/`, `docs/`, and `scripts/`.
 The diagrams distinguish existing folders from planned extension points.
 
 Architecture and team references:
@@ -132,12 +150,33 @@ Architecture and team references:
 
 ## Environment variables
 
-| Variable              | Description                                                     |
-| --------------------- | --------------------------------------------------------------- |
-| `TRELLO_BASE_URL`     | Trello API base URL; defaults to `https://api.trello.com/1`     |
-| `TRELLO_API_KEY`      | Trello API key                                                  |
-| `TRELLO_TOKEN`        | Trello API token                                                |
-| `TRELLO_WORKSPACE_ID` | Accessible test workspace ID; its Trello name must be non-empty |
+| Variable              | Description                                                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TRELLO_BASE_URL`     | Trello API base URL; defaults to `https://api.trello.com/1`                                                                                                                       |
+| `TRELLO_API_KEY`      | Trello API key                                                                                                                                                                    |
+| `TRELLO_TOKEN`        | Trello API token                                                                                                                                                                  |
+| `TRELLO_WORKSPACE_ID` | Accessible test workspace ID; its Trello name must be non-empty                                                                                                                   |
+| `TEST_STEP_DELAY_MS`  | Live/request pacing delay in milliseconds. CLI `--delay-ms` has precedence; live default is `1000`, offline default is `0`. Live runs reject zero or negative/non-integer values. |
+
+Examples:
+
+```sh
+pnpm test:integration:filter -- --area labels --delay-ms 1500
+pnpm test:integration:filter -- --area cards --suite crud --delay-ms=1000
+make test-integration-filter FILTER="--area labels --delay-ms 1500"
+pnpm test:integration:coverage
+make test-integration-coverage
+pnpm test:labels:performance
+```
+
+Allure reports contain sanitized per-test execution-log attachments:
+
+```sh
+pnpm test:allure
+pnpm report:build
+pnpm report:open
+make report-clean
+```
 
 The live integration runner verifies that this exact workspace is accessible
 and has a name whose trimmed value is non-empty. Other account workspaces and
@@ -147,9 +186,11 @@ created boards in the configured workspace with the reserved `SQE3 BRD-`,
 preserved. Cleanup and the final verification retry transient network/socket
 failures a bounded number of times.
 
-Use protected/masked GitLab CI variables for any future live integration
-checks. The default unit and smoke tests only verify local client setup and
-make no network requests.
+Live integration checks in GitLab CI are manual jobs that use
+protected/masked CI variables; see
+[Live integration jobs in GitLab CI](docs/TEST_EXECUTION_GUIDE.md#live-integration-jobs-in-gitlab-ci).
+The default unit and smoke tests only verify local client setup and make no
+network requests.
 
 ## Postman/Newman collection
 
@@ -176,6 +217,88 @@ each test's fixtures, and checks at final teardown that the original board and
 workspace IDs are unchanged. Individual test folders can be run with
 `--folder Cards`, `--folder Boards`, `--folder Labels`, or
 `--folder Checklists`; each test case creates and removes its own fixtures.
+
+### Postman Mock Server examples
+
+The capture utility runs the full collection through Newman, including its
+pre-request/test hooks and all applicable HTTP methods. Set
+`TRELLO_BASE_URL`, `TRELLO_API_KEY`, `TRELLO_TOKEN`, and
+`TRELLO_WORKSPACE_ID` in the ignored `.env` file, then run:
+
+```sh
+make postman-capture-responses
+# or: pnpm postman:capture-responses -- --live
+```
+
+Use an authorized test account and a dedicated test workspace: this live run
+creates and deletes fixtures in the configured workspace. The collection
+snapshots workspace boards, tracks its created fixtures, cleans them in order,
+and verifies the snapshot at teardown. The utility throttles collection requests by one second and saves examples only when
+all collection requests have responses, assertions pass, and the final cleanup
+checks succeed. It sanitizes credentials, Trello IDs, and common account
+profile fields, preserves unrelated saved examples, and suppresses Newman
+reporters/console output so credentials are not printed. Import the updated
+collection into Postman, create a Mock Server from it, and point performance
+tests at the Mock Server URL rather than Trello.
+The collection's `Mock support` folder exposes the read-only routes called
+inside hooks, allowing hosted mocks to match those helper requests as well.
+During capture these routes are recorded from the hook calls rather than sent
+again as extra live requests.
+
+Run the opt-in Newman mock verification without Trello credentials:
+
+```sh
+make postman-mock-test
+# or: pnpm postman:mock-test
+```
+
+By default, the command starts a temporary local responder backed by the
+collection's saved examples and closes it after Newman finishes. It uses dummy
+credentials and a deterministic collection clone; it does not read `.env` or
+send requests to Trello. In mock mode, request-level live behavior assertions
+are replaced with checks for the selected example, captured status code, and
+valid JSON payloads. The collection-level fixture setup/cleanup hooks still run
+against the local responder. Live API assertions remain unchanged.
+
+To run against a hosted Postman Mock Server instead, set `MOCK_URL` to its
+server URL and, for a private server, set `POSTMAN_MOCK_API_KEY` in the shell
+before invoking the same Make target. Keep the mock private; do not put its API
+key in the collection or commit it. The collection's
+`x-mock-response-name` and `x-mock-response-code` headers select each saved
+example. Hosted replays pause between requests to avoid cloud mock throttling.
+The Postman CLI can run the same hosted mock replay with a temporary sanitized
+collection clone:
+
+```sh
+set -a
+. ./.env
+set +a
+MOCK_URL="https://<mock-id>.mock.pstmn.io" make postman-mock-cli-test
+```
+
+The temporary collection and private-mock environment are created outside the
+repository and removed after the run. The API key is not written to the
+collection or printed.
+
+The Postman CLI can deploy a private mock from a collection already in your
+workspace (private access is the default). Use a short, unique kebab-case slug:
+
+```sh
+postman mock generate --collection "$POSTMAN_COLLECTION_ID" \
+  --workspace "$POSTMAN_WORKSPACE_ID" --deploy \
+  --name "Trello API SQE3 Group 2 Mock" --slug trello-api-lab7 --json
+MOCK_URL="https://<mock-id>.mock.pstmn.io" make postman-mock-test
+MOCK_URL="https://<mock-id>.mock.pstmn.io" make postman-mock-cli-test
+```
+
+Keep the collection/workspace IDs in local environment variables and provide
+`POSTMAN_MOCK_API_KEY` only when using a private hosted mock. The CLI can also
+generate a local static mock with
+`postman mock generate collections/trello-api-sqe3-group2.postman_collection.json
+--output /tmp/trello-api-mock --port 4500 --mode static`, then start it with
+`postman mock run /tmp/trello-api-mock`. The CLI-generated local static mock
+does not select among duplicate method/path examples; use
+`make postman-mock-test` for complete collection replay.
 
 ## Team and module ownership
 

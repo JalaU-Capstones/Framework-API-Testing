@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install format format-check lint check-lines test test-filter test-integration test-integration-filter check clean report report-integration report-open docker-build docker-test docker-lint
+.PHONY: help install format format-check lint check-lines test test-filter test-integration test-integration-filter test-integration-coverage test-integration-performance test-module-integration-performance test-performance test-module-performance test-labels-performance postman-capture-responses postman-mock-test postman-mock-cli-test check clean report report-clean report-integration report-open docker-build docker-test docker-lint
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -17,7 +17,7 @@ format-check: ## Check project formatting without modifying files
 lint: ## Run ESLint
 	pnpm lint
 
-check-lines: ## Enforce source, test, config, utility, and script line limits
+check-lines: ## Enforce source, test, utility, and script line limits
 	pnpm check:lines
 
 test: ## Run offline Jest tests and generate coverage reports
@@ -32,6 +32,33 @@ test-integration: ## Run opt-in live Trello integration tests
 test-integration-filter: ## Run live integration tests matching FILTER tags
 	pnpm test:integration:filter -- $(FILTER)
 
+test-integration-coverage: ## Run safe live integration coverage
+	pnpm test:integration:coverage
+
+test-integration-performance: ## Run real Labels API performance integration tests
+	pnpm test:integration:performance
+
+test-module-integration-performance: ## Run module-configurable mock/live API performance integration
+	MODULE=$(or $(MODULE),labels) pnpm test:module:integration:performance -- --module $(or $(MODULE),labels) $(if $(LIVE),--live,) $(if $(DELAY_MS),--delay-ms $(DELAY_MS),)
+
+test-performance: ## Run bounded performance profiles for MODULE (default labels)
+	MODULE=$(or $(MODULE),labels) pnpm test:performance -- --module $(or $(MODULE),labels) --profile $(or $(PROFILE),ramp-up)
+
+test-module-performance: ## Alias for the generic module performance target
+	@$(MAKE) --no-print-directory test-performance MODULE=$(or $(MODULE),labels) PROFILE=$(or $(PROFILE),ramp-up)
+
+test-labels-performance: ## Backwards-compatible labels performance alias
+	@$(MAKE) --no-print-directory test-performance MODULE=labels PROFILE=$(or $(PROFILE),ramp-up)
+
+postman-capture-responses: ## Run the full Postman collection and save sanitized examples
+	pnpm postman:capture-responses -- --live
+
+postman-mock-test: ## Run Newman against the saved Postman examples without Trello access
+	pnpm postman:mock-test
+
+postman-mock-cli-test: ## Run Postman CLI against a hosted Postman Mock Server
+	pnpm postman:mock-cli-test
+
 report: ## Run the offline tests and build the Allure report into public/
 	pnpm test:allure
 	pnpm report:build
@@ -42,6 +69,9 @@ report-integration: ## Capture live integration results and rebuild the report
 
 report-open: ## Serve the built report locally
 	pnpm report:open
+
+report-clean: ## Remove generated Allure and public report artifacts
+	pnpm report:clean
 
 check: ## Run all quality gates sequentially
 	@$(MAKE) --no-print-directory format-check
