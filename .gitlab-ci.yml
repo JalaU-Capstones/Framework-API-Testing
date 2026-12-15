@@ -38,7 +38,7 @@ install_dependencies:
   script:
     - pnpm install --frozen-lockfile
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_FILTER'
       when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
@@ -59,7 +59,7 @@ code_quality:
     - pnpm format:check
     - pnpm check:lines
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_FILTER'
       when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
@@ -91,7 +91,7 @@ offline_unit_tests:
         coverage_format: cobertura
         path: coverage/cobertura-coverage.xml
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_FILTER'
       when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
@@ -120,7 +120,7 @@ pages:
     paths:
       - public
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_FILTER'
       when: never
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
 
@@ -148,8 +148,7 @@ pages:
     - pnpm install --frozen-lockfile
     - echo "Running live tests with filter --type integration $FILTER"
     - pnpm test:filter -- --type integration $FILTER || TEST_STATUS=$?
-    # The Allure report is built even when tests fail; open it from the job
-    # artifacts: Browse > public > index.html
+    # The Allure report artifacts: Browse > public > index.html
     - node scripts/writeIntegrationManifest.js || true
     - pnpm report:build || true
     - exit ${TEST_STATUS:-0}
@@ -188,8 +187,8 @@ integration:labels:
   variables:
     FILTER: '--area labels'
 
-# Free filter: when you press play, add the variable FILTER with any tags,
-# for example: --area cards --exclude-suite negative
+# Free filter: click the job name (not play), add the variable FILTER with
+# any tags, for example: --area cards --exclude-suite negative
 integration:custom:
   extends: .live_integration
   variables:
@@ -198,7 +197,8 @@ integration:custom:
 # ---------------------------------------------------------------------------
 # Scheduled runs. Each schedule (Build > Pipeline schedules) sets
 # SCHEDULE_FILTER, for example "--suite smoke" (offline) or
-# "--type integration --area labels" (live). Only this job runs on schedules.
+# "--type integration --area labels" (live). Schedules with SCHEDULE_FILTER
+# run only this job; schedules without it run the standard offline pipeline.
 # ---------------------------------------------------------------------------
 scheduled_filtered_tests:
   extends: .live_integration
