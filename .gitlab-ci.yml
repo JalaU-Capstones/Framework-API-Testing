@@ -4,6 +4,7 @@ stages:
   - install
   - quality
   - test
+  - integration
   - deploy
 
 variables:
@@ -37,6 +38,8 @@ install_dependencies:
   script:
     - pnpm install --frozen-lockfile
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
 
@@ -56,6 +59,8 @@ code_quality:
     - pnpm format:check
     - pnpm check:lines
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
 
@@ -86,6 +91,8 @@ offline_unit_tests:
         coverage_format: cobertura
         path: coverage/cobertura-coverage.xml
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
 
@@ -113,4 +120,95 @@ pages:
     paths:
       - public
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
+
+# ---------------------------------------------------------------------------
+# Live Trello integration jobs (manual, filtered by tags) template.
+# They never run for merge requests resource_group runs one live job at a time to respect Trello rate limits.
+# ---------------------------------------------------------------------------
+.live_integration:
+  stage: integration
+  resource_group: trello-live
+  timeout: 50 minutes
+  variables:
+    TRELLO_BASE_URL: 'https://api.trello.com/1'
+    TEST_STEP_DELAY_MS: '1000'
+    ALLURE_RESULTS_DIR: 'reports/incoming/local'
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store/
+      - node_modules/
+    policy: pull
+  script:
+    - pnpm install --frozen-lockfile
+    - echo "Running live tests with filter --type integration $FILTER"
+    - pnpm test:filter -- --type integration $FILTER || TEST_STATUS=$?
+    # The Allure report is built even when tests fail; open it from the job
+    # artifacts: Browse > public > index.html
+    - node scripts/writeIntegrationManifest.js || true
+    - pnpm report:build || true
+    - exit ${TEST_STATUS:-0}
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - reports/
+      - public/
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH =~ /^laboratory[0-9]+$/'
+      when: manual
+      allow_failure: true
+
+integration:boards:
+  extends: .live_integration
+  variables:
+    FILTER: '--area boards'
+
+integration:cards:
+  extends: .live_integration
+  variables:
+    FILTER: '--area cards'
+
+integration:checklists:
+  extends: .live_integration
+  variables:
+    FILTER: '--area checklists'
+
+integration:labels:
+  extends: .live_integration
+  variables:
+    FILTER: '--area labels'
+
+# Free filter: when you press play, add the variable FILTER with any tags,
+# for example: --area cards --exclude-suite negative
+integration:custom:
+  extends: .live_integration
+  variables:
+    FILTER: '--area cards --exclude-suite negative'
+
+# ---------------------------------------------------------------------------
+# Scheduled runs. Each schedule (Build > Pipeline schedules) sets
+# SCHEDULE_FILTER, for example "--suite smoke" (offline) or
+# "--type integration --area labels" (live). Only this job runs on schedules.
+# ---------------------------------------------------------------------------
+scheduled_filtered_tests:
+  extends: .live_integration
+  stage: test
+  script:
+    - pnpm install --frozen-lockfile
+    - echo "Scheduled run with filter $SCHEDULE_FILTER"
+    - pnpm test:filter -- $SCHEDULE_FILTER || TEST_STATUS=$?
+    - node scripts/writeIntegrationManifest.js || true
+    - pnpm report:build || true
+    - exit ${TEST_STATUS:-0}
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_FILTER'

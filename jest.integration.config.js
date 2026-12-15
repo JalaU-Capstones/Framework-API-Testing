@@ -1,5 +1,12 @@
+// When ALLURE_RESULTS_DIR is set (CI integration jobs), results are also
+// written in Allure format; otherwise the plain node environment is used.
+const allureResultsDir = process.env.ALLURE_RESULTS_DIR;
+
 module.exports = {
-  testEnvironment: 'node',
+  testEnvironment: allureResultsDir ? 'allure-jest/node' : 'node',
+  ...(allureResultsDir && {
+    testEnvironmentOptions: { resultsDir: allureResultsDir },
+  }),
   verbose: true,
   testMatch: ['<rootDir>/tests/integration/**/*.integration.test.js'],
   testPathIgnorePatterns: ['/node_modules/'],
