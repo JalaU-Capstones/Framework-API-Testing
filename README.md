@@ -186,9 +186,11 @@ created boards in the configured workspace with the reserved `SQE3 BRD-`,
 preserved. Cleanup and the final verification retry transient network/socket
 failures a bounded number of times.
 
-Use protected/masked GitLab CI variables for any future live integration
-checks. The default unit and smoke tests only verify local client setup and
-make no network requests.
+Live integration checks in GitLab CI are manual jobs that use
+protected/masked CI variables; see
+[Live integration jobs in GitLab CI](docs/TEST_EXECUTION_GUIDE.md#live-integration-jobs-in-gitlab-ci).
+The default unit and smoke tests only verify local client setup and make no
+network requests.
 
 ## Postman/Newman collection
 

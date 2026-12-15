@@ -211,6 +211,43 @@ make check
 and offline unit coverage. Live integration tests remain opt-in in local runs
 and standard CI pipelines.
 
+## Live integration jobs in GitLab CI
+
+Live suites never run in merge request pipelines. Pipelines on `main` and
+`laboratory#` branches add a manual `integration` stage that calls the same
+safe runner as `make test-integration`, so preflight, owned cleanup and final
+workspace verification still apply.
+
+| Job                      | Filter after `--type integration`                          |
+| ------------------------ | ---------------------------------------------------------- |
+| `integration:boards`     | `--area boards`                                            |
+| `integration:cards`      | `--area cards`                                             |
+| `integration:checklists` | `--area checklists`                                        |
+| `integration:labels`     | `--area labels`                                            |
+| `integration:custom`     | `FILTER` (default `--area cards --exclude-suite negative`) |
+
+- To run a module, select play next to its job.
+- To run any filter, select the name of `integration:custom`, add the
+  variable `FILTER` (for example `--area labels --suite e2e`) and select
+  **Run job**.
+- `resource_group: trello-live` runs one live job at a time to respect the
+  shared rate-limit budget. A queued job shows "waiting for resource".
+- Jobs need the protected, masked CI/CD variables `TRELLO_API_KEY`,
+  `TRELLO_TOKEN` and `TRELLO_WORKSPACE_ID`, and the branch must be protected.
+- Each job builds its own Allure report, even when tests fail. Open it from
+  **Job artifacts > Browse > public > index.html**. GitLab Pages keeps the
+  offline report.
+- Do not run a live job while another live run (local, CI or Postman) uses
+  the same workspace: the final verification fails when boards outside the
+  run are created or deleted.
+
+Pipeline schedules (**Build > Pipeline schedules**) work in two ways:
+
+- Without `SCHEDULE_FILTER`, the schedule runs the standard offline pipeline,
+  including the Pages report.
+- With `SCHEDULE_FILTER`, it runs only `scheduled_filtered_tests`, for example
+  `--suite smoke` (offline) or `--type integration --area labels` (live).
+
 ## Delay and filtered runs
 
 Set `TEST_STEP_DELAY_MS` in `.env` for live or mock pacing. The precedence is
